@@ -27,8 +27,6 @@ export const createAuth = (
   posthog: PostHogClient,
 ) => {
   const useSecureCookies = config.APP_URL.startsWith("https://");
-  const hostname = new URL(config.APP_URL).hostname;
-  const rootDomain = hostname.split(".").slice(-2).join(".");
   const domain = new URL(config.APP_URL).host;
 
   const chainId =
@@ -50,11 +48,10 @@ export const createAuth = (
       // rate limits on `/api/auth/*` key by IP in memory only.
       ipAddress: { disableIpTracking: true },
       cookiePrefix: AUTH_COOKIE_PREFIX,
+      // No `Domain`: the cookie stays on the API host, the only one that
+      // reads it. The website calls the API from a same-site origin, so the
+      // browser still sends it there.
       useSecureCookies,
-      crossSubDomainCookies: {
-        enabled: true,
-        domain: hostname === "localhost" ? hostname : `.${rootDomain}`,
-      },
     },
     databaseHooks: {
       user: {

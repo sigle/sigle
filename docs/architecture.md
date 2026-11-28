@@ -23,7 +23,7 @@ Rate limiting is kept in memory: every limit is a one-minute window, and the ser
 
 ### Authentication
 
-To verify the user's identity, we use better-auth. We ask the user to sign a message following the [Sign in with Stack SIP](https://github.com/stacksgov/sips/pull/70). better-auth stores the sessions in the database (the `session` table), and the browser holds a signed session-token cookie, `sigle.session_token` (`__Secure-sigle.session_token` over HTTPS). The server resolves the cookie to the user and loads their wallet addresses. Signing out deletes the session.
+To verify the user's identity, we use better-auth. We ask the user to sign a message following the [Sign in with Stack SIP](https://github.com/stacksgov/sips/pull/70). better-auth stores the sessions in the database (the `session` table), and the browser holds a signed session-token cookie, `sigle.session_token` (`__Secure-sigle.session_token` over HTTPS), set for the API host only. The server resolves the cookie to the user and loads their wallet addresses. Signing out deletes the session. Writes (any method but GET, HEAD and OPTIONS) sent with an `Origin` other than the website's or the API's own are refused with a 403.
 
 ### Arweave key
 
