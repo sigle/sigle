@@ -46,7 +46,7 @@
           "description": "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
           "type": "string",
           "maxLength": 200,
-          "pattern": "^([hH][tT][tT][pP]|[hH][tT][tT][pP][sS]):",
+          "pattern": "^(?:http|https):\\/\\/\\S+$",
           "format": "uri"
         },
         "attributes": {
@@ -173,7 +173,7 @@
             "url": {
               "type": "string",
               "maxLength": 2048,
-              "pattern": "^([hH][tT][tT][pP]|[hH][tT][tT][pP][sS]|[iI][pP][fF][sS]|[aA][rR]):",
+              "pattern": "^(?:http|https|ipfs|ar):\\/\\/\\S+$",
               "format": "uri",
               "description": "Image URL (`http(s)://`, `ipfs://`, or `ar://`)."
             },

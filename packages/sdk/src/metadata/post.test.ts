@@ -57,21 +57,6 @@ describe("PostMetadataSchema limits", () => {
     ).toStrictEqual([]);
   });
 
-  // Drafts accept them: their URL check reads the parsed, lowercase protocol.
-  it("accepts URL schemes in any case", () => {
-    expect(
-      issuePaths(
-        createMetadata(
-          {},
-          {
-            canonicalUri: "HTTPS://example.com/original",
-            coverImage: { url: "Ar://cover", type: MediaImageMimeType.PNG },
-          },
-        ),
-      ),
-    ).toStrictEqual([]);
-  });
-
   it.each([
     {
       name: "a title over 300 characters",
@@ -156,6 +141,46 @@ describe("PostMetadataSchema limits", () => {
         },
       ),
       path: "content.attributes.0.value",
+    },
+    {
+      name: "a cover image URL with an uppercase scheme",
+      metadata: createMetadata(
+        {},
+        { coverImage: { url: "Ar://cover", type: MediaImageMimeType.PNG } },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
+      name: "a cover image URL without //",
+      metadata: createMetadata(
+        {},
+        { coverImage: { url: "ar:cover", type: MediaImageMimeType.PNG } },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
+      name: "a cover image URL without an id",
+      metadata: createMetadata(
+        {},
+        { coverImage: { url: "ar://", type: MediaImageMimeType.PNG } },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
+      name: "a canonical URI with an uppercase scheme",
+      metadata: createMetadata(
+        {},
+        { canonicalUri: "HTTPS://example.com/original" },
+      ),
+      path: "content.canonicalUri",
+    },
+    {
+      name: "a canonical URI with a space",
+      metadata: createMetadata(
+        {},
+        { canonicalUri: "https://example.com/an original" },
+      ),
+      path: "content.canonicalUri",
     },
   ])("rejects $name", ({ metadata, path }) => {
     expect(new Set(issuePaths(metadata))).toStrictEqual(new Set([path]));

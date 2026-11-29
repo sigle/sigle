@@ -2276,6 +2276,18 @@ describe("draft payload limits", () => {
         "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
       invalid: "file:///etc/passwd",
     },
+    // Gateways resolve lowercase `ar://<id>` and `ipfs://<cid>` URLs only.
+    {
+      field: "coverImage",
+      valid: "ar://bNbA3TEQVL60xlgCcqdz4ZPHFZ711cZ3hmkpGttDt_U",
+      invalid: "Ar://bNbA3TEQVL60xlgCcqdz4ZPHFZ711cZ3hmkpGttDt_U",
+    },
+    {
+      field: "coverImage",
+      valid: "ar://bNbA3TEQVL60xlgCcqdz4ZPHFZ711cZ3hmkpGttDt_U",
+      invalid: "ar:bNbA3TEQVL60xlgCcqdz4ZPHFZ711cZ3hmkpGttDt_U",
+    },
+    { field: "coverImage", valid: "ar://a", invalid: "ar://" },
     // Canonical URIs point to a web page, Arweave and IPFS URLs are rejected.
     {
       field: "canonicalUri",
@@ -2286,6 +2298,11 @@ describe("draft payload limits", () => {
       field: "canonicalUri",
       valid: "https://example.com/post",
       invalid: "ftp://example.com/post",
+    },
+    {
+      field: "canonicalUri",
+      valid: "https://example.com/post",
+      invalid: "HTTPS://example.com/post",
     },
     {
       field: "canonicalUri",

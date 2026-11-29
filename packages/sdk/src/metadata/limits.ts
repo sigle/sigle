@@ -24,27 +24,17 @@ export const POST_METADATA_LIMITS = {
 } as const;
 
 /**
- * A URL with one of the given schemes, such as `["http", "https"]`, in any
- * case, as URL parsers accept `HTTPS://`. The scheme check is also written as
- * a `pattern`, without flags as JSON Schema has none, and the `uri` format is
- * kept, so the JSON Schema checks both.
+ * A URL with one of the given schemes, such as `["http", "https"]`, in
+ * lowercase and followed by `://` and a non-empty rest. Readers resolve
+ * `ar://<id>` and `ipfs://<cid>` through a gateway, which `ar:<id>`, `ar://`
+ * and `Ar://<id>` would break. The rule is also the `pattern` of the JSON
+ * Schema, next to the `uri` format.
  */
-export const urlWithSchemes = (schemes: Array<string>, maxLength: number) => {
-  const anyCaseSchemes = schemes.map((scheme) =>
-    scheme.replaceAll(
-      /[a-z]/g,
-      (letter) => `[${letter}${letter.toUpperCase()}]`,
-    ),
-  );
-
-  return (
-    z
-      // The parsed protocol is lowercase.
-      .url({ protocol: new RegExp(`^(${schemes.join("|")})$`) })
-      .regex(new RegExp(`^(${anyCaseSchemes.join("|")}):`), {
-        message: `Expected a ${schemes.map((scheme) => `${scheme}:`).join(", ")} URL`,
-      })
-      .max(maxLength)
-      .meta({ format: "uri" })
-  );
-};
+export const urlWithSchemes = (schemes: Array<string>, maxLength: number) =>
+  z
+    .url({ protocol: new RegExp(`^(?:${schemes.join("|")})$`) })
+    .regex(new RegExp(`^(?:${schemes.join("|")}):\\/\\/\\S+$`), {
+      message: `Expected a ${schemes.map((scheme) => `${scheme}://`).join(", ")} URL`,
+    })
+    .max(maxLength)
+    .meta({ format: "uri" });

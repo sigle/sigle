@@ -1,4 +1,8 @@
-import { POST_METADATA_LIMITS } from "@sigle/sdk";
+import {
+  MediaImageMetadataSchema,
+  POST_METADATA_LIMITS,
+  PostMetadataDetailsSchema,
+} from "@sigle/sdk";
 import { Schema } from "effect";
 import {
   HttpApiEndpoint,
@@ -20,7 +24,6 @@ import {
   documentPaginationQuery,
   Forbidden,
   imageRequestBody,
-  isUrlWithProtocol,
   NonNegativeInt,
   NotFound,
   omitBadRequest,
@@ -34,6 +37,7 @@ import {
 } from "@/api/schemas";
 import { DRAFT_IMAGE_MAX_MIB } from "@/lib/draft-images";
 import { PostMetadata } from "@/lib/metadata";
+import { matchesZod } from "@/lib/zod-schema";
 
 export const DRAFT_LIST_DEFAULT_LIMIT = 20;
 
@@ -105,19 +109,17 @@ const DraftMetaDescription = Schema.String.check(
 );
 
 // Covers can live on Arweave or IPFS, like the cover image of the signed post
-// metadata, which the thumbhash job resolves through the gateways.
+// metadata, which the thumbhash job resolves through the gateways. URLs follow
+// the rule of the signed metadata, so a draft that saves can be published.
 const DraftCoverImage = Schema.String.annotate({ format: "uri" }).check(
   Schema.isMaxLength(DRAFT_LIMITS.coverImage),
-  isUrlWithProtocol(
-    ["http:", "https:", "ipfs:", "ar:"],
-    "an http(s), ipfs:// or ar:// URL",
-  ),
+  matchesZod(MediaImageMetadataSchema.shape.url),
 );
 
 // The canonical URI points readers to the original web page of the post.
 const DraftCanonicalUri = Schema.String.annotate({ format: "uri" }).check(
   Schema.isMaxLength(DRAFT_LIMITS.canonicalUri),
-  isUrlWithProtocol(["http:", "https:"], "an http(s) URL"),
+  matchesZod(PostMetadataDetailsSchema.shape.canonicalUri.unwrap()),
 );
 
 const DraftTags = Schema.mutable(
