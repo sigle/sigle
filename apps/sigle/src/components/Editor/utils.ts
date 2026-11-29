@@ -1,54 +1,14 @@
-import type {
-  MediaImageMetadata,
-  MetadataAttribute,
-  PostMetadata,
-} from "@sigle/sdk";
+import type { MediaImageMetadata, PostMetadata } from "@sigle/sdk";
 import type { Editor } from "@tiptap/core";
 import {
   createPostMetadata,
   MediaImageMimeType,
-  MetadataAttributeType,
-  PostAttributeKey,
   PostMetadataSchemaId,
 } from "@sigle/sdk";
 import { fileTypeFromBuffer } from "file-type";
 import { CONTENT_WARNINGS } from "@/lib/content-warning";
 import { resolveImageUrl } from "@/lib/images";
 import type { EditorPostFormData } from "./EditorFormProvider";
-
-const generateMetadataAttributesFromForm = ({
-  post,
-}: {
-  post: EditorPostFormData;
-}): Array<MetadataAttribute> => {
-  const attributes: Array<MetadataAttribute> = [];
-
-  if (post.metaTitle) {
-    attributes.push({
-      type: MetadataAttributeType.STRING,
-      value: post.metaTitle,
-      key: PostAttributeKey.META_TITLE,
-    });
-  }
-
-  if (post.metaDescription) {
-    attributes.push({
-      type: MetadataAttributeType.STRING,
-      value: post.metaDescription,
-      key: PostAttributeKey.META_DESCRIPTION,
-    });
-  }
-
-  if (post.canonicalUri) {
-    attributes.push({
-      type: MetadataAttributeType.STRING,
-      value: post.canonicalUri,
-      key: PostAttributeKey.CANONICAL_URI,
-    });
-  }
-
-  return attributes;
-};
 
 const getImageMediaMetadata = async (
   url: string,
@@ -91,8 +51,6 @@ export const generateSigleMetadataFromForm = async ({
   // The start of the post text, used as the description in the post cards.
   const excerpt = (editor?.getText() || "").slice(0, 350);
 
-  const metadataAttributes = generateMetadataAttributesFromForm({ post });
-
   const coverImage = post.coverImage
     ? await getImageMediaMetadata(post.coverImage)
     : undefined;
@@ -104,8 +62,10 @@ export const generateSigleMetadataFromForm = async ({
       title: post.title,
       content: post.content,
       excerpt,
-      attributes:
-        metadataAttributes.length > 0 ? metadataAttributes : undefined,
+      // Empty fields are left out of the signed metadata.
+      metaTitle: post.metaTitle || undefined,
+      metaDescription: post.metaDescription || undefined,
+      canonicalUri: post.canonicalUri || undefined,
       coverImage,
       tags: (post.tags?.length || 0) > 0 ? post.tags : undefined,
       contentWarning: post.contentWarning

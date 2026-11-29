@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { MetadataAttributeType, PostMetadataSchemaId } from "@sigle/sdk";
+import { PostMetadataSchemaId } from "@sigle/sdk";
 import { eq } from "drizzle-orm";
 import {
   Deferred,
@@ -43,29 +43,15 @@ const sampleMetadataJson = JSON.stringify({
     title: "Post Title",
     content: "# Hello Sigle",
     excerpt: "Short summary",
+    metaTitle: "SEO Title",
+    metaDescription: "SEO Description",
+    canonicalUri: "https://sigle.io/p/1",
     tags: ["web3", "effect"],
     contentWarning: "SENSITIVE",
     coverImage: {
       url: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
       type: "image/png",
     },
-    attributes: [
-      {
-        key: "meta-title",
-        value: "SEO Title",
-        type: MetadataAttributeType.STRING,
-      },
-      {
-        key: "meta-description",
-        value: "SEO Description",
-        type: MetadataAttributeType.STRING,
-      },
-      {
-        key: "canonical-uri",
-        value: "https://sigle.io/p/1",
-        type: MetadataAttributeType.STRING,
-      },
-    ],
   },
   // Jobs carry signed metadata: the publish handler verified the signature.
   signature: "sample-metadata-signature",
