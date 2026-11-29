@@ -1,3 +1,4 @@
+import { POST_METADATA_LIMITS } from "@sigle/sdk";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { useFormContext } from "react-hook-form";
 import {
@@ -53,7 +54,7 @@ export const MetaSettings = () => {
           <Input
             id="metaTitle"
             placeholder="Defaults to the post title"
-            maxLength={100}
+            maxLength={POST_METADATA_LIMITS.metaTitle}
             {...register("metaTitle")}
           />
         </Field>
@@ -66,7 +67,7 @@ export const MetaSettings = () => {
           <Textarea
             id="metaDescription"
             placeholder="Defaults to the start of the post"
-            maxLength={250}
+            maxLength={POST_METADATA_LIMITS.metaDescription}
             rows={3}
             {...register("metaDescription")}
           />
@@ -77,7 +78,7 @@ export const MetaSettings = () => {
           <Input
             id="canonicalUri"
             placeholder="https://"
-            maxLength={200}
+            maxLength={POST_METADATA_LIMITS.canonicalUri}
             {...register("canonicalUri")}
           />
           <FieldDescription>

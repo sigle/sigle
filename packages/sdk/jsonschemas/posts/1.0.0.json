@@ -45,126 +45,37 @@
         "canonicalUri": {
           "description": "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
           "type": "string",
-          "maxLength": 200,
+          "maxLength": 2048,
           "format": "uri",
           "pattern": "^(?:http|https):\\/\\/\\S+$"
         },
         "attributes": {
-          "description": "Key-value attributes for information the other fields do not cover.",
-          "minItems": 1,
-          "maxItems": 20,
-          "type": "array",
-          "items": {
-            "oneOf": [
+          "description": "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "not": {
+              "const": "__proto__"
+            }
+          },
+          "additionalProperties": {
+            "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "Boolean"
-                  },
-                  "key": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "description": "The attribute's unique identifier."
-                  },
-                  "value": {
-                    "type": "string",
-                    "enum": ["true", "false"],
-                    "description": "Boolean value serialized as `\"true\"` or `\"false\"`."
-                  }
-                },
-                "required": ["type", "key", "value"],
-                "additionalProperties": false
+                "type": "string",
+                "maxLength": 1000
               },
               {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "Date"
-                  },
-                  "key": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "description": "The attribute's unique identifier."
-                  },
-                  "value": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                    "description": "ISO 8601 date-time string."
-                  }
-                },
-                "required": ["type", "key", "value"],
-                "additionalProperties": false
+                "type": "number"
               },
               {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "Number"
-                  },
-                  "key": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "description": "The attribute's unique identifier."
-                  },
-                  "value": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "description": "Numeric value serialized as a string."
-                  }
-                },
-                "required": ["type", "key", "value"],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "String"
-                  },
-                  "key": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "description": "The attribute's unique identifier."
-                  },
-                  "value": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "description": "String attribute value."
-                  }
-                },
-                "required": ["type", "key", "value"],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "JSON"
-                  },
-                  "key": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "description": "The attribute's unique identifier."
-                  },
-                  "value": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "description": "JSON-encoded string value."
-                  }
-                },
-                "required": ["type", "key", "value"],
-                "additionalProperties": false
+                "type": "boolean"
               }
             ]
-          }
+          },
+          "minProperties": 1,
+          "maxProperties": 20
         },
         "coverImage": {
           "description": "Cover image metadata.",

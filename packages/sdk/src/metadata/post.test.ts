@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { MetadataAttribute } from "./metadata-attribute.js";
 import type { PostMetadata } from "./post.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { MediaImageMimeType } from "./media.js";
-import { MetadataAttributeType } from "./metadata-attribute.js";
 import { PostMetadataSchema } from "./post.js";
 
 const createMetadata = (
@@ -21,11 +19,21 @@ const createMetadata = (
   },
 });
 
-const stringAttribute = (key: string, value: string): MetadataAttribute => ({
-  type: MetadataAttributeType.STRING,
-  key,
-  value,
-});
+/** Metadata with `attributes` as given, typed or not. */
+const withAttributes = (attributes: unknown) => {
+  const metadata = createMetadata();
+
+  return { ...metadata, content: { ...metadata.content, attributes } };
+};
+
+/** `count` attributes, cycling through the value types. */
+const manyAttributes = (count: number) =>
+  Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [
+      `key-${index}`,
+      [`value-${index}`, index, index % 2 === 0][index % 3],
+    ]),
+  );
 
 /** The paths of the issues the schema reports, empty when it accepts. */
 const issuePaths = (metadata: unknown): Array<string> =>
@@ -44,8 +52,12 @@ describe("PostMetadataSchema limits", () => {
             excerpt: "a".repeat(1000),
             metaTitle: "a".repeat(100),
             metaDescription: "a".repeat(250),
-            canonicalUri: `https://example.com/${"a".repeat(180)}`,
-            attributes: [stringAttribute("a".repeat(100), "a".repeat(1000))],
+            canonicalUri: `https://example.com/${"a".repeat(2028)}`,
+            attributes: {
+              ["a".repeat(100)]: "a".repeat(1000),
+              count: 1.5,
+              featured: false,
+            },
             coverImage: {
               url: "ar://cover-transaction-id",
               type: MediaImageMimeType.PNG,
@@ -55,6 +67,10 @@ describe("PostMetadataSchema limits", () => {
         ),
       ),
     ).toStrictEqual([]);
+  });
+
+  it("accepts up to 20 attributes", () => {
+    expect(issuePaths(withAttributes(manyAttributes(20)))).toStrictEqual([]);
   });
 
   it.each([
@@ -70,11 +86,47 @@ describe("PostMetadataSchema limits", () => {
     },
     {
       name: "an attribute value over 1000 characters",
+      metadata: withAttributes({ other: "a".repeat(1001) }),
+      path: "content.attributes.other",
+    },
+    {
+      name: "an attribute value that is not a string, number or boolean",
+      metadata: withAttributes({ other: { nested: true } }),
+      path: "content.attributes.other",
+    },
+    {
+      name: "a null attribute value",
+      metadata: withAttributes({ other: null }),
+      path: "content.attributes.other",
+    },
+    {
+      name: "an empty attribute key",
+      metadata: withAttributes({ "": "value" }),
+      path: "content.attributes.",
+    },
+    {
+      name: "empty attributes",
+      metadata: withAttributes({}),
+      path: "content.attributes",
+    },
+    {
+      name: "more than 20 attributes",
+      metadata: withAttributes(manyAttributes(21)),
+      path: "content.attributes",
+    },
+    // `z.record` would drop it, and the signed JSON wouldn't verify.
+    {
+      name: "a __proto__ attribute key",
+      metadata: withAttributes(JSON.parse('{"__proto__":"x","source":"a"}')),
+      path: "content.attributes.__proto__",
+    },
+    {
+      name: "a canonical URI over 2048 characters",
       metadata: createMetadata(
         {},
-        { attributes: [stringAttribute("other", "a".repeat(1001))] },
+        { canonicalUri: `https://example.com/${"a".repeat(2029)}` },
       ),
-      path: "content.attributes.0.value",
+      path: "content.canonicalUri",
     },
     {
       name: "a meta title over 100 characters",
@@ -107,11 +159,8 @@ describe("PostMetadataSchema limits", () => {
     },
     {
       name: "an attribute key over 100 characters",
-      metadata: createMetadata(
-        {},
-        { attributes: [stringAttribute("a".repeat(101), "value")] },
-      ),
-      path: "content.attributes.0.key",
+      metadata: withAttributes({ ["a".repeat(101)]: "value" }),
+      path: `content.attributes.${"a".repeat(101)}`,
     },
     {
       name: "a cover image URL with another scheme",
@@ -125,22 +174,6 @@ describe("PostMetadataSchema limits", () => {
         },
       ),
       path: "content.coverImage.url",
-    },
-    {
-      name: "a Date attribute value over 1000 characters",
-      metadata: createMetadata(
-        {},
-        {
-          attributes: [
-            {
-              type: MetadataAttributeType.DATE,
-              key: "date",
-              value: `2026-01-01T00:00:00.${"1".repeat(1000)}Z`,
-            },
-          ],
-        },
-      ),
-      path: "content.attributes.0.value",
     },
     {
       name: "a cover image URL with an uppercase scheme",

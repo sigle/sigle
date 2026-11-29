@@ -1,9 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  MediaImageMimeType,
-  MetadataAttributeType,
-  PostMetadataSchemaId,
-} from "@sigle/sdk";
+import { MediaImageMimeType, PostMetadataSchemaId } from "@sigle/sdk";
 import { eq } from "drizzle-orm";
 import {
   Deferred,
@@ -1070,14 +1066,7 @@ describe("drafts", () => {
             metaTitle: "Meta title",
             metaDescription: "Meta description",
             canonicalUri: "https://example.com/post",
-            // Attribute keys in schema order too: type, key, value.
-            attributes: [
-              {
-                type: MetadataAttributeType.STRING,
-                key: "source",
-                value: "import",
-              },
-            ],
+            attributes: { source: "import", words: 1200, featured: true },
           }),
         });
 
