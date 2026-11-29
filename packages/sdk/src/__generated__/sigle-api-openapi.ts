@@ -503,7 +503,7 @@ export interface components {
          */
         contentWarning?: "NSFW" | "SENSITIVE" | "SPOILER";
       };
-      /** @description Stacks wallet signature over the canonical JSON metadata payload. */
+      /** @description Stacks wallet signature over the canonical JSON metadata payload, 130 hexadecimal characters (RSV). */
       signature: string;
     };
     /** @description Full draft belonging to the authenticated user, including Markdown content. */

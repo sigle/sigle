@@ -111,6 +111,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 50,
+            "pattern": "\\S",
             "description": "Topic tag."
           }
         },
@@ -126,8 +127,8 @@
     },
     "signature": {
       "type": "string",
-      "minLength": 1,
-      "description": "Stacks wallet signature over the canonical JSON metadata payload."
+      "pattern": "^[0-9a-fA-F]{130}$",
+      "description": "Stacks wallet signature over the canonical JSON metadata payload, 130 hexadecimal characters (RSV)."
     }
   },
   "required": ["$schema", "content"],

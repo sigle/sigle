@@ -2243,6 +2243,7 @@ describe("draft payload limits", () => {
       invalid: tags(1, DRAFT_LIMITS.tag + 1),
     },
     { field: "tags", valid: [], invalid: [""] },
+    { field: "tags", valid: ["web3"], invalid: ["  "] },
     { field: "tags", valid: [], invalid: null },
     {
       field: "coverImage",
