@@ -107,6 +107,9 @@ export default defineRailway(() => {
       // reference it in API_INTERNAL_URL.
       PORT: "8080",
       OTEL_TRACES_EXPORTER: "otlp",
+      // Railway's edge sets the client IP in X-Real-IP. Without it, the rate
+      // limits would key every public client by the edge's address.
+      CLIENT_IP_HEADER: "x-real-ip",
       // Secrets, set from 1Password by scripts/sync-railway-env.sh. A secret
       // added to 1Password must also be listed here or the next apply
       // deletes it.
