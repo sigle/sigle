@@ -182,6 +182,31 @@ describe("PostMetadataSchema limits", () => {
       ),
       path: "content.canonicalUri",
     },
+    // The URL check would trim these and drop the line break.
+    {
+      name: "a canonical URI with a trailing space",
+      metadata: createMetadata(
+        {},
+        { canonicalUri: "https://example.com/original " },
+      ),
+      path: "content.canonicalUri",
+    },
+    {
+      name: "a canonical URI with a leading space",
+      metadata: createMetadata(
+        {},
+        { canonicalUri: " https://example.com/original" },
+      ),
+      path: "content.canonicalUri",
+    },
+    {
+      name: "a cover image URL with a line break",
+      metadata: createMetadata(
+        {},
+        { coverImage: { url: "ar://co\nver", type: MediaImageMimeType.PNG } },
+      ),
+      path: "content.coverImage.url",
+    },
   ])("rejects $name", ({ metadata, path }) => {
     expect(new Set(issuePaths(metadata))).toStrictEqual(new Set([path]));
   });

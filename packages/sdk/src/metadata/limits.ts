@@ -29,12 +29,17 @@ export const POST_METADATA_LIMITS = {
  * `ar://<id>` and `ipfs://<cid>` through a gateway, which `ar:<id>`, `ar://`
  * and `Ar://<id>` would break. The rule is also the `pattern` of the JSON
  * Schema, next to the `uri` format.
+ *
+ * The pattern is checked first: the URL check trims the value and drops tabs
+ * and line breaks from it, so after it `"ar://co\nver "` would pass as
+ * `"ar://cover"`, which the JSON Schema rejects.
  */
 export const urlWithSchemes = (schemes: Array<string>, maxLength: number) =>
   z
-    .url({ protocol: new RegExp(`^(?:${schemes.join("|")})$`) })
+    .string()
     .regex(new RegExp(`^(?:${schemes.join("|")}):\\/\\/\\S+$`), {
       message: `Expected a ${schemes.map((scheme) => `${scheme}://`).join(", ")} URL`,
     })
     .max(maxLength)
+    .url({ protocol: new RegExp(`^(?:${schemes.join("|")})$`) })
     .meta({ format: "uri" });
