@@ -23,12 +23,12 @@
     "zod-validation-error": "5.0.0"
   },
   "devDependencies": {
-    "@stacks/common": "7.7.0",
-    "@stacks/encryption": "7.7.0",
-    "@stacks/network": "7.7.0",
-    "@stacks/transactions": "7.7.0",
+    "@stacks/common": "7.8.0",
+    "@stacks/encryption": "7.8.0",
+    "@stacks/network": "7.8.0",
+    "@stacks/transactions": "7.8.0",
     "@tsconfig/recommended": "1.0.14",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@vitest/coverage-v8": "catalog:",
     "openapi-typescript": "7.13.0",
     "typescript": "7.0.2",
