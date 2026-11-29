@@ -1,22 +1,17 @@
 import { z } from "zod";
 import { POST_METADATA_LIMITS, urlWithSchemes } from "./limits.js";
 
-export enum MediaImageMimeType {
-  GIF = "image/gif",
-  JPEG = "image/jpeg",
-  PNG = "image/png",
-  WEBP = "image/webp",
-}
+export const MediaImageMimeType = {
+  GIF: "image/gif",
+  JPEG: "image/jpeg",
+  PNG: "image/png",
+  WEBP: "image/webp",
+} as const;
 
-export interface MediaImageMetadata {
-  url: string;
-  // The MIME type of the image
-  type: MediaImageMimeType;
-  // The alt tag of the image for accessibility
-  alt?: string;
-}
+export type MediaImageMimeType =
+  (typeof MediaImageMimeType)[keyof typeof MediaImageMimeType];
 
-export const MediaImageMetadataSchema = z.object({
+export const MediaImageMetadataSchema = z.strictObject({
   // Readers resolve `ipfs://` and `ar://` URLs through a gateway.
   url: urlWithSchemes(
     ["http", "https", "ipfs", "ar"],
@@ -31,3 +26,5 @@ export const MediaImageMetadataSchema = z.object({
     description: "Alternative text for accessibility.",
   }),
 });
+
+export type MediaImageMetadata = z.infer<typeof MediaImageMetadataSchema>;

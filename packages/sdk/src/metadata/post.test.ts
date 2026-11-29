@@ -158,6 +158,32 @@ describe("PostMetadataSchema limits", () => {
       path: "content.coverImage.alt",
     },
     {
+      name: "a cover image with an unknown key",
+      metadata: {
+        ...createMetadata(),
+        content: {
+          ...createMetadata().content,
+          coverImage: {
+            url: "ar://cover",
+            type: MediaImageMimeType.PNG,
+            caption: "Unknown",
+          },
+        },
+      },
+      path: "content.coverImage",
+    },
+    {
+      name: "a cover image with another MIME type",
+      metadata: {
+        ...createMetadata(),
+        content: {
+          ...createMetadata().content,
+          coverImage: { url: "ar://cover", type: "image/svg+xml" },
+        },
+      },
+      path: "content.coverImage.type",
+    },
+    {
       name: "an attribute key over 100 characters",
       metadata: withAttributes({ ["a".repeat(101)]: "value" }),
       path: `content.attributes.${"a".repeat(101)}`,
