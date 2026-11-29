@@ -122,11 +122,14 @@ const DraftCanonicalUri = Schema.String.annotate({ format: "uri" }).check(
   matchesZod(PostMetadataDetailsSchema.shape.canonicalUri.unwrap()),
 );
 
+// Tags follow the rule of the signed metadata, so a draft that saves can be
+// published.
 const DraftTags = Schema.mutable(
   Schema.Array(
     Schema.String.check(
       Schema.isMinLength(1),
       Schema.isMaxLength(DRAFT_LIMITS.tag),
+      matchesZod(PostMetadataDetailsSchema.shape.tags.unwrap().element),
     ),
   ).check(Schema.isMaxLength(DRAFT_LIMITS.tags)),
 );

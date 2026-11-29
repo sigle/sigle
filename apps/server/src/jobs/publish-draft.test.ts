@@ -54,7 +54,7 @@ const sampleMetadataJson = JSON.stringify({
     },
   },
   // Jobs carry signed metadata: the publish handler verified the signature.
-  signature: "sample-metadata-signature",
+  signature: "a".repeat(130),
 });
 
 const waitForDraftStatus = (draftId: string, status: string) =>
