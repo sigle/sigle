@@ -32,16 +32,14 @@ describe(generateSigleMetadataFromForm, () => {
     expect(result.content.id).toBe("draft-1");
   });
 
-  it("writes the attribute keys the server reads", async () => {
+  it("writes the meta fields as fields of the content", async () => {
     const result = await build();
 
-    // These literals are read by the server's jobs/publish-draft.ts and are
-    // part of signed, permanent data.
-    expect(result.content.attributes?.map((a) => a.key)).toStrictEqual([
-      "meta-title",
-      "meta-description",
-      "canonical-uri",
-    ]);
+    expect(result.content).toMatchObject({
+      metaTitle: "Meta title",
+      metaDescription: "Meta description",
+      canonicalUri: "https://example.com/original",
+    });
   });
 
   it("limits the excerpt to 350 characters", async () => {
@@ -64,7 +62,7 @@ describe(generateSigleMetadataFromForm, () => {
     ).toBe(JSON.stringify(unsigned));
   });
 
-  it("leaves attributes and tags out when empty", async () => {
+  it("leaves empty meta fields and tags out", async () => {
     const result = await build({
       metaTitle: undefined,
       metaDescription: undefined,
@@ -76,9 +74,12 @@ describe(generateSigleMetadataFromForm, () => {
     // oxlint-disable-next-line unicorn/prefer-structured-clone -- tests the JSON round trip
     const signedContent = JSON.parse(JSON.stringify(result.content));
 
-    expect(result.content.attributes).toBeUndefined();
-    expect(result.content.tags).toBeUndefined();
-    expect("attributes" in signedContent).toBe(false);
-    expect("tags" in signedContent).toBe(false);
+    expect(Object.keys(signedContent)).toStrictEqual([
+      "id",
+      "title",
+      "content",
+      "excerpt",
+      "contentWarning",
+    ]);
   });
 });

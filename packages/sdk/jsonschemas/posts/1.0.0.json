@@ -4,7 +4,8 @@
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://json-schemas.sigle.io/posts/1.0.0.json"
+      "const": "https://json-schemas.sigle.io/posts/1.0.0.json",
+      "description": "JSON Schema URI identifying this post metadata version."
     },
     "content": {
       "type": "object",
@@ -12,7 +13,7 @@
         "id": {
           "type": "string",
           "minLength": 1,
-          "description": "Random id also used in the url. Have to be unique on sigle."
+          "description": "Unique identifier of the post (matches the draft ID when publishing via the API)."
         },
         "title": {
           "type": "string",
@@ -24,15 +25,32 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000000,
-          "description": "Markdown content."
+          "description": "Markdown body of the post."
         },
         "excerpt": {
           "type": "string",
           "maxLength": 1000,
-          "description": "A short plain text summary of the content, shown in post lists."
+          "description": "Short plain-text summary shown in post lists."
+        },
+        "metaTitle": {
+          "description": "Title for search engines and link previews, `title` when omitted.",
+          "type": "string",
+          "maxLength": 100
+        },
+        "metaDescription": {
+          "description": "Description for search engines and link previews, `excerpt` when omitted.",
+          "type": "string",
+          "maxLength": 250
+        },
+        "canonicalUri": {
+          "description": "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^([hH][tT][tT][pP]|[hH][tT][tT][pP][sS]):",
+          "format": "uri"
         },
         "attributes": {
-          "description": "List of attributes that can be used to store any additional information that is not supported by the standard. Sigle reads the `meta-title` (up to 100 characters), `meta-description` (up to 250 characters) and `canonical-uri` (an http(s) URL of up to 200 characters) keys, each at most once and as a String attribute. `PostMetadataSchema` in `@sigle/sdk` and the Sigle API check these key rules; this JSON Schema does not.",
+          "description": "Key-value attributes for information the other fields do not cover.",
           "minItems": 1,
           "maxItems": 20,
           "type": "array",
@@ -53,7 +71,7 @@
                   "value": {
                     "type": "string",
                     "enum": ["true", "false"],
-                    "description": "A JS boolean value serialized as string. It's consumer responsibility to parse it."
+                    "description": "Boolean value serialized as `\"true\"` or `\"false\"`."
                   }
                 },
                 "required": ["type", "key", "value"],
@@ -76,7 +94,7 @@
                     "maxLength": 1000,
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                    "description": "A valid ISO 8601 date string.  It's consumer responsibility to parse it."
+                    "description": "ISO 8601 date-time string."
                   }
                 },
                 "required": ["type", "key", "value"],
@@ -97,7 +115,7 @@
                   "value": {
                     "type": "string",
                     "maxLength": 1000,
-                    "description": "A valid JS number serialized as string. It's consumer responsibility to parse it."
+                    "description": "Numeric value serialized as a string."
                   }
                 },
                 "required": ["type", "key", "value"],
@@ -118,7 +136,7 @@
                   "value": {
                     "type": "string",
                     "maxLength": 1000,
-                    "description": "Any string value."
+                    "description": "String attribute value."
                   }
                 },
                 "required": ["type", "key", "value"],
@@ -139,7 +157,7 @@
                   "value": {
                     "type": "string",
                     "maxLength": 1000,
-                    "description": "A JSON string. It's consumer responsibility to validate and parse it."
+                    "description": "JSON-encoded string value."
                   }
                 },
                 "required": ["type", "key", "value"],
@@ -149,7 +167,7 @@
           }
         },
         "coverImage": {
-          "description": "The cover image.",
+          "description": "Cover image metadata.",
           "type": "object",
           "properties": {
             "url": {
@@ -157,15 +175,15 @@
               "maxLength": 2048,
               "pattern": "^([hH][tT][tT][pP]|[hH][tT][tT][pP][sS]|[iI][pP][fF][sS]|[aA][rR]):",
               "format": "uri",
-              "description": "An http(s), ipfs:// or ar:// URL of the image."
+              "description": "Image URL (`http(s)://`, `ipfs://`, or `ar://`)."
             },
             "type": {
               "type": "string",
               "enum": ["image/gif", "image/jpeg", "image/png", "image/webp"],
-              "description": "The MIME type of the image."
+              "description": "MIME type of the image."
             },
             "alt": {
-              "description": "The alt tag of the image for accessibility.",
+              "description": "Alternative text for accessibility.",
               "type": "string",
               "maxLength": 1000
             }
@@ -174,7 +192,7 @@
           "additionalProperties": false
         },
         "tags": {
-          "description": "An arbitrary list of tags.",
+          "description": "List of topic tags.",
           "minItems": 1,
           "maxItems": 5,
           "type": "array",
@@ -182,22 +200,23 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 50,
-            "description": "An arbitrary tag."
+            "description": "Topic tag."
           }
         },
         "contentWarning": {
           "type": "string",
           "enum": ["NSFW", "SENSITIVE", "SPOILER"],
-          "description": "Specify a content warning."
+          "description": "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`)."
         }
       },
       "required": ["id", "title", "content", "excerpt"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Post content and metadata signed by the author."
     },
     "signature": {
       "type": "string",
       "minLength": 1,
-      "description": "A cryptographic signature of the `content` data."
+      "description": "Stacks wallet signature over the canonical JSON metadata payload."
     }
   },
   "required": ["$schema", "content"],

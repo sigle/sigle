@@ -467,7 +467,16 @@ export interface components {
         content: string;
         /** @description Short plain-text summary shown in post lists. */
         excerpt: string;
-        /** @description Optional key-value metadata attributes. Recognized `String` attribute keys: `meta-title` (up to 100 characters), `meta-description` (up to 250 characters), and `canonical-uri` (HTTP(S) URL up to 200 characters), each at most once. */
+        /** @description Title for search engines and link previews, `title` when omitted. */
+        metaTitle?: string;
+        /** @description Description for search engines and link previews, `excerpt` when omitted. */
+        metaDescription?: string;
+        /**
+         * Format: uri
+         * @description HTTP(S) URL of the original web page of the post, when it was first published elsewhere.
+         */
+        canonicalUri?: string;
+        /** @description Key-value attributes for information the other fields do not cover. */
         attributes?: (
           | {
               /** @constant */

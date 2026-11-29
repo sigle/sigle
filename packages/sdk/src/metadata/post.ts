@@ -5,10 +5,7 @@ import { SignatureSchema, TagSchema } from "./common.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { POST_METADATA_LIMITS, urlWithSchemes } from "./limits.js";
 import { MediaImageMetadataSchema } from "./media.js";
-import {
-  MetadataAttributeSchema,
-  MetadataAttributeType,
-} from "./metadata-attribute.js";
+import { MetadataAttributeSchema } from "./metadata-attribute.js";
 import { evaluate } from "./utils.js";
 
 export enum ContentWarning {
@@ -21,75 +18,6 @@ export const ContentWarningSchema = z.enum(ContentWarning).meta({
   description:
     "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`).",
 });
-
-/**
- * The attribute keys Sigle reads from a post. Each one appears at most once,
- * as a `String` attribute.
- */
-export enum PostAttributeKey {
-  META_TITLE = "meta-title",
-  META_DESCRIPTION = "meta-description",
-  CANONICAL_URI = "canonical-uri",
-}
-
-const postAttributeValueSchemas = new Map<string, z.ZodType<string>>([
-  [PostAttributeKey.META_TITLE, z.string().max(POST_METADATA_LIMITS.metaTitle)],
-  [
-    PostAttributeKey.META_DESCRIPTION,
-    z.string().max(POST_METADATA_LIMITS.metaDescription),
-  ],
-  // The canonical URI points readers to the original web page of the post.
-  [
-    PostAttributeKey.CANONICAL_URI,
-    urlWithSchemes(["http", "https"], POST_METADATA_LIMITS.canonicalUri),
-  ],
-]);
-
-const PostAttributesSchema = MetadataAttributeSchema.array()
-  .min(1)
-  .max(POST_METADATA_LIMITS.attributes)
-  // `z.toJSONSchema` can't emit a refinement, so the published JSON Schema
-  // leaves these rules out: the description of the field states them.
-  .superRefine((attributes, ctx) => {
-    const seenKeys = new Set<string>();
-
-    for (const [index, attribute] of attributes.entries()) {
-      const valueSchema = postAttributeValueSchemas.get(attribute.key);
-
-      if (!valueSchema) {
-        continue;
-      }
-
-      if (seenKeys.has(attribute.key)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `Expected at most one "${attribute.key}" attribute`,
-          path: [index, "key"],
-        });
-        continue;
-      }
-
-      seenKeys.add(attribute.key);
-
-      if (attribute.type !== MetadataAttributeType.STRING) {
-        ctx.addIssue({
-          code: "custom",
-          message: `Expected the "${attribute.key}" attribute to be a String`,
-          path: [index, "type"],
-        });
-        continue;
-      }
-
-      for (const issue of valueSchema.safeParse(attribute.value).error
-        ?.issues ?? []) {
-        ctx.addIssue({
-          code: "custom",
-          message: issue.message,
-          path: [index, "value"],
-        });
-      }
-    }
-  });
 
 export interface PostMetadataDetails {
   /**
@@ -109,6 +37,18 @@ export interface PostMetadataDetails {
    * A short plain text summary of the content, shown in post lists.
    */
   excerpt: string;
+  /**
+   * Title for search engines and link previews, `title` when omitted.
+   */
+  metaTitle?: string;
+  /**
+   * Description for search engines and link previews, `excerpt` when omitted.
+   */
+  metaDescription?: string;
+  /**
+   * The original web page of the post, when it was first published elsewhere.
+   */
+  canonicalUri?: string;
   /**
    * List of attributes that can be used to store any additional information that is not supported by the standard.
    */
@@ -142,9 +82,35 @@ export const PostMetadataDetailsSchema = z
     excerpt: z.string().max(POST_METADATA_LIMITS.excerpt).meta({
       description: "Short plain-text summary shown in post lists.",
     }),
-    attributes: PostAttributesSchema.optional().meta({
-      description: `Optional key-value metadata attributes. Recognized \`String\` attribute keys: \`${PostAttributeKey.META_TITLE}\` (up to ${POST_METADATA_LIMITS.metaTitle} characters), \`${PostAttributeKey.META_DESCRIPTION}\` (up to ${POST_METADATA_LIMITS.metaDescription} characters), and \`${PostAttributeKey.CANONICAL_URI}\` (HTTP(S) URL up to ${POST_METADATA_LIMITS.canonicalUri} characters), each at most once.`,
+    metaTitle: z.string().max(POST_METADATA_LIMITS.metaTitle).optional().meta({
+      description:
+        "Title for search engines and link previews, `title` when omitted.",
     }),
+    metaDescription: z
+      .string()
+      .max(POST_METADATA_LIMITS.metaDescription)
+      .optional()
+      .meta({
+        description:
+          "Description for search engines and link previews, `excerpt` when omitted.",
+      }),
+    canonicalUri: urlWithSchemes(
+      ["http", "https"],
+      POST_METADATA_LIMITS.canonicalUri,
+    )
+      .optional()
+      .meta({
+        description:
+          "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
+      }),
+    attributes: MetadataAttributeSchema.array()
+      .min(1)
+      .max(POST_METADATA_LIMITS.attributes)
+      .optional()
+      .meta({
+        description:
+          "Key-value attributes for information the other fields do not cover.",
+      }),
     coverImage: MediaImageMetadataSchema.optional().meta({
       description: "Cover image metadata.",
     }),

@@ -4,7 +4,7 @@ import type { PostMetadata } from "./post.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { MediaImageMimeType } from "./media.js";
 import { MetadataAttributeType } from "./metadata-attribute.js";
-import { PostAttributeKey, PostMetadataSchema } from "./post.js";
+import { PostMetadataSchema } from "./post.js";
 
 const createMetadata = (
   overrides: Partial<PostMetadata> = {},
@@ -42,18 +42,10 @@ describe("PostMetadataSchema limits", () => {
           {
             title: "a".repeat(300),
             excerpt: "a".repeat(1000),
-            attributes: [
-              stringAttribute(PostAttributeKey.META_TITLE, "a".repeat(100)),
-              stringAttribute(
-                PostAttributeKey.META_DESCRIPTION,
-                "a".repeat(250),
-              ),
-              stringAttribute(
-                PostAttributeKey.CANONICAL_URI,
-                `https://example.com/${"a".repeat(180)}`,
-              ),
-              stringAttribute("a".repeat(100), "a".repeat(1000)),
-            ],
+            metaTitle: "a".repeat(100),
+            metaDescription: "a".repeat(250),
+            canonicalUri: `https://example.com/${"a".repeat(180)}`,
+            attributes: [stringAttribute("a".repeat(100), "a".repeat(1000))],
             coverImage: {
               url: "ar://cover-transaction-id",
               type: MediaImageMimeType.PNG,
@@ -72,12 +64,7 @@ describe("PostMetadataSchema limits", () => {
         createMetadata(
           {},
           {
-            attributes: [
-              stringAttribute(
-                PostAttributeKey.CANONICAL_URI,
-                "HTTPS://example.com/original",
-              ),
-            ],
+            canonicalUri: "HTTPS://example.com/original",
             coverImage: { url: "Ar://cover", type: MediaImageMimeType.PNG },
           },
         ),
@@ -106,71 +93,18 @@ describe("PostMetadataSchema limits", () => {
     },
     {
       name: "a meta title over 100 characters",
-      metadata: createMetadata(
-        {},
-        {
-          attributes: [
-            stringAttribute(PostAttributeKey.META_TITLE, "a".repeat(101)),
-          ],
-        },
-      ),
-      path: "content.attributes.0.value",
+      metadata: createMetadata({}, { metaTitle: "a".repeat(101) }),
+      path: "content.metaTitle",
     },
     {
       name: "a meta description over 250 characters",
-      metadata: createMetadata(
-        {},
-        {
-          attributes: [
-            stringAttribute(PostAttributeKey.META_DESCRIPTION, "a".repeat(251)),
-          ],
-        },
-      ),
-      path: "content.attributes.0.value",
+      metadata: createMetadata({}, { metaDescription: "a".repeat(251) }),
+      path: "content.metaDescription",
     },
     {
       name: "a canonical URI that is not http(s)",
-      metadata: createMetadata(
-        {},
-        {
-          attributes: [
-            stringAttribute(
-              PostAttributeKey.CANONICAL_URI,
-              "javascript:alert(1)",
-            ),
-          ],
-        },
-      ),
-      path: "content.attributes.0.value",
-    },
-    {
-      name: "a canonical URI that is not a String attribute",
-      metadata: createMetadata(
-        {},
-        {
-          attributes: [
-            {
-              type: MetadataAttributeType.JSON,
-              key: PostAttributeKey.CANONICAL_URI,
-              value: '"https://example.com"',
-            },
-          ],
-        },
-      ),
-      path: "content.attributes.0.type",
-    },
-    {
-      name: "a second meta title",
-      metadata: createMetadata(
-        {},
-        {
-          attributes: [
-            stringAttribute(PostAttributeKey.META_TITLE, "First"),
-            stringAttribute(PostAttributeKey.META_TITLE, "Second"),
-          ],
-        },
-      ),
-      path: "content.attributes.1.key",
+      metadata: createMetadata({}, { canonicalUri: "javascript:alert(1)" }),
+      path: "content.canonicalUri",
     },
     {
       name: "a cover image alt over 1000 characters",

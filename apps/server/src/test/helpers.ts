@@ -294,6 +294,9 @@ interface TestPostMetadataContent {
   title: string;
   content: string;
   excerpt: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  canonicalUri?: string;
   attributes?: Array<{
     type: MetadataAttributeType;
     key: string;
@@ -309,6 +312,9 @@ export const createSignedTestPostMetadata = (options: {
   readonly title?: string;
   readonly content?: string;
   readonly tags?: Array<string>;
+  readonly metaTitle?: string;
+  readonly metaDescription?: string;
+  readonly canonicalUri?: string;
   // Signed as given: pass attribute keys in schema order (type, key, value).
   readonly attributes?: TestPostMetadataContent["attributes"];
   readonly coverImage?: TestPostMetadataContent["coverImage"];
@@ -321,6 +327,18 @@ export const createSignedTestPostMetadata = (options: {
     content: options.content ?? "Hello **Arweave** world!",
     excerpt: "Hello Arweave world!",
   };
+
+  if (options.metaTitle !== undefined) {
+    content.metaTitle = options.metaTitle;
+  }
+
+  if (options.metaDescription !== undefined) {
+    content.metaDescription = options.metaDescription;
+  }
+
+  if (options.canonicalUri !== undefined) {
+    content.canonicalUri = options.canonicalUri;
+  }
 
   if (options.attributes) {
     content.attributes = options.attributes;

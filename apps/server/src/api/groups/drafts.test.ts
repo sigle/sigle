@@ -1024,28 +1024,12 @@ describe("drafts", () => {
         const invalidCases = [
           { options: { title: "a".repeat(301) }, field: "content.title" },
           {
-            options: {
-              attributes: [
-                {
-                  type: MetadataAttributeType.STRING,
-                  key: "canonical-uri",
-                  value: "ftp://example.com/post",
-                },
-              ],
-            },
-            field: "content.attributes[0].value",
+            options: { canonicalUri: "ftp://example.com/post" },
+            field: "content.canonicalUri",
           },
           {
-            options: {
-              attributes: [
-                {
-                  type: MetadataAttributeType.STRING,
-                  key: "meta-title",
-                  value: "a".repeat(101),
-                },
-              ],
-            },
-            field: "content.attributes[0].value",
+            options: { metaTitle: "a".repeat(101) },
+            field: "content.metaTitle",
           },
           {
             options: {
@@ -1083,12 +1067,15 @@ describe("drafts", () => {
           metadata: createSignedTestPostMetadata({
             draftId: "draft-limits",
             privateKey: ownerWallet.privateKey,
+            metaTitle: "Meta title",
+            metaDescription: "Meta description",
+            canonicalUri: "https://example.com/post",
             // Attribute keys in schema order too: type, key, value.
             attributes: [
               {
                 type: MetadataAttributeType.STRING,
-                key: "canonical-uri",
-                value: "https://example.com/post",
+                key: "source",
+                value: "import",
               },
             ],
           }),
