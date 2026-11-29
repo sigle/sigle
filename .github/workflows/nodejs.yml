@@ -206,7 +206,7 @@ jobs:
           docker run --detach --name smoke --publish "$PORT:$PORT" $RUN_ARGS smoke
 
           for attempt in $(seq 30); do
-            if curl --silent --fail "http://localhost:$PORT/health"; then
+            if curl --silent --fail --max-time 2 "http://localhost:$PORT/health"; then
               exit 0
             fi
             if [ "$(docker inspect --format '{{.State.Running}}' smoke)" != "true" ]; then
