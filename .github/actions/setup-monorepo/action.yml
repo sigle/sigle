@@ -19,7 +19,7 @@ runs:
           ${{ runner.os }}-turbo-${{ inputs.turbo-cache }}-
 
     - name: Use Node.js and pnpm
-      uses: pnpm/setup@v2
+      uses: pnpm/setup@v3
       with:
         cache: true
         install: false
