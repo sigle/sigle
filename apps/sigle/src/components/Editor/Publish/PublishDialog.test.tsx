@@ -17,13 +17,15 @@ import { generateSigleMetadataFromForm } from "../utils";
 import { PublishDialog } from "./PublishDialog";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
-const { mutateAsync, push, request, queryData } = vi.hoisted(() => ({
-  mutateAsync: vi.fn(),
-  push: vi.fn(),
-  request: vi.fn(),
-  // Data of the `useQuery` calls by path, none loaded by default.
-  queryData: new Map<string, unknown>(),
-}));
+const { mutateAsync, push, request, getConnectedWallet, queryData } =
+  vi.hoisted(() => ({
+    mutateAsync: vi.fn(),
+    push: vi.fn(),
+    request: vi.fn(),
+    getConnectedWallet: vi.fn(),
+    // Data of the `useQuery` calls by path, none loaded by default.
+    queryData: new Map<string, unknown>(),
+  }));
 
 vi.mock(import("./PublishReview"), () => ({
   PublishReview: ({ onPublish }: { onPublish: () => void }) => (
@@ -43,8 +45,12 @@ vi.mock(import("../utils"), () => ({
     .mockResolvedValue({ content: { content: "x" } }),
 }));
 
+// The connected testnet account the dialog signs as.
+const AUTHOR = "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W";
+
 vi.mock(import("@stacks/connect"), () => ({
   request,
+  getLocalStorage: getConnectedWallet,
 }));
 
 vi.mock(import("@/lib/sigle"), async (importOriginal) => {
@@ -104,6 +110,10 @@ const NAVIGATION_TIMEOUT = { timeout: 3000 };
 describe("PublishDialog", () => {
   beforeEach(() => {
     request.mockResolvedValue({ signature: "sig" });
+    getConnectedWallet.mockReturnValue({
+      addresses: { stx: [{ address: AUTHOR }], btc: [] },
+      version: "8",
+    });
     mutateAsync.mockResolvedValue({ draftId: "d1", status: "pending" });
     useEditorStore.setState({ publishOpen: true });
   });
@@ -277,6 +287,7 @@ describe("PublishDialog", () => {
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "d1",
+        author: AUTHOR,
         title: "A story title",
         content: "a".repeat(2500),
         excerpt: "",
@@ -299,5 +310,38 @@ describe("PublishDialog", () => {
     ).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("asks to reconnect the wallet before signing when none is connected", async () => {
+    const user = userEvent.setup();
+    getConnectedWallet.mockReturnValue(null);
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    expect(
+      await screen.findByText("Connect your wallet again to publish."),
+    ).toBeInTheDocument();
+    expect(generateSigleMetadataFromForm).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("signs the canonical metadata of the connected author", async () => {
+    const user = userEvent.setup();
+    waitForCompletion.mockReturnValue(new Promise(() => {}));
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledWith("stx_signMessage", {
+        message: '{"content":{"content":"x"}}',
+      });
+    });
+    expect(generateSigleMetadataFromForm).toHaveBeenCalledWith(
+      expect.objectContaining({ author: AUTHOR }),
+    );
   });
 });

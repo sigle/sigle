@@ -12,6 +12,7 @@ const createMetadata = (
   ...overrides,
   content: {
     id: "post-id",
+    author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
     title: "A title",
     content: "Some **Markdown**.",
     excerpt: "Some Markdown.",
@@ -74,6 +75,19 @@ describe("PostMetadataSchema limits", () => {
   });
 
   it.each([
+    {
+      name: "an author that is not a Stacks address",
+      metadata: createMetadata({}, { author: "not-an-address" }),
+      path: "content.author",
+    },
+    {
+      name: "an author address with a wrong checksum",
+      metadata: createMetadata(
+        {},
+        { author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC38" },
+      ),
+      path: "content.author",
+    },
     {
       name: "a title over 300 characters",
       metadata: createMetadata({}, { title: "a".repeat(301) }),

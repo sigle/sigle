@@ -1,4 +1,4 @@
-import { PostMetadataSchema } from "@sigle/sdk";
+import { PostMetadataSchema, serializeMetadataForSigning } from "@sigle/sdk";
 import { describe, expect, it } from "vite-plus/test";
 import { generateSigleMetadataFromForm } from "./utils";
 
@@ -21,6 +21,7 @@ const build = (overrides: Partial<typeof post> = {}) =>
   generateSigleMetadataFromForm({
     editor,
     postId: "draft-1",
+    author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
     post: { ...post, ...overrides },
   });
 
@@ -50,16 +51,15 @@ describe(generateSigleMetadataFromForm, () => {
 
   it("is already in the form the server verifies", async () => {
     const result = await build();
-    const { signature: _, ...unsigned } = result;
 
-    // The server verifies the zod-parsed object, so the bytes the wallet
+    // The server verifies the zod-parsed object, so the message the wallet
     // signs must survive a re-parse unchanged.
     expect(
-      JSON.stringify(
+      serializeMetadataForSigning(
         // oxlint-disable-next-line unicorn/prefer-structured-clone -- tests the JSON round trip
-        PostMetadataSchema.parse(JSON.parse(JSON.stringify(unsigned))),
+        PostMetadataSchema.parse(JSON.parse(JSON.stringify(result))),
       ),
-    ).toBe(JSON.stringify(unsigned));
+    ).toBe(serializeMetadataForSigning(result));
   });
 
   it("leaves empty meta fields and tags out", async () => {
@@ -76,6 +76,7 @@ describe(generateSigleMetadataFromForm, () => {
 
     expect(Object.keys(signedContent)).toStrictEqual([
       "id",
+      "author",
       "title",
       "content",
       "excerpt",

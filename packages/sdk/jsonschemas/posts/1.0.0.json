@@ -15,6 +15,11 @@
           "minLength": 1,
           "description": "Unique identifier of the post (matches the draft ID when publishing via the API)."
         },
+        "author": {
+          "type": "string",
+          "pattern": "^S[PMTN][0-9A-HJKMNP-TV-Z]{38,39}$",
+          "description": "Stacks address of the author, the wallet that signs the post."
+        },
         "title": {
           "type": "string",
           "minLength": 1,
@@ -121,7 +126,7 @@
           "description": "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`)."
         }
       },
-      "required": ["id", "title", "content", "excerpt"],
+      "required": ["id", "author", "title", "content", "excerpt"],
       "additionalProperties": false,
       "description": "Post content and metadata signed by the author."
     },

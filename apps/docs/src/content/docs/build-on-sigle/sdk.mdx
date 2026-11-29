@@ -13,13 +13,14 @@ npm install @sigle/sdk
 
 To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It returns a typed `Result` from `better-result` containing the recovered Stacks address, public key, and signature on success, or an `InvalidSignatureError` on failure.
 
-> **Important**: `verifyMetadataSignature` verifies that the metadata was signed and recovers the signer's Stacks address. You must always check that `recoveredAddress` matches the expected author's address to ensure the post was signed by the intended author.
+The signed message is `serializeMetadataForSigning(metadata)`: the canonical JSON of `$schema` and `content` (keys sorted, no whitespace), so key order and other top-level properties don't change the result. The function succeeds only when the signature was made by `content.author`. Its network comes from the address: `SP` and `SM` are mainnet, `ST` and `SN` testnet.
 
 ```tsx
 import { verifyMetadataSignature } from "@sigle/sdk";
 
 const result = verifyMetadataSignature(postMetadata, {
-  // Optional: defaults to "mainnet". Can also be "testnet", "devnet", or "mocknet".
+  // Optional: fails when the author's address is from another network, so a
+  // post signed for testnet can't be replayed on mainnet.
   network: "mainnet",
 });
 
@@ -28,13 +29,5 @@ if (result.isErr()) {
   return;
 }
 
-const { recoveredAddress, publicKey, signature } = result.value;
-
-// Ensure the recovered address matches the expected post author
-if (recoveredAddress !== expectedAuthorAddress) {
-  console.error("Author mismatch: post was not signed by the expected author");
-  return;
-}
-
-console.log("Verified post author:", recoveredAddress);
+console.log("Verified post author:", postMetadata.content.author);
 ```

@@ -1,5 +1,5 @@
 import type { MediaImageMimeType, PostAttributes } from "@sigle/sdk";
-import { PostMetadataSchemaId } from "@sigle/sdk";
+import { PostMetadataSchemaId, serializeMetadataForSigning } from "@sigle/sdk";
 import { hashMessage } from "@stacks/encryption";
 import {
   getAddressFromPrivateKey,
@@ -291,6 +291,7 @@ export const signTestSiwsMessage = (
 
 interface TestPostMetadataContent {
   id: string;
+  author: string;
   title: string;
   content: string;
   excerpt: string;
@@ -305,23 +306,25 @@ interface TestPostMetadataContent {
 export const createSignedTestPostMetadata = (options: {
   readonly draftId: string;
   readonly privateKey: string;
+  // The testnet address of `privateKey` when omitted.
+  readonly author?: string;
   readonly title?: string;
   readonly content?: string;
   readonly tags?: Array<string>;
   readonly metaTitle?: string;
   readonly metaDescription?: string;
   readonly canonicalUri?: string;
-  // Signed as given: the key order is the one of the signed JSON.
   readonly attributes?: PostAttributes;
   readonly coverImage?: TestPostMetadataContent["coverImage"];
 }) => {
-  // Keys are added in schema order, as the server verifies the signature over
-  // the zod-parsed metadata.
   const content: TestPostMetadataContent = {
     id: options.draftId,
+    author:
+      options.author ?? getAddressFromPrivateKey(options.privateKey, "testnet"),
     title: options.title ?? "Published Title",
     content: options.content ?? "Hello **Arweave** world!",
     excerpt: "Hello Arweave world!",
+    tags: options.tags ?? ["web3", "effect"],
   };
 
   if (options.metaTitle !== undefined) {
@@ -344,15 +347,14 @@ export const createSignedTestPostMetadata = (options: {
     content.coverImage = options.coverImage;
   }
 
-  content.tags = options.tags ?? ["web3", "effect"];
-
   const metadataWithoutSignature = {
     $schema: PostMetadataSchemaId.LATEST,
     content,
   };
 
+  // The canonical JSON, so the key order doesn't matter.
   const signature = signTestSiwsMessage(
-    JSON.stringify(metadataWithoutSignature),
+    serializeMetadataForSigning(metadataWithoutSignature),
     options.privateKey,
   );
 

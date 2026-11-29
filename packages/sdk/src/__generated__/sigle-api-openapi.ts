@@ -461,6 +461,8 @@ export interface components {
       content: {
         /** @description Unique identifier of the post (matches the draft ID when publishing via the API). */
         id: string;
+        /** @description Stacks address of the author, the wallet that signs the post. */
+        author: string;
         /** @description Post title. */
         title: string;
         /** @description Markdown body of the post. */

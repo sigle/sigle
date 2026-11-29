@@ -42,10 +42,13 @@ const getImageMediaMetadata = async (
 export const generateSigleMetadataFromForm = async ({
   editor,
   postId,
+  author,
   post,
 }: {
   editor?: Editor;
   postId: string;
+  // The Stacks address of the wallet that signs the post.
+  author: string;
   post: EditorPostFormData;
 }): Promise<PostMetadata> => {
   // The start of the post text, used as the description in the post cards.
@@ -59,6 +62,7 @@ export const generateSigleMetadataFromForm = async ({
     $schema: PostMetadataSchemaId.LATEST,
     content: {
       id: postId,
+      author,
       title: post.title,
       content: post.content,
       excerpt,

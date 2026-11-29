@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { MediaImageMetadata } from "./media.js";
-import { SignatureSchema, TagSchema } from "./common.js";
+import { SignatureSchema, StacksAddressSchema, TagSchema } from "./common.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { POST_METADATA_LIMITS, urlWithSchemes } from "./limits.js";
 import { MediaImageMetadataSchema } from "./media.js";
@@ -70,12 +70,18 @@ export const ContentWarningSchema = z.enum(ContentWarning).meta({
     "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`).",
 });
 
-export interface PostMetadataDetails {
+// A type, not an interface, so it fits the `Record<string, unknown>` content
+// `verifyMetadataSignature` takes.
+export type PostMetadataDetails = {
   /**
    * Random id also used in the url
    * Have to be unique on sigle. Use a UUID if unsure.
    */
   id: string;
+  /**
+   * The Stacks address of the author, the wallet that signs the post.
+   */
+  author: string;
   /**
    * Post title
    */
@@ -116,13 +122,17 @@ export interface PostMetadataDetails {
    * Specify a content warning
    */
   contentWarning?: ContentWarning;
-}
+};
 
 export const PostMetadataDetailsSchema = z
   .object({
     id: z.string().min(1).meta({
       description:
         "Unique identifier of the post (matches the draft ID when publishing via the API).",
+    }),
+    author: StacksAddressSchema.meta({
+      description:
+        "Stacks address of the author, the wallet that signs the post.",
     }),
     title: z.string().min(1).max(POST_METADATA_LIMITS.title).meta({
       description: "Post title.",

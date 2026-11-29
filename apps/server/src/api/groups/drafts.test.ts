@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { MediaImageMimeType, PostMetadataSchemaId } from "@sigle/sdk";
+import {
+  MediaImageMimeType,
+  PostMetadataSchemaId,
+  serializeMetadataForSigning,
+} from "@sigle/sdk";
+import { getAddressFromPrivateKey } from "@stacks/transactions";
 import { eq } from "drizzle-orm";
 import {
   Deferred,
@@ -1075,11 +1080,12 @@ describe("drafts", () => {
   );
 
   it.effect(
-    "POST /api/drafts/:draftId/publish verifies the signature over the schema-ordered metadata",
+    "POST /api/drafts/:draftId/publish verifies the author's signature over the canonical metadata",
     () =>
       Effect.gen(function* () {
         const { client, userId } = yield* createAuthenticatedClient();
         const ownerWallet = createTestSiwsCredentials("testnet");
+        const otherWallet = createTestSiwsCredentials("testnet");
 
         yield* createTestWalletAddress({
           userId,
@@ -1087,14 +1093,14 @@ describe("drafts", () => {
         });
         yield* createTestDraft({ id: "draft-order", userId });
 
-        // Clients must sign the metadata as `createPostMetadata` returns it
-        // (keys in schema order): the server verifies the zod-parsed object,
-        // not the raw bytes. This test pins that contract, and changing it
-        // changes what every client has to sign.
+        // Keys out of schema order: clients sign the canonical JSON, which
+        // sorts them. This test pins that contract, and changing it changes
+        // what every client has to sign.
         const metadataWithoutSignature = {
           $schema: PostMetadataSchemaId.LATEST,
           content: {
             title: "Published Title",
+            author: ownerWallet.address,
             id: "draft-order",
             content: "Hello **Arweave** world!",
             excerpt: "Hello Arweave world!",
@@ -1102,21 +1108,77 @@ describe("drafts", () => {
           },
         };
 
-        const response = yield* publishDraftRequest(client, "draft-order", {
-          metadata: {
-            ...metadataWithoutSignature,
-            signature: signTestSiwsMessage(
-              JSON.stringify(metadataWithoutSignature),
-              ownerWallet.privateKey,
+        const publish = (metadata: unknown) =>
+          publishDraftRequest(client, "draft-order", { metadata }).pipe(
+            Effect.flatMap((response) =>
+              Effect.map(response.json, (body) => ({
+                status: response.status,
+                body,
+              })),
             ),
-          },
+          );
+
+        const rawJsonSigned = yield* publish({
+          ...metadataWithoutSignature,
+          signature: signTestSiwsMessage(
+            JSON.stringify(metadataWithoutSignature),
+            ownerWallet.privateKey,
+          ),
         });
 
-        const body =
-          yield* HttpClientResponse.schemaBodyJson(ErrorResponse)(response);
+        const signedByAnother = yield* publish({
+          ...metadataWithoutSignature,
+          signature: signTestSiwsMessage(
+            serializeMetadataForSigning(metadataWithoutSignature),
+            otherWallet.privateKey,
+          ),
+        });
 
-        expect(response.status).toBe(400);
-        expect(body.message).toContain("address mismatch");
+        const mainnetAuthor = yield* publish(
+          createSignedTestPostMetadata({
+            draftId: "draft-order",
+            privateKey: ownerWallet.privateKey,
+            author: getAddressFromPrivateKey(ownerWallet.privateKey, "mainnet"),
+          }),
+        );
+
+        const canonicalSigned = yield* publish({
+          ...metadataWithoutSignature,
+          signature: signTestSiwsMessage(
+            serializeMetadataForSigning(metadataWithoutSignature),
+            ownerWallet.privateKey,
+          ),
+        });
+
+        expect({
+          rawJsonSigned,
+          signedByAnother,
+          mainnetAuthor,
+          canonicalSigned: canonicalSigned.status,
+        }).toStrictEqual({
+          rawJsonSigned: {
+            status: 400,
+            body: {
+              message:
+                "Invalid signature: The post was not signed by its author",
+            },
+          },
+          signedByAnother: {
+            status: 400,
+            body: {
+              message:
+                "Invalid signature: The post was not signed by its author",
+            },
+          },
+          mainnetAuthor: {
+            status: 400,
+            body: {
+              message:
+                "Invalid signature: The author has a mainnet address, expected a testnet address",
+            },
+          },
+          canonicalSigned: 202,
+        });
       }).pipe(Effect.provide(makeTestServerLayer())),
   );
 
