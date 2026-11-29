@@ -22,6 +22,13 @@ export const MediaImageMetadataSchema = z.strictObject({
   type: z.enum(MediaImageMimeType).meta({
     description: "MIME type of the image.",
   }),
+  // The size lets readers lay the image out before it loads.
+  width: z.int().positive().meta({
+    description: "The width of the image in pixels.",
+  }),
+  height: z.int().positive().meta({
+    description: "The height of the image in pixels.",
+  }),
   alt: z.string().max(POST_METADATA_LIMITS.alt).optional().meta({
     description: "Alternative text for accessibility.",
   }),

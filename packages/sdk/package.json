@@ -15,6 +15,7 @@
     "build": "vp pack",
     "codegen": "spec=\"$(mktemp -d)/openapi.json\" && pnpm --silent --filter @sigle/server openapi > \"$spec\" && openapi-typescript \"$spec\" --output ./src/__generated__/sigle-api-openapi.ts && vp fmt ./src/__generated__",
     "dev": "vp pack --watch --no-clean",
+    "schemas": "vpx scripts/schemas.ts",
     "test": "vp test",
     "test:coverage": "vp test run --coverage"
   },

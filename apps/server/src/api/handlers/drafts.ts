@@ -1,6 +1,6 @@
 import type { HttpServerRequest } from "effect/http";
 import { createId } from "@paralleldrive/cuid2";
-import { verifyMetadataSignature } from "@sigle/sdk";
+import { canonicalPostMetadataJson, verifyMetadataSignature } from "@sigle/sdk";
 import { and, count, desc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import {
   Cause,
@@ -460,6 +460,9 @@ const reportGlobalPublishLimitReached = ({
  */
 const publishLock = Semaphore.makeUnsafe(1);
 
+/** How far `publishedAt` may be from the server time when publishing. */
+const PUBLISHED_AT_MAX_SKEW_MILLIS = 10 * 60 * 1000;
+
 const publishInFlightMessage =
   "This draft is being published to Arweave, it can be published again once that finishes.";
 
@@ -491,8 +494,19 @@ export const publishDraft = (
       });
     }
 
-    // The exact bytes the publish job uploads to Arweave.
-    const metadataJson = JSON.stringify(metadata);
+    // The signed date is shown as the publish date, so it can't be backdated.
+    const publishedAt = new Date(metadata.content.publishedAt).getTime();
+
+    if (Math.abs(publishedAt - Date.now()) > PUBLISHED_AT_MAX_SKEW_MILLIS) {
+      return yield* new BadRequest({
+        message:
+          "Post metadata publishedAt must be the current time, check your device clock",
+      });
+    }
+
+    // The exact bytes the publish job uploads to Arweave: canonical, so anyone
+    // can rebuild them from the metadata.
+    const metadataJson = canonicalPostMetadataJson(metadata);
     const metadataBytes = Buffer.byteLength(metadataJson);
     const maxBytes = PUBLISH_MAX_BYTES[user.plan];
 
@@ -508,7 +522,7 @@ export const publishDraft = (
     }
 
     const signatureResult = verifyMetadataSignature(metadata, {
-      network: config.STACKS_ENV === "mainnet" ? "mainnet" : "testnet",
+      network: config.STACKS_ENV,
     });
 
     if (signatureResult.isErr()) {

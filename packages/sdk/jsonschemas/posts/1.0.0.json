@@ -1,10 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.sigle.io/schemas/posts/1.0.0.json",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://json-schemas.sigle.io/posts/1.0.0.json",
+      "const": "https://docs.sigle.io/schemas/posts/1.0.0.json",
       "description": "JSON Schema URI identifying this post metadata version."
     },
     "content": {
@@ -13,7 +14,7 @@
         "id": {
           "type": "string",
           "minLength": 1,
-          "description": "Unique identifier of the post (matches the draft ID when publishing via the API)."
+          "description": "The post id, the same for every revision of the post. Sigle uses it in the post URL."
         },
         "title": {
           "type": "string",
@@ -32,14 +33,83 @@
           "maxLength": 1000,
           "description": "Short plain-text summary shown in post lists."
         },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "description": "When the author published this revision, as an ISO 8601 date."
+        },
+        "previousVersion": {
+          "description": "The Arweave transaction id of the revision this one replaces.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "coverImage": {
+          "description": "Cover image metadata.",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^(?:http|https|ipfs|ar):\\/\\/\\S+$",
+              "description": "Image URL (`http(s)://`, `ipfs://`, or `ar://`)."
+            },
+            "type": {
+              "type": "string",
+              "enum": ["image/gif", "image/jpeg", "image/png", "image/webp"],
+              "description": "MIME type of the image."
+            },
+            "width": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The width of the image in pixels."
+            },
+            "height": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The height of the image in pixels."
+            },
+            "alt": {
+              "description": "Alternative text for accessibility.",
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "required": ["url", "type", "width", "height"],
+          "additionalProperties": false
+        },
+        "tags": {
+          "description": "List of topic tags.",
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "description": "Topic tag."
+          }
+        },
+        "language": {
+          "description": "The language of the content, as a BCP 47 tag such as `en`.",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 35
+        },
         "metaTitle": {
           "description": "Title for search engines and link previews, `title` when omitted.",
           "type": "string",
+          "minLength": 1,
           "maxLength": 100
         },
         "metaDescription": {
           "description": "Description for search engines and link previews, `excerpt` when omitted.",
           "type": "string",
+          "minLength": 1,
           "maxLength": 250
         },
         "canonicalUri": {
@@ -49,6 +119,11 @@
           "format": "uri",
           "pattern": "^(?:http|https):\\/\\/\\S+$"
         },
+        "contentWarning": {
+          "type": "string",
+          "enum": ["NSFW", "SENSITIVE", "SPOILER"],
+          "description": "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`)."
+        },
         "attributes": {
           "description": "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
           "type": "object",
@@ -56,6 +131,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
+            "pattern": "\\D",
             "not": {
               "const": "__proto__"
             }
@@ -76,51 +152,9 @@
           },
           "minProperties": 1,
           "maxProperties": 20
-        },
-        "coverImage": {
-          "description": "Cover image metadata.",
-          "type": "object",
-          "properties": {
-            "url": {
-              "type": "string",
-              "maxLength": 2048,
-              "format": "uri",
-              "pattern": "^(?:http|https|ipfs|ar):\\/\\/\\S+$",
-              "description": "Image URL (`http(s)://`, `ipfs://`, or `ar://`)."
-            },
-            "type": {
-              "type": "string",
-              "enum": ["image/gif", "image/jpeg", "image/png", "image/webp"],
-              "description": "MIME type of the image."
-            },
-            "alt": {
-              "description": "Alternative text for accessibility.",
-              "type": "string",
-              "maxLength": 1000
-            }
-          },
-          "required": ["url", "type"],
-          "additionalProperties": false
-        },
-        "tags": {
-          "description": "List of topic tags.",
-          "minItems": 1,
-          "maxItems": 5,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 50,
-            "description": "Topic tag."
-          }
-        },
-        "contentWarning": {
-          "type": "string",
-          "enum": ["NSFW", "SENSITIVE", "SPOILER"],
-          "description": "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`)."
         }
       },
-      "required": ["id", "title", "content", "excerpt"],
+      "required": ["id", "title", "content", "excerpt", "publishedAt"],
       "additionalProperties": false,
       "description": "Post content and metadata signed by the author."
     },

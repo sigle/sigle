@@ -24,6 +24,9 @@ const PostAttributesRecordSchema = z
       .string()
       .min(1)
       .max(POST_METADATA_LIMITS.attributeKey)
+      // JavaScript objects order integer-like keys first, which would break
+      // the sorted keys of the canonical JSON the author signs.
+      .regex(/\D/, { message: "Expected a key that is not only digits" })
       .meta({ not: { const: "__proto__" } }),
     // Numbers are finite: zod rejects `Infinity` and `NaN`.
     z.union([
@@ -72,22 +75,42 @@ export const ContentWarningSchema = z.enum(ContentWarning).meta({
 
 export interface PostMetadataDetails {
   /**
-   * Random id also used in the url
-   * Have to be unique on sigle. Use a UUID if unsure.
+   * The post id, the same for every revision of the post. Sigle uses it in
+   * the post URL.
    */
   id: string;
   /**
-   * Post title
+   * Post title.
    */
   title: string;
   /**
-   * Markdown content
+   * Markdown content.
    */
   content: string;
   /**
    * A short plain text summary of the content, shown in post lists.
    */
   excerpt: string;
+  /**
+   * When the author published this revision, as an ISO 8601 date.
+   */
+  publishedAt: string;
+  /**
+   * The Arweave transaction id of the revision this one replaces.
+   */
+  previousVersion?: string;
+  /**
+   * The cover image.
+   */
+  coverImage?: MediaImageMetadata;
+  /**
+   * An arbitrary list of tags.
+   */
+  tags?: Array<string>;
+  /**
+   * The language of the content, as a BCP 47 tag such as `en`.
+   */
+  language?: string;
   /**
    * Title for search engines and link previews, `title` when omitted.
    */
@@ -101,28 +124,20 @@ export interface PostMetadataDetails {
    */
   canonicalUri?: string;
   /**
+   * Specify a content warning.
+   */
+  contentWarning?: ContentWarning;
+  /**
    * Attributes that can be used to store any additional information that is not supported by the standard.
    */
   attributes?: PostAttributes;
-  /**
-   * The cover image
-   */
-  coverImage?: MediaImageMetadata;
-  /**
-   * An arbitrary list of tags.
-   */
-  tags?: Array<string>;
-  /**
-   * Specify a content warning
-   */
-  contentWarning?: ContentWarning;
 }
 
 export const PostMetadataDetailsSchema = z
   .object({
     id: z.string().min(1).meta({
       description:
-        "Unique identifier of the post (matches the draft ID when publishing via the API).",
+        "The post id, the same for every revision of the post. Sigle uses it in the post URL.",
     }),
     title: z.string().min(1).max(POST_METADATA_LIMITS.title).meta({
       description: "Post title.",
@@ -133,12 +148,44 @@ export const PostMetadataDetailsSchema = z
     excerpt: z.string().max(POST_METADATA_LIMITS.excerpt).meta({
       description: "Short plain-text summary shown in post lists.",
     }),
-    metaTitle: z.string().max(POST_METADATA_LIMITS.metaTitle).optional().meta({
+    publishedAt: z.iso.datetime().meta({
       description:
-        "Title for search engines and link previews, `title` when omitted.",
+        "When the author published this revision, as an ISO 8601 date.",
     }),
+    previousVersion: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.previousVersion)
+      .optional()
+      .meta({
+        description:
+          "The Arweave transaction id of the revision this one replaces.",
+      }),
+    coverImage: MediaImageMetadataSchema.optional().meta({
+      description: "Cover image metadata.",
+    }),
+    tags: TagSchema.array()
+      .min(1)
+      .max(POST_METADATA_LIMITS.tags)
+      .optional()
+      .meta({
+        description: "List of topic tags.",
+      }),
+    language: z.string().min(2).max(35).optional().meta({
+      description: "The language of the content, as a BCP 47 tag such as `en`.",
+    }),
+    metaTitle: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.metaTitle)
+      .optional()
+      .meta({
+        description:
+          "Title for search engines and link previews, `title` when omitted.",
+      }),
     metaDescription: z
       .string()
+      .min(1)
       .max(POST_METADATA_LIMITS.metaDescription)
       .optional()
       .meta({
@@ -154,27 +201,17 @@ export const PostMetadataDetailsSchema = z
         description:
           "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
       }),
+    contentWarning: ContentWarningSchema.optional(),
     attributes: PostAttributesSchema.optional().meta({
       description:
         "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
     }),
-    coverImage: MediaImageMetadataSchema.optional().meta({
-      description: "Cover image metadata.",
-    }),
-    tags: TagSchema.array()
-      .min(1)
-      .max(POST_METADATA_LIMITS.tags)
-      .optional()
-      .meta({
-        description: "List of topic tags.",
-      }),
-    contentWarning: ContentWarningSchema.optional(),
   })
   .meta({
     description: "Post content and metadata signed by the author.",
   });
 
-export type PostMetadata = {
+export interface PostMetadata {
   /**
    * The schema id.
    */
@@ -184,12 +221,11 @@ export type PostMetadata = {
    */
   content: PostMetadataDetails;
   /**
-   * The author's Stacks wallet signature of `JSON.stringify` of this metadata
-   * without `signature`, as returned by `createPostMetadata` (keys in schema
-   * order, unknown keys removed).
+   * The author's SIP-018 signature of the metadata, see
+   * `postSignatureMessage`.
    */
   signature?: string;
-};
+}
 
 export const PostMetadataSchema = z.object({
   $schema: z.literal(PostMetadataSchemaId.LATEST).meta({

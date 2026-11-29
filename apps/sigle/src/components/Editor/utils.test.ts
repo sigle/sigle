@@ -1,10 +1,10 @@
-import { PostMetadataSchema } from "@sigle/sdk";
+import { hashPostMetadata, PostMetadataSchema } from "@sigle/sdk";
 import { describe, expect, it } from "vite-plus/test";
 import { generateSigleMetadataFromForm } from "./utils";
 
 // SAFETY: only getText is read
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-const editor = { getText: () => "word ".repeat(200) } as never;
+const editor = { getText: () => "words".repeat(200) } as never;
 
 const post = {
   type: "draft" as const,
@@ -32,10 +32,14 @@ describe(generateSigleMetadataFromForm, () => {
     expect(result.content.id).toBe("draft-1");
   });
 
-  it("writes the meta fields as fields of the content", async () => {
+  it("writes the SEO fields the server reads", async () => {
     const result = await build();
 
-    expect(result.content).toMatchObject({
+    expect({
+      metaTitle: result.content.metaTitle,
+      metaDescription: result.content.metaDescription,
+      canonicalUri: result.content.canonicalUri,
+    }).toStrictEqual({
       metaTitle: "Meta title",
       metaDescription: "Meta description",
       canonicalUri: "https://example.com/original",
@@ -48,25 +52,24 @@ describe(generateSigleMetadataFromForm, () => {
     expect(result.content.excerpt).toHaveLength(350);
   });
 
-  it("is already in the form the server verifies", async () => {
+  it("hashes the same once parsed by the server", async () => {
     const result = await build();
-    const { signature: _, ...unsigned } = result;
 
-    // The server verifies the zod-parsed object, so the bytes the wallet
-    // signs must survive a re-parse unchanged.
+    // The server parses the metadata it receives and checks the signature
+    // over its hash, so a re-parse must not change the signed hash.
     expect(
-      JSON.stringify(
+      hashPostMetadata(
         // oxlint-disable-next-line unicorn/prefer-structured-clone -- tests the JSON round trip
-        PostMetadataSchema.parse(JSON.parse(JSON.stringify(unsigned))),
+        PostMetadataSchema.parse(JSON.parse(JSON.stringify(result))),
       ),
-    ).toBe(JSON.stringify(unsigned));
+    ).toBe(hashPostMetadata(result));
   });
 
-  it("leaves empty meta fields and tags out", async () => {
+  it("leaves the SEO fields and tags out when empty", async () => {
     const result = await build({
-      metaTitle: undefined,
-      metaDescription: undefined,
-      canonicalUri: undefined,
+      metaTitle: "",
+      metaDescription: "",
+      canonicalUri: "",
       tags: [],
     });
 
@@ -74,12 +77,10 @@ describe(generateSigleMetadataFromForm, () => {
     // oxlint-disable-next-line unicorn/prefer-structured-clone -- tests the JSON round trip
     const signedContent = JSON.parse(JSON.stringify(result.content));
 
-    expect(Object.keys(signedContent)).toStrictEqual([
-      "id",
-      "title",
-      "content",
-      "excerpt",
-      "contentWarning",
-    ]);
+    expect(
+      ["metaTitle", "metaDescription", "canonicalUri", "tags"].filter(
+        (key) => key in signedContent,
+      ),
+    ).toStrictEqual([]);
   });
 });

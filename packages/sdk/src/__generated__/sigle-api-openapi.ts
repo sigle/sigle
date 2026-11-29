@@ -456,10 +456,10 @@ export interface components {
        * @description JSON Schema URI identifying this post metadata version.
        * @constant
        */
-      $schema: "https://json-schemas.sigle.io/posts/1.0.0.json";
+      $schema: "https://docs.sigle.io/schemas/posts/1.0.0.json";
       /** @description Post content and metadata signed by the author. */
       content: {
-        /** @description Unique identifier of the post (matches the draft ID when publishing via the API). */
+        /** @description The post id, the same for every revision of the post. Sigle uses it in the post URL. */
         id: string;
         /** @description Post title. */
         title: string;
@@ -467,19 +467,13 @@ export interface components {
         content: string;
         /** @description Short plain-text summary shown in post lists. */
         excerpt: string;
-        /** @description Title for search engines and link previews, `title` when omitted. */
-        metaTitle?: string;
-        /** @description Description for search engines and link previews, `excerpt` when omitted. */
-        metaDescription?: string;
         /**
-         * Format: uri
-         * @description HTTP(S) URL of the original web page of the post, when it was first published elsewhere.
+         * Format: date-time
+         * @description When the author published this revision, as an ISO 8601 date.
          */
-        canonicalUri?: string;
-        /** @description Key-value attributes for information the other fields do not cover: strings, numbers or booleans. */
-        attributes?: {
-          [key: string]: string | number | boolean;
-        };
+        publishedAt: string;
+        /** @description The Arweave transaction id of the revision this one replaces. */
+        previousVersion?: string;
         /** @description Cover image metadata. */
         coverImage?: {
           /**
@@ -492,16 +486,35 @@ export interface components {
            * @enum {string}
            */
           type: "image/gif" | "image/jpeg" | "image/png" | "image/webp";
+          /** @description The width of the image in pixels. */
+          width: number;
+          /** @description The height of the image in pixels. */
+          height: number;
           /** @description Alternative text for accessibility. */
           alt?: string;
         };
         /** @description List of topic tags. */
         tags?: string[];
+        /** @description The language of the content, as a BCP 47 tag such as `en`. */
+        language?: string;
+        /** @description Title for search engines and link previews, `title` when omitted. */
+        metaTitle?: string;
+        /** @description Description for search engines and link previews, `excerpt` when omitted. */
+        metaDescription?: string;
+        /**
+         * Format: uri
+         * @description HTTP(S) URL of the original web page of the post, when it was first published elsewhere.
+         */
+        canonicalUri?: string;
         /**
          * @description Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`).
          * @enum {string}
          */
         contentWarning?: "NSFW" | "SENSITIVE" | "SPOILER";
+        /** @description Key-value attributes for information the other fields do not cover: strings, numbers or booleans. */
+        attributes?: {
+          [key: string]: string | number | boolean;
+        };
       };
       /** @description Stacks wallet signature over the canonical JSON metadata payload. */
       signature: string;

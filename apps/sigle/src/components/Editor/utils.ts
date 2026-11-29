@@ -20,6 +20,9 @@ const getImageMediaMetadata = async (
   let type: MediaImageMimeType;
 
   switch (contentType?.mime) {
+    case "image/gif":
+      type = MediaImageMimeType.GIF;
+      break;
     case "image/jpeg":
       type = MediaImageMimeType.JPEG;
       break;
@@ -33,11 +36,16 @@ const getImageMediaMetadata = async (
       throw new Error(`Image type "${contentType?.mime}" is not supported`);
   }
 
-  return {
-    url,
-    type,
-  };
+  // The size lets readers lay the cover out before it loads.
+  const bitmap = await createImageBitmap(new Blob([arrayBuffer], { type }));
+  const { width, height } = bitmap;
+  bitmap.close();
+
+  return { url, type, width, height };
 };
+
+/** Characters of the post text kept as its excerpt. */
+const EXCERPT_LENGTH = 350;
 
 export const generateSigleMetadataFromForm = async ({
   editor,
@@ -48,31 +56,26 @@ export const generateSigleMetadataFromForm = async ({
   postId: string;
   post: EditorPostFormData;
 }): Promise<PostMetadata> => {
-  // The start of the post text, used as the description in the post cards.
-  const excerpt = (editor?.getText() || "").slice(0, 350);
-
   const coverImage = post.coverImage
     ? await getImageMediaMetadata(post.coverImage)
     : undefined;
 
-  const metadata = createPostMetadata({
+  return createPostMetadata({
     $schema: PostMetadataSchemaId.LATEST,
     content: {
       id: postId,
       title: post.title,
       content: post.content,
-      excerpt,
-      // Empty fields are left out of the signed metadata.
+      excerpt: (editor?.getText() ?? "").slice(0, EXCERPT_LENGTH).trim(),
+      publishedAt: new Date().toISOString(),
+      coverImage,
+      tags: (post.tags?.length ?? 0) > 0 ? post.tags : undefined,
       metaTitle: post.metaTitle || undefined,
       metaDescription: post.metaDescription || undefined,
       canonicalUri: post.canonicalUri || undefined,
-      coverImage,
-      tags: (post.tags?.length || 0) > 0 ? post.tags : undefined,
       contentWarning: post.contentWarning
         ? CONTENT_WARNINGS[post.contentWarning].metadata
         : undefined,
     },
   });
-
-  return metadata;
 };

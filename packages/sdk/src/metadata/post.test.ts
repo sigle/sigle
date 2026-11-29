@@ -15,15 +15,29 @@ const createMetadata = (
     title: "A title",
     content: "Some **Markdown**.",
     excerpt: "Some Markdown.",
+    publishedAt: "2026-11-24T10:00:00.000Z",
     ...contentOverrides,
   },
 });
 
-/** Metadata with `attributes` as given, typed or not. */
-const withAttributes = (attributes: unknown) => {
+const coverImage = (
+  overrides: Partial<NonNullable<PostMetadata["content"]["coverImage"]>> = {},
+): NonNullable<PostMetadata["content"]["coverImage"]> => ({
+  url: "ar://cover-transaction-id",
+  type: MediaImageMimeType.PNG,
+  width: 1200,
+  height: 630,
+  ...overrides,
+});
+
+/** Metadata with `attributes` or a `coverImage` as given, typed or not. */
+const withContent = (content: {
+  readonly attributes?: unknown;
+  readonly coverImage?: unknown;
+}) => {
   const metadata = createMetadata();
 
-  return { ...metadata, content: { ...metadata.content, attributes } };
+  return { ...metadata, content: { ...metadata.content, ...content } };
 };
 
 /** `count` attributes, cycling through the value types. */
@@ -50,6 +64,7 @@ describe("PostMetadataSchema limits", () => {
           {
             title: "a".repeat(300),
             excerpt: "a".repeat(1000),
+            previousVersion: "a".repeat(100),
             metaTitle: "a".repeat(100),
             metaDescription: "a".repeat(250),
             canonicalUri: `https://example.com/${"a".repeat(2028)}`,
@@ -58,11 +73,7 @@ describe("PostMetadataSchema limits", () => {
               count: 1.5,
               featured: false,
             },
-            coverImage: {
-              url: "ar://cover-transaction-id",
-              type: MediaImageMimeType.PNG,
-              alt: "a".repeat(1000),
-            },
+            coverImage: coverImage({ alt: "a".repeat(1000) }),
           },
         ),
       ),
@@ -70,7 +81,9 @@ describe("PostMetadataSchema limits", () => {
   });
 
   it("accepts up to 20 attributes", () => {
-    expect(issuePaths(withAttributes(manyAttributes(20)))).toStrictEqual([]);
+    expect(
+      issuePaths(withContent({ attributes: manyAttributes(20) })),
+    ).toStrictEqual([]);
   });
 
   it.each([
@@ -85,48 +98,58 @@ describe("PostMetadataSchema limits", () => {
       path: "content.excerpt",
     },
     {
+      name: "a previous version over 100 characters",
+      metadata: createMetadata({}, { previousVersion: "a".repeat(101) }),
+      path: "content.previousVersion",
+    },
+    {
       name: "an attribute value over 1000 characters",
-      metadata: withAttributes({ other: "a".repeat(1001) }),
+      metadata: withContent({ attributes: { other: "a".repeat(1001) } }),
       path: "content.attributes.other",
     },
     {
       name: "an attribute value that is not a string, number or boolean",
-      metadata: withAttributes({ other: { nested: true } }),
+      metadata: withContent({ attributes: { other: { nested: true } } }),
       path: "content.attributes.other",
     },
     {
       name: "a null attribute value",
-      metadata: withAttributes({ other: null }),
+      metadata: withContent({ attributes: { other: null } }),
       path: "content.attributes.other",
     },
     {
       name: "an empty attribute key",
-      metadata: withAttributes({ "": "value" }),
+      metadata: withContent({ attributes: { "": "value" } }),
       path: "content.attributes.",
+    },
+    // JavaScript would put it first, out of the canonical key order.
+    {
+      name: "an attribute key of digits only",
+      metadata: withContent({ attributes: { "2026": "value" } }),
+      path: "content.attributes.2026",
     },
     {
       name: "empty attributes",
-      metadata: withAttributes({}),
+      metadata: withContent({ attributes: {} }),
       path: "content.attributes",
     },
     {
       name: "more than 20 attributes",
-      metadata: withAttributes(manyAttributes(21)),
+      metadata: withContent({ attributes: manyAttributes(21) }),
       path: "content.attributes",
     },
     // `z.record` would drop it, and the signed JSON wouldn't verify.
     {
       name: "a __proto__ attribute key",
-      metadata: withAttributes(JSON.parse('{"__proto__":"x","source":"a"}')),
+      metadata: withContent({
+        attributes: JSON.parse('{"__proto__":"x","source":"a"}'),
+      }),
       path: "content.attributes.__proto__",
     },
     {
-      name: "a canonical URI over 2048 characters",
-      metadata: createMetadata(
-        {},
-        { canonicalUri: `https://example.com/${"a".repeat(2029)}` },
-      ),
-      path: "content.canonicalUri",
+      name: "an attribute key over 100 characters",
+      metadata: withContent({ attributes: { ["a".repeat(101)]: "value" } }),
+      path: `content.attributes.${"a".repeat(101)}`,
     },
     {
       name: "a meta title over 100 characters",
@@ -144,86 +167,12 @@ describe("PostMetadataSchema limits", () => {
       path: "content.canonicalUri",
     },
     {
-      name: "a cover image alt over 1000 characters",
+      name: "a canonical URI over 2048 characters",
       metadata: createMetadata(
         {},
-        {
-          coverImage: {
-            url: "ar://cover",
-            type: MediaImageMimeType.PNG,
-            alt: "a".repeat(1001),
-          },
-        },
+        { canonicalUri: `https://example.com/${"a".repeat(2029)}` },
       ),
-      path: "content.coverImage.alt",
-    },
-    {
-      name: "a cover image with an unknown key",
-      metadata: {
-        ...createMetadata(),
-        content: {
-          ...createMetadata().content,
-          coverImage: {
-            url: "ar://cover",
-            type: MediaImageMimeType.PNG,
-            caption: "Unknown",
-          },
-        },
-      },
-      path: "content.coverImage",
-    },
-    {
-      name: "a cover image with another MIME type",
-      metadata: {
-        ...createMetadata(),
-        content: {
-          ...createMetadata().content,
-          coverImage: { url: "ar://cover", type: "image/svg+xml" },
-        },
-      },
-      path: "content.coverImage.type",
-    },
-    {
-      name: "an attribute key over 100 characters",
-      metadata: withAttributes({ ["a".repeat(101)]: "value" }),
-      path: `content.attributes.${"a".repeat(101)}`,
-    },
-    {
-      name: "a cover image URL with another scheme",
-      metadata: createMetadata(
-        {},
-        {
-          coverImage: {
-            url: "data:image/png;base64,AAAA",
-            type: MediaImageMimeType.PNG,
-          },
-        },
-      ),
-      path: "content.coverImage.url",
-    },
-    {
-      name: "a cover image URL with an uppercase scheme",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "Ar://cover", type: MediaImageMimeType.PNG } },
-      ),
-      path: "content.coverImage.url",
-    },
-    {
-      name: "a cover image URL without //",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "ar:cover", type: MediaImageMimeType.PNG } },
-      ),
-      path: "content.coverImage.url",
-    },
-    {
-      name: "a cover image URL without an id",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "ar://", type: MediaImageMimeType.PNG } },
-      ),
-      path: "content.coverImage.url",
+      path: "content.canonicalUri",
     },
     {
       name: "a canonical URI with an uppercase scheme",
@@ -259,10 +208,64 @@ describe("PostMetadataSchema limits", () => {
       path: "content.canonicalUri",
     },
     {
+      name: "a cover image alt over 1000 characters",
+      metadata: createMetadata(
+        {},
+        { coverImage: coverImage({ alt: "a".repeat(1001) }) },
+      ),
+      path: "content.coverImage.alt",
+    },
+    {
+      name: "a cover image with an unknown key",
+      metadata: withContent({
+        coverImage: { ...coverImage(), caption: "Unknown" },
+      }),
+      path: "content.coverImage",
+    },
+    {
+      name: "a cover image with another MIME type",
+      metadata: withContent({
+        coverImage: { ...coverImage(), type: "image/svg+xml" },
+      }),
+      path: "content.coverImage.type",
+    },
+    {
+      name: "a cover image URL with another scheme",
+      metadata: createMetadata(
+        {},
+        { coverImage: coverImage({ url: "data:image/png;base64,AAAA" }) },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
+      name: "a cover image URL with an uppercase scheme",
+      metadata: createMetadata(
+        {},
+        { coverImage: coverImage({ url: "Ar://cover" }) },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
+      name: "a cover image URL without //",
+      metadata: createMetadata(
+        {},
+        { coverImage: coverImage({ url: "ar:cover" }) },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
+      name: "a cover image URL without an id",
+      metadata: createMetadata(
+        {},
+        { coverImage: coverImage({ url: "ar://" }) },
+      ),
+      path: "content.coverImage.url",
+    },
+    {
       name: "a cover image URL with a line break",
       metadata: createMetadata(
         {},
-        { coverImage: { url: "ar://co\nver", type: MediaImageMimeType.PNG } },
+        { coverImage: coverImage({ url: "ar://co\nver" }) },
       ),
       path: "content.coverImage.url",
     },

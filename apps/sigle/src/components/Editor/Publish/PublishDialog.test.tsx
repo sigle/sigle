@@ -280,6 +280,7 @@ describe("PublishDialog", () => {
         title: "A story title",
         content: "a".repeat(2500),
         excerpt: "",
+        publishedAt: "2026-11-24T10:00:00.000Z",
       },
     });
     queryData.set("/api/me/limits", {
