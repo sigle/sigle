@@ -20,6 +20,12 @@ updates:
       minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+      # Its packages share majors, which the group above leaves out
+      opentelemetry:
+        patterns: ["@opentelemetry/*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directories: ["/", "/.github/actions/*"]
