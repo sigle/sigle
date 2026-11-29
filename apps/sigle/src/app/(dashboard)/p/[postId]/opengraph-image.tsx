@@ -1,3 +1,4 @@
+import { POST_METADATA_LIMITS } from "@sigle/sdk";
 import { format } from "date-fns";
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
@@ -55,6 +56,10 @@ export default async function Image({
   const { author } = post;
   const picture = author.profile?.picture;
 
+  // Laying out the title costs as much as its length, though three lines at
+  // most are drawn. Publish caps titles, this also bounds any other post.
+  const title = post.title.slice(0, POST_METADATA_LIMITS.title);
+
   // The PNG version of the default avatar, the image renderer cannot load SVGs.
   const avatar = picture
     ? resolveImageUrl(picture.url)
@@ -79,10 +84,10 @@ export default async function Image({
             lineClamp: 3,
             // Balance titles of up to two lines, longer ones fill the lines
             // before they are clamped.
-            textWrap: post.title.length <= 50 ? "balance" : "wrap",
+            textWrap: title.length <= 50 ? "balance" : "wrap",
           }}
         >
-          {post.title}
+          {title}
         </div>
         <div tw="mt-6 text-3xl" style={{ color: COLORS.muted }}>
           {format(new Date(post.createdAt), "MMM d, yyyy")}
