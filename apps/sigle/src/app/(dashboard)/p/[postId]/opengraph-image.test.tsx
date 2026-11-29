@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { POST_METADATA_LIMITS } from "@sigle/sdk";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 // A 1x1 PNG, for the author's avatar.
@@ -77,16 +76,14 @@ describe("post open graph image", () => {
     expect(image.status).toBe(404);
   });
 
-  it("renders the longest title a post can have without stalling the server", async () => {
+  it("renders a title longer than a post can have without stalling the server", async () => {
     // Loads the renderer, so the timed render below measures the layout only.
     await renderImage(postWithTitle("A short title"));
 
     // One unbroken word is the slowest title to lay out: 50,000 characters
-    // stalled the event loop for 4 seconds. The longest title takes
-    // milliseconds, the bound only catches a layout that no longer scales.
-    const image = await renderImage(
-      postWithTitle("W".repeat(POST_METADATA_LIMITS.title)),
-    );
+    // stall the event loop for seconds. The route lays out the length a post
+    // can have at most, which takes milliseconds.
+    const image = await renderImage(postWithTitle("W".repeat(50_000)));
 
     expect(image).toStrictEqual({
       status: 200,
