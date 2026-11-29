@@ -114,6 +114,12 @@ describe("PostMetadataSchema limits", () => {
       metadata: withAttributes(manyAttributes(21)),
       path: "content.attributes",
     },
+    // `z.record` would drop it, and the signed JSON wouldn't verify.
+    {
+      name: "a __proto__ attribute key",
+      metadata: withAttributes(JSON.parse('{"__proto__":"x","source":"a"}')),
+      path: "content.attributes.__proto__",
+    },
     {
       name: "a canonical URI over 2048 characters",
       metadata: createMetadata(

@@ -18,9 +18,13 @@ export type PostAttributeValue = string | number | boolean;
 /** Attributes of a post, by key. */
 export type PostAttributes = Record<string, PostAttributeValue>;
 
-export const PostAttributesSchema = z
+const PostAttributesRecordSchema = z
   .record(
-    z.string().min(1).max(POST_METADATA_LIMITS.attributeKey),
+    z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.attributeKey)
+      .meta({ not: { const: "__proto__" } }),
     // Numbers are finite: zod rejects `Infinity` and `NaN`.
     z.union([
       z.string().max(POST_METADATA_LIMITS.attributeValue),
@@ -40,6 +44,26 @@ export const PostAttributesSchema = z
   )
   // The JSON Schema can't carry the refinement, these say the same.
   .meta({ minProperties: 1, maxProperties: POST_METADATA_LIMITS.attributes });
+
+// `z.record` drops a `__proto__` key without checking it, so the server would
+// verify the signature over JSON without the key the author signed. The raw
+// input is checked first, and the key rejected.
+export const PostAttributesSchema = z.preprocess((input, ctx) => {
+  if (
+    typeof input === "object" &&
+    input !== null &&
+    Object.hasOwn(input, "__proto__")
+  ) {
+    ctx.issues.push({
+      code: "custom",
+      message: "Expected an attribute key other than __proto__",
+      input,
+      path: ["__proto__"],
+    });
+  }
+
+  return input;
+}, PostAttributesRecordSchema);
 
 export const ContentWarningSchema = z.enum(ContentWarning).meta({
   description:
