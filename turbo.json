@@ -21,6 +21,10 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
     "e2e": {
       "dependsOn": ["^build"],
       "cache": false,

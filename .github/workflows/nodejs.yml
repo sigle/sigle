@@ -70,7 +70,22 @@ jobs:
           pnpm build
 
       - name: Test
-        run: pnpm test
+        run: pnpm test:coverage
+
+      - name: Report the coverage
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Unit test coverage"
+            echo
+            echo "| Package | Lines | Branches | Functions |"
+            echo "| --- | --- | --- | --- |"
+            for summary in apps/*/coverage/coverage-summary.json packages/*/coverage/coverage-summary.json; do
+              [ -f "$summary" ] || continue
+              jq -r --arg package "${summary%/coverage/coverage-summary.json}" \
+                '.total | "| \($package) | \(.lines.pct)% | \(.branches.pct)% | \(.functions.pct)% |"' "$summary"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Turbo stores only the tasks that succeeded, so the cache is saved
       # after a failure too.
@@ -115,9 +130,9 @@ jobs:
           retention-days: 7
 
   # Railway builds these images on deploy, after the checks pass. Building
-  # them here catches a broken image before it blocks a deploy. Only when a
-  # file the image build reads beyond the source changes, so the job stays a
-  # no-op that passes otherwise.
+  # and starting them here catches a broken image before it blocks a deploy.
+  # Only when a file the image build reads beyond the source changes, so the
+  # job stays a no-op that passes otherwise.
   docker:
     name: Docker (${{ matrix.service }})
     runs-on: ubuntu-24.04
@@ -130,11 +145,18 @@ jobs:
             dockerfile: apps/server/Dockerfile
             args: ""
             inputs: ^apps/server/(Dockerfile|package\.json|start\.sh|litestream\.yml|\.env\.testnet)$
+            port: 3001
+            # The non-secret values come from .env.testnet, the secrets from
+            # the committed development values, see the start step.
+            run-args: --env RAILWAY_ENVIRONMENT_NAME=testnet --env AUTH_SECRET --env ARWEAVE_PRIVATE_KEY --env R2_ENDPOINT --env R2_ACCESS_KEY_ID --env R2_SECRET_ACCESS_KEY --env R2_BUCKET --env R2_PUBLIC_URL
           - service: web
             dockerfile: apps/sigle/Dockerfile
             # Railway passes the name of the environment it deploys to.
             args: --build-arg RAILWAY_ENVIRONMENT_NAME=testnet
             inputs: ^(\.gitignore|apps/sigle/(Dockerfile|package\.json|next\.config\.ts|\.env\.development|\.env\.testnet))$
+            port: 3000
+            # Listen on every interface, not on the container's hostname.
+            run-args: --env HOSTNAME=0.0.0.0
     steps:
       - uses: actions/checkout@v7
         with:
@@ -167,4 +189,31 @@ jobs:
 
       - name: Build the image
         if: ${{ steps.changes.outputs.build == 'true' }}
-        run: docker build --file ${{ matrix.dockerfile }} ${{ matrix.args }} .
+        run: docker build --file ${{ matrix.dockerfile }} --tag smoke ${{ matrix.args }} .
+
+      # The server answers once its configuration is valid and its migrations
+      # are applied to the empty database of the container.
+      - name: Start the image and check its health
+        if: ${{ steps.changes.outputs.build == 'true' }}
+        env:
+          PORT: ${{ matrix.port }}
+          RUN_ARGS: ${{ matrix.run-args }}
+        run: |
+          set -a
+          . apps/server/.env.development
+          set +a
+
+          docker run --detach --name smoke --publish "$PORT:$PORT" $RUN_ARGS smoke
+
+          for attempt in $(seq 30); do
+            if curl --silent --fail "http://localhost:$PORT/health"; then
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' smoke)" != "true" ]; then
+              break
+            fi
+            sleep 2
+          done
+
+          docker logs smoke
+          exit 1

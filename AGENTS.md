@@ -33,6 +33,9 @@ pnpm vp check
 # Run all tests
 pnpm test
 
+# Run all tests with coverage, reported in each package's coverage/ directory
+pnpm test:coverage
+
 # Run the website end-to-end tests (Playwright, see CONTRIBUTING.md)
 pnpm e2e
 
