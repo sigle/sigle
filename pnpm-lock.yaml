@@ -299,8 +299,8 @@ importers:
         specifier: 0.35.5
         version: 0.35.5(@types/node@26.6.6)
       sign-in-with-stacks:
-        specifier: 0.4.1
-        version: 0.4.1(@better-auth/core@1.7.27(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@stacks/common@7.7.0)(@stacks/encryption@7.7.0)(@stacks/network@7.7.0)(@stacks/transactions@7.7.0)(better-auth@1.7.27(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.4.6(@babel/core@7.29.0(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(zod@4.6.7)
+        specifier: 0.4.3
+        version: 0.4.3(@better-auth/core@1.7.27(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@stacks/common@7.7.0)(@stacks/encryption@7.7.0)(@stacks/network@7.7.0)(@stacks/transactions@7.7.0)(better-auth@1.7.27(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.4.6(@babel/core@7.29.0(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(zod@4.6.7)
       thumbhash:
         specifier: 0.1.1
         version: 0.1.1
@@ -543,8 +543,8 @@ importers:
         specifier: 4.23.0
         version: 4.23.0(supports-color@10.2.2)
       sign-in-with-stacks:
-        specifier: 0.4.1
-        version: 0.4.1(@better-auth/core@1.7.27(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@stacks/common@7.7.0)(@stacks/encryption@7.7.0)(@stacks/network@7.7.0)(@stacks/transactions@7.7.0)(better-auth@1.7.27(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.4.6(@babel/core@7.29.0(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(zod@4.6.7)
+        specifier: 0.4.3
+        version: 0.4.3(@better-auth/core@1.7.27(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@stacks/common@7.7.0)(@stacks/encryption@7.7.0)(@stacks/network@7.7.0)(@stacks/transactions@7.7.0)(better-auth@1.7.27(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.4.6(@babel/core@7.29.0(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(zod@4.6.7)
       sonner:
         specifier: 2.0.8
         version: 2.0.8(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -7234,8 +7234,8 @@ packages:
     resolution: {integrity: sha512-imjLsVHgPuWhvpU3P+zOekvMYqnel7QmKsFC4Sn0fCuAvaaalBsxwKEsrU8Ko5BdFnZA6Go/8a0RzahS634UgA==}
     engines: {node: '>=20'}
 
-  sign-in-with-stacks@0.4.1:
-    resolution: {integrity: sha512-ukzwyURjEhZ0tsehwiSXRWOaDbm0kd3IS95LqZu76SpbBOTj7AQ6fRxEocdoxYbOTd6Y5JPr4YgrzRochunraQ==}
+  sign-in-with-stacks@0.4.3:
+    resolution: {integrity: sha512-CHPfCp/bXf8/1VNBmrpCiXQWukCP8yklPbfvTcAZ9NvhFpGDy0sfgFFNPooua2Lccg8dGxcQrXvqZHxPw+lHVA==}
     peerDependencies:
       '@better-auth/core': ^1.7.0
       '@stacks/common': ^7.0.2
@@ -7243,7 +7243,7 @@ packages:
       '@stacks/network': ^7.0.2
       '@stacks/transactions': ^7.0.2
       better-auth: ^1.7.0
-      zod: ^3.0.0 || ^4.0.0
+      zod: ^4.0.0
     peerDependenciesMeta:
       '@better-auth/core':
         optional: true
@@ -15332,7 +15332,7 @@ snapshots:
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
-  sign-in-with-stacks@0.4.1(@better-auth/core@1.7.27(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@stacks/common@7.7.0)(@stacks/encryption@7.7.0)(@stacks/network@7.7.0)(@stacks/transactions@7.7.0)(better-auth@1.7.27(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.4.6(@babel/core@7.29.0(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(zod@4.6.7):
+  sign-in-with-stacks@0.4.3(@better-auth/core@1.7.27(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@stacks/common@7.7.0)(@stacks/encryption@7.7.0)(@stacks/network@7.7.0)(@stacks/transactions@7.7.0)(better-auth@1.7.27(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.5(effect@4.1.5))(@opentelemetry/api@1.9.1)(effect@4.1.5)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.4.6(@babel/core@7.29.0(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(zod@4.6.7):
     dependencies:
       '@stacks/common': 7.7.0
       '@stacks/encryption': 7.7.0
