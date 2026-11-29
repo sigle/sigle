@@ -1,4 +1,4 @@
-import type { MediaImageMimeType, MetadataAttributeType } from "@sigle/sdk";
+import type { MediaImageMimeType, PostAttributes } from "@sigle/sdk";
 import { PostMetadataSchemaId } from "@sigle/sdk";
 import { hashMessage } from "@stacks/encryption";
 import {
@@ -297,11 +297,7 @@ interface TestPostMetadataContent {
   metaTitle?: string;
   metaDescription?: string;
   canonicalUri?: string;
-  attributes?: Array<{
-    type: MetadataAttributeType;
-    key: string;
-    value: string;
-  }>;
+  attributes?: PostAttributes;
   coverImage?: { url: string; type: MediaImageMimeType };
   tags?: Array<string>;
 }
@@ -315,8 +311,8 @@ export const createSignedTestPostMetadata = (options: {
   readonly metaTitle?: string;
   readonly metaDescription?: string;
   readonly canonicalUri?: string;
-  // Signed as given: pass attribute keys in schema order (type, key, value).
-  readonly attributes?: TestPostMetadataContent["attributes"];
+  // Signed as given: the key order is the one of the signed JSON.
+  readonly attributes?: PostAttributes;
   readonly coverImage?: TestPostMetadataContent["coverImage"];
 }) => {
   // Keys are added in schema order, as the server verifies the signature over

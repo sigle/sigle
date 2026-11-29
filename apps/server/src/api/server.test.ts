@@ -348,7 +348,7 @@ describe("http server", () => {
             }),
             canonicalUri: expect.objectContaining({
               anyOf: [
-                { type: "string", format: "uri", maxLength: 200 },
+                { type: "string", format: "uri", maxLength: 2048 },
                 { type: "null" },
               ],
             }),

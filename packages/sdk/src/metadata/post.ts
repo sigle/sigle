@@ -1,11 +1,9 @@
 import { z } from "zod";
 import type { MediaImageMetadata } from "./media.js";
-import type { MetadataAttribute } from "./metadata-attribute.js";
 import { SignatureSchema, TagSchema } from "./common.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { POST_METADATA_LIMITS, urlWithSchemes } from "./limits.js";
 import { MediaImageMetadataSchema } from "./media.js";
-import { MetadataAttributeSchema } from "./metadata-attribute.js";
 import { evaluate } from "./utils.js";
 
 export enum ContentWarning {
@@ -13,6 +11,35 @@ export enum ContentWarning {
   SENSITIVE = "SENSITIVE",
   SPOILER = "SPOILER",
 }
+
+/** The value of a post attribute. */
+export type PostAttributeValue = string | number | boolean;
+
+/** Attributes of a post, by key. */
+export type PostAttributes = Record<string, PostAttributeValue>;
+
+export const PostAttributesSchema = z
+  .record(
+    z.string().min(1).max(POST_METADATA_LIMITS.attributeKey),
+    // Numbers are finite: zod rejects `Infinity` and `NaN`.
+    z.union([
+      z.string().max(POST_METADATA_LIMITS.attributeValue),
+      z.number(),
+      z.boolean(),
+    ]),
+  )
+  .refine(
+    (attributes) => {
+      const count = Object.keys(attributes).length;
+
+      return count >= 1 && count <= POST_METADATA_LIMITS.attributes;
+    },
+    {
+      message: `Expected 1 to ${POST_METADATA_LIMITS.attributes} attributes`,
+    },
+  )
+  // The JSON Schema can't carry the refinement, these say the same.
+  .meta({ minProperties: 1, maxProperties: POST_METADATA_LIMITS.attributes });
 
 export const ContentWarningSchema = z.enum(ContentWarning).meta({
   description:
@@ -50,9 +77,9 @@ export interface PostMetadataDetails {
    */
   canonicalUri?: string;
   /**
-   * List of attributes that can be used to store any additional information that is not supported by the standard.
+   * Attributes that can be used to store any additional information that is not supported by the standard.
    */
-  attributes?: Array<MetadataAttribute>;
+  attributes?: PostAttributes;
   /**
    * The cover image
    */
@@ -103,14 +130,10 @@ export const PostMetadataDetailsSchema = z
         description:
           "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
       }),
-    attributes: MetadataAttributeSchema.array()
-      .min(1)
-      .max(POST_METADATA_LIMITS.attributes)
-      .optional()
-      .meta({
-        description:
-          "Key-value attributes for information the other fields do not cover.",
-      }),
+    attributes: PostAttributesSchema.optional().meta({
+      description:
+        "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
+    }),
     coverImage: MediaImageMetadataSchema.optional().meta({
       description: "Cover image metadata.",
     }),

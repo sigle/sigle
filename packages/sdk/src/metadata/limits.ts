@@ -12,7 +12,7 @@ export const POST_METADATA_LIMITS = {
   excerpt: 1000,
   metaTitle: 100,
   metaDescription: 250,
-  canonicalUri: 200,
+  canonicalUri: 2048,
   coverImage: 2048,
   // The cover image's alt text.
   alt: 1000,

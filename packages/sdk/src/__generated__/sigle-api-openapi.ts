@@ -476,55 +476,10 @@ export interface components {
          * @description HTTP(S) URL of the original web page of the post, when it was first published elsewhere.
          */
         canonicalUri?: string;
-        /** @description Key-value attributes for information the other fields do not cover. */
-        attributes?: (
-          | {
-              /** @constant */
-              type: "Boolean";
-              /** @description The attribute's unique identifier. */
-              key: string;
-              /**
-               * @description Boolean value serialized as `"true"` or `"false"`.
-               * @enum {string}
-               */
-              value: "true" | "false";
-            }
-          | {
-              /** @constant */
-              type: "Date";
-              /** @description The attribute's unique identifier. */
-              key: string;
-              /**
-               * Format: date-time
-               * @description ISO 8601 date-time string.
-               */
-              value: string;
-            }
-          | {
-              /** @constant */
-              type: "Number";
-              /** @description The attribute's unique identifier. */
-              key: string;
-              /** @description Numeric value serialized as a string. */
-              value: string;
-            }
-          | {
-              /** @constant */
-              type: "String";
-              /** @description The attribute's unique identifier. */
-              key: string;
-              /** @description String attribute value. */
-              value: string;
-            }
-          | {
-              /** @constant */
-              type: "JSON";
-              /** @description The attribute's unique identifier. */
-              key: string;
-              /** @description JSON-encoded string value. */
-              value: string;
-            }
-        )[];
+        /** @description Key-value attributes for information the other fields do not cover: strings, numbers or booleans. */
+        attributes?: {
+          [key: string]: string | number | boolean;
+        };
         /** @description Cover image metadata. */
         coverImage?: {
           /**
@@ -599,7 +554,7 @@ export interface components {
       coverImage?: string | null;
       /** @description Topic tags (up to 5 tags, each 1–50 characters). Pass `[]` to clear. Omit to keep unchanged. */
       tags?: string[];
-      /** @description Canonical HTTP(S) URL (up to 200 characters). Omit to keep unchanged; set to `null` to clear. */
+      /** @description Canonical HTTP(S) URL (up to 2048 characters). Omit to keep unchanged; set to `null` to clear. */
       canonicalUri?: string | null;
       /** @description Content warning label (`nsfw`, `sensitive`, or `spoiler`). Omit to keep unchanged; set to `null` to clear. */
       contentWarning?: ("nsfw" | "sensitive" | "spoiler") | null;
@@ -659,7 +614,7 @@ export interface components {
       coverImage?: string | null;
       /** @description Optional topic tags (up to 5 tags, each 1–50 characters). Defaults to `[]`. */
       tags?: string[];
-      /** @description Optional canonical HTTP(S) URL of the original post (up to 200 characters). */
+      /** @description Optional canonical HTTP(S) URL of the original post (up to 2048 characters). */
       canonicalUri?: string | null;
       /** @description Optional content warning label (`nsfw`, `sensitive`, or `spoiler`). */
       contentWarning?: ("nsfw" | "sensitive" | "spoiler") | null;
