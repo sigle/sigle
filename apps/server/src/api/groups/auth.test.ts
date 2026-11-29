@@ -8,6 +8,7 @@ import {
   HttpClientRequest,
   HttpClientResponse,
 } from "effect/http";
+import { createSiwsMessage } from "sign-in-with-stacks";
 import type { PostHogEvent } from "@/services/posthog";
 import { RATE_LIMITS } from "@/api/middleware/rate-limit";
 import { Database } from "@/db";
@@ -156,6 +157,25 @@ describe("auth siws", () => {
     }).pipe(Effect.provide(makeTestServerLayer())),
   );
 
+  it.effect("POST /api/auth/siws/nonce issues unrelated nonces", () =>
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+
+      const nonces = yield* Effect.forEach(
+        [0, 1, 2],
+        () => requestNonce(client).pipe(Effect.map((body) => body.nonce)),
+        { concurrency: 1 },
+      );
+
+      const [before = "", middle = "", after = ""] = nonces;
+
+      // The nonces issued just before and after another one must not give
+      // it away, as overlapping nonces would.
+      expect(middle.includes(before.slice(1, 33))).toBe(false);
+      expect(after.includes(middle.slice(1, 33))).toBe(false);
+    }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
   it.effect("rejects nonce requests with wallet inputs", () =>
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
@@ -167,6 +187,50 @@ describe("auth siws", () => {
 
       expect(response.status).toBe(400);
     }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
+    "POST /api/auth/siws/verify sets the session cookie for the API host only",
+    () =>
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        const { address, privateKey, chainId } = createTestSiwsCredentials();
+        const { nonce } = yield* requestNonce(client);
+
+        const message = createSiwsMessage({
+          address,
+          chainId,
+          domain: "testnet.sigle.io",
+          nonce,
+          uri: "https://testnet.sigle.io",
+          version: "1",
+        });
+
+        const response = yield* requestVerify(client, {
+          message,
+          signature: signTestSiwsMessage(message, privateKey),
+        });
+
+        const setCookie = Option.getOrElse(
+          Headers.get(response.headers, "set-cookie"),
+          () => "",
+        );
+
+        // Without `Domain`, browsers send the cookie back to the host that set
+        // it, not to every `*.sigle.io` host.
+        expect({
+          status: response.status,
+          sessionCookie: setCookie.startsWith("__Secure-sigle.session_token="),
+          domain: /;\s*domain=/i.test(setCookie),
+        }).toStrictEqual({ status: 200, sessionCookie: true, domain: false });
+      }).pipe(
+        Effect.provide(
+          makeTestServerLayer({
+            APP_URL: "https://testnet.sigle.io",
+            API_URL: "https://testnet-api.sigle.io",
+          }),
+        ),
+      ),
   );
 
   it.effect(
@@ -298,6 +362,37 @@ describe("auth siws", () => {
           200,
           "STX4E0VZD1M4TKS53P5D8XPTQC6152KTTX9K68C",
         ]);
+      }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
+    "POST /api/auth/siws/verify rejects a sign-in for another network",
+    () =>
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        const db = yield* Database;
+
+        // A valid mainnet signature, sent to the testnet test server.
+        const { address, privateKey, chainId } =
+          createTestSiwsCredentials("mainnet");
+
+        const { nonce } = yield* requestNonce(client);
+        const message = createTestSiwsMessage({ address, nonce, chainId });
+
+        const response = yield* requestVerify(client, {
+          message,
+          signature: signTestSiwsMessage(message, privateKey),
+        });
+
+        const wallets = yield* db
+          .select()
+          .from(walletAddress)
+          .where(eq(walletAddress.address, address));
+
+        expect({ status: response.status, wallets }).toStrictEqual({
+          status: 401,
+          wallets: [],
+        });
       }).pipe(Effect.provide(makeTestServerLayer())),
   );
 

@@ -55,3 +55,14 @@ export const fromZod = <T>(
     },
   );
 };
+
+/**
+ * Filter checking a string with a zod schema of `@sigle/sdk`, so an API field
+ * follows the rule of the signed metadata it ends up in. Fails with zod's
+ * first message.
+ */
+export const matchesZod = (zodSchema: z.ZodType<string>) =>
+  Schema.makeFilter(
+    (value: string) =>
+      zodSchema.safeParse(value).error?.issues[0]?.message ?? true,
+  );

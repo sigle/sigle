@@ -5,7 +5,8 @@
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://docs.sigle.io/schemas/posts/1.0.0.json"
+      "const": "https://docs.sigle.io/schemas/posts/1.0.0.json",
+      "description": "JSON Schema URI identifying this post metadata version."
     },
     "content": {
       "type": "object",
@@ -25,12 +26,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000000,
-          "description": "Markdown content."
+          "description": "Markdown body of the post."
         },
         "excerpt": {
           "type": "string",
           "maxLength": 1000,
-          "description": "A short plain text summary of the content, shown in post lists."
+          "description": "Short plain-text summary shown in post lists."
         },
         "publishedAt": {
           "type": "string",
@@ -45,20 +46,20 @@
           "maxLength": 100
         },
         "coverImage": {
-          "description": "The cover image.",
+          "description": "Cover image metadata.",
           "type": "object",
           "properties": {
             "url": {
               "type": "string",
               "maxLength": 2048,
-              "pattern": "^([hH][tT][tT][pP]|[hH][tT][tT][pP][sS]|[iI][pP][fF][sS]|[aA][rR]):",
               "format": "uri",
-              "description": "An http(s), ipfs:// or ar:// URL of the image."
+              "pattern": "^(?:http|https|ipfs|ar):\\/\\/\\S+$",
+              "description": "Image URL (`http(s)://`, `ipfs://`, or `ar://`)."
             },
             "type": {
               "type": "string",
               "enum": ["image/gif", "image/jpeg", "image/png", "image/webp"],
-              "description": "The MIME type of the image."
+              "description": "MIME type of the image."
             },
             "width": {
               "type": "integer",
@@ -73,7 +74,7 @@
               "description": "The height of the image in pixels."
             },
             "alt": {
-              "description": "The alt tag of the image for accessibility.",
+              "description": "Alternative text for accessibility.",
               "type": "string",
               "maxLength": 1000
             }
@@ -82,7 +83,7 @@
           "additionalProperties": false
         },
         "tags": {
-          "description": "An arbitrary list of tags.",
+          "description": "List of topic tags.",
           "minItems": 1,
           "maxItems": 5,
           "type": "array",
@@ -90,7 +91,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 50,
-            "description": "An arbitrary tag."
+            "description": "Topic tag."
           }
         },
         "language": {
@@ -100,61 +101,67 @@
           "maxLength": 35
         },
         "metaTitle": {
-          "description": "The title for search engines and link previews, the title when omitted.",
+          "description": "Title for search engines and link previews, `title` when omitted.",
           "type": "string",
           "minLength": 1,
           "maxLength": 100
         },
         "metaDescription": {
-          "description": "The description for search engines and link previews, the excerpt when omitted.",
+          "description": "Description for search engines and link previews, `excerpt` when omitted.",
           "type": "string",
           "minLength": 1,
           "maxLength": 250
         },
         "canonicalUri": {
-          "description": "The http(s) URL of the original version of the post when it was first published elsewhere.",
+          "description": "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
           "type": "string",
-          "maxLength": 200,
-          "pattern": "^([hH][tT][tT][pP]|[hH][tT][tT][pP][sS]):",
-          "format": "uri"
+          "maxLength": 2048,
+          "format": "uri",
+          "pattern": "^(?:http|https):\\/\\/\\S+$"
         },
         "contentWarning": {
           "type": "string",
           "enum": ["NSFW", "SENSITIVE", "SPOILER"],
-          "description": "Specify a content warning."
+          "description": "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`)."
         },
         "attributes": {
-          "description": "Additional information that is not part of the standard.",
-          "minItems": 1,
-          "maxItems": 20,
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
+          "description": "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\D",
+            "not": {
+              "const": "__proto__"
+            }
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 100,
-                "description": "The attribute's unique identifier."
+                "maxLength": 1000
               },
-              "value": {
-                "type": "string",
-                "maxLength": 1000,
-                "description": "The attribute's value."
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
               }
-            },
-            "required": ["key", "value"],
-            "additionalProperties": false
-          }
+            ]
+          },
+          "minProperties": 1,
+          "maxProperties": 20
         }
       },
       "required": ["id", "title", "content", "excerpt", "publishedAt"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Post content and metadata signed by the author."
     },
     "signature": {
       "type": "string",
       "minLength": 1,
-      "description": "A cryptographic signature of the `content` data."
+      "description": "Stacks wallet signature over the canonical JSON metadata payload."
     }
   },
   "required": ["$schema", "content"],

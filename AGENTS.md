@@ -33,6 +33,9 @@ pnpm vp check
 # Run all tests
 pnpm test
 
+# Run all tests with coverage, reported in each package's coverage/ directory
+pnpm test:coverage
+
 # Run the website end-to-end tests (Playwright, see CONTRIBUTING.md)
 pnpm e2e
 
@@ -50,11 +53,15 @@ cd apps/server && pnpm vp test run src/jobs/publish-draft.test.ts
 ### Server Development
 
 ```bash
-# Start the API server with hot reload, on SQLite (apps/server/.data/sigle.db)
-cd apps/server && pnpm dev
+# Start the API server and the website with hot reload, rebuilding the SDK on
+# change. The server uses SQLite (apps/server/.data/sigle.db)
+pnpm dev
 
 # Create a Drizzle migration after changing src/db/schema.ts
 cd apps/server && pnpm drizzle-kit generate --name <migration-name>
+
+# Regenerate the SDK's API types after changing an API schema (needs the SDK built)
+cd packages/sdk && pnpm codegen
 ```
 
 ## Vendored Repositories
@@ -89,10 +96,9 @@ This project vendors external repositories under `repos/` (gitignored):
 ## PR Requirements
 
 1. Fork repository and branch from `main`
-2. Include changeset: run `pnpm changeset` to generate
-3. Pass checks: `pnpm vp check` (use `pnpm vp check --fix` to fix format and lint)
-4. Don't break tests - include tests for bug fixes
-5. Keep PRs isolated and focused
+2. Pass checks: `pnpm vp check` (use `pnpm vp check --fix` to fix format and lint)
+3. Don't break tests - include tests for bug fixes
+4. Keep PRs isolated and focused
 
 <!--VITE PLUS START-->
 

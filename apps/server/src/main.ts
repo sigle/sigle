@@ -20,8 +20,9 @@ import { AdminMiddlewareLayer } from "@/api/middleware/admin";
 import { UserAuthMiddlewareLayer } from "@/api/middleware/auth-user";
 import { BodyLimitLayer } from "@/api/middleware/body-limit";
 import { EtagLayer } from "@/api/middleware/etag";
+import { OriginCheckLayer } from "@/api/middleware/origin-check";
 import {
-  GlobalRateLimitMiddlewareLayer,
+  GlobalRateLimitLayer,
   RateLimitMiddlewareLayer,
 } from "@/api/middleware/rate-limit";
 import { SchemaErrorMiddlewareLayer } from "@/api/middleware/schema-error";
@@ -31,6 +32,7 @@ import { JobsLive } from "@/jobs";
 import { ArweaveService } from "@/services/arweave";
 import { AuthService } from "@/services/auth";
 import { BnsService } from "@/services/bns";
+import { ImageFetchClient } from "@/services/image-fetch";
 import { ImageProcessingService } from "@/services/image-processing";
 import { OpenTimestampsService } from "@/services/opentimestamps";
 import { PlanService } from "@/services/plan";
@@ -44,6 +46,7 @@ export const CoreServicesLayer = Layer.mergeAll(
   ArweaveService.layer,
   OpenTimestampsService.layer,
   ImageProcessingService.layer,
+  ImageFetchClient.layer,
   StorageService.layer,
   BnsService.layer,
 ).pipe(Layer.provideMerge(AppConfig.layer), Layer.provide(NodeServices.layer));
@@ -59,7 +62,6 @@ export const ApiHandlersLayer = Layer.mergeAll(
 );
 
 export const ApiMiddlewareLayer = Layer.mergeAll(
-  GlobalRateLimitMiddlewareLayer,
   RateLimitMiddlewareLayer,
   UserAuthMiddlewareLayer,
   AdminMiddlewareLayer,
@@ -92,12 +94,27 @@ export const CorsLayer = Layer.unwrap(
 const ServedApiLayer = Layer.unwrap(
   Effect.map(AppConfig, (config) => {
     const api = SigleApi.annotate(OpenApi.Servers, [
-      { url: config.API_URL, description: config.STACKS_ENV },
+      {
+        url: config.API_URL,
+        description:
+          config.STACKS_ENV === "mainnet" ? "Stacks mainnet" : "Stacks testnet",
+      },
     ]);
 
     return Layer.mergeAll(
       HttpApiBuilder.layer(api, { openapiPath: "/_openapi.json" }),
-      HttpApiScalar.layer(api, { path: "/_scalar" }),
+      // The page loads Scalar from jsDelivr, pinned to the version that
+      // Effect inlines, instead of inlining its 5 MB bundle in every response.
+      HttpApiScalar.layerCdn(api, {
+        path: "/_scalar",
+        version: "1.81.0",
+        scalar: {
+          favicon: new URL("/favicon.ico", config.APP_URL).toString(),
+          defaultOpenAllTags: true,
+          authentication: { preferredSecurityScheme: "sessionCookie" },
+          agent: { disabled: true },
+        },
+      }),
     );
   }),
 );
@@ -105,7 +122,13 @@ const ServedApiLayer = Layer.unwrap(
 export const ApiRoutesLayer = Layer.mergeAll(
   ServedApiLayer,
   AuthRoutesLayer,
-  CorsLayer,
+  // Registered in this order, so CORS wraps the global limit, whose 429s
+  // then carry the CORS headers the app needs to read them, and the limit
+  // wraps the Origin check, so rejected writes still count against it.
+  OriginCheckLayer.pipe(
+    Layer.provideMerge(GlobalRateLimitLayer),
+    Layer.provideMerge(CorsLayer),
+  ),
   EtagLayer,
   BodyLimitLayer,
 ).pipe(Layer.provide(ApiHandlersLayer), Layer.provide(ApiMiddlewareLayer));

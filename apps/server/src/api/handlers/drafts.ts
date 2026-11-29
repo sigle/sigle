@@ -51,7 +51,9 @@ import {
 import {
   findPlanPublishUsage,
   findUserPublishUsage,
+  formatPublishSize,
   PUBLISH_LIMITS,
+  PUBLISH_MAX_BYTES,
 } from "@/services/plan";
 import { PostHogService } from "@/services/posthog";
 
@@ -502,6 +504,23 @@ export const publishDraft = (
       });
     }
 
+    // The exact bytes the publish job uploads to Arweave: canonical, so anyone
+    // can rebuild them from the metadata.
+    const metadataJson = canonicalPostMetadataJson(metadata);
+    const metadataBytes = Buffer.byteLength(metadataJson);
+    const maxBytes = PUBLISH_MAX_BYTES[user.plan];
+
+    if (metadataBytes > maxBytes) {
+      const overLimit = `This post is ${formatPublishSize(metadataBytes)}, over the ${formatPublishSize(maxBytes)} limit of the ${user.plan === "free" ? "Free" : "Pro"} plan.`;
+
+      return yield* new Forbidden({
+        message:
+          user.plan === "free"
+            ? `${overLimit} Shorten it, or upgrade to Pro to publish posts up to ${formatPublishSize(PUBLISH_MAX_BYTES.pro)}.`
+            : `${overLimit} Shorten it to publish it.`,
+      });
+    }
+
     const signatureResult = verifyMetadataSignature(metadata, {
       network: config.STACKS_ENV,
     });
@@ -661,9 +680,7 @@ export const publishDraft = (
           userId: user.id,
           authorAddress: recoveredAddress,
           signature,
-          // Canonical, so anyone can rebuild the uploaded bytes from the
-          // metadata.
-          metadataJson: canonicalPostMetadataJson(metadata),
+          metadataJson,
           generation,
         },
         { id: publishDraftJobId(draftId, generation) },

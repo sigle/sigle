@@ -13,21 +13,24 @@
   },
   "scripts": {
     "build": "vp pack",
+    "codegen": "spec=\"$(mktemp -d)/openapi.json\" && pnpm --silent --filter @sigle/server openapi > \"$spec\" && openapi-typescript \"$spec\" --output ./src/__generated__/sigle-api-openapi.ts && vp fmt ./src/__generated__",
+    "dev": "vp pack --watch --no-clean",
     "schemas": "vpx scripts/schemas.ts",
-    "codegen": "openapi-typescript http://localhost:3001/_openapi.json --output ./src/__generated__/sigle-api-openapi.ts",
-    "test": "vp test"
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
     "better-result": "3.0.1",
     "zod-validation-error": "5.0.0"
   },
   "devDependencies": {
-    "@stacks/common": "7.7.0",
-    "@stacks/encryption": "7.7.0",
-    "@stacks/network": "7.7.0",
-    "@stacks/transactions": "7.7.0",
+    "@stacks/common": "7.8.0",
+    "@stacks/encryption": "7.8.0",
+    "@stacks/network": "7.8.0",
+    "@stacks/transactions": "7.8.0",
     "@tsconfig/recommended": "1.0.14",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "catalog:",
     "openapi-typescript": "7.13.0",
     "typescript": "7.0.2",
     "vite": "catalog:",

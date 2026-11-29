@@ -11,7 +11,7 @@ type UnsignedPostMetadata = Pick<PostMetadata, "$schema" | "content">;
  * Canonicalization Scheme (RFC 8785): object keys sorted, no whitespace. Any
  * language can rebuild these bytes from the parsed metadata to check its hash.
  * The metadata has no integer-like keys, which JavaScript objects would keep
- * in numeric order instead.
+ * in numeric order instead: attribute keys can't be only digits.
  */
 export const canonicalPostMetadataJson = (
   metadata: UnsignedPostMetadata & Pick<PostMetadata, "signature">,

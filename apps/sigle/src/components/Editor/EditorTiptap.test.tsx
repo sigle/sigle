@@ -9,6 +9,11 @@ vi.mock(import("react-tweet"), () => ({
   Tweet: () => null,
 }));
 
+// happy-dom does not load iframes, and logs an error for the YouTube embed's.
+vi.mock(import("./extensions/Twitter/video/component"), () => ({
+  VideoComponent: () => <div />,
+}));
+
 vi.mock(import("@/lib/sigle"), async (importOriginal) => {
   const actual = await importOriginal();
 

@@ -18,12 +18,12 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/sigle/sigle",
+          href: "https://www.sigle.io/github",
         },
         {
           icon: "discord",
           label: "Discord",
-          href: "https://app.sigle.io/discord",
+          href: "https://www.sigle.io/discord",
         },
       ],
       editLink: {
@@ -36,6 +36,7 @@ export default defineConfig({
       sidebar: [
         { slug: "index", label: "Overview" },
         { slug: "platform" },
+        { slug: "getting-started/how-to-get-explorer" },
         {
           label: "Build on Sigle",
           items: [
