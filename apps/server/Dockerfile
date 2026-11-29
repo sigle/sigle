@@ -1,4 +1,8 @@
 ARG NODE_VERSION=26
+
+# A stage of its own, so Dependabot can update the Litestream version
+FROM litestream/litestream:0.5.14 AS litestream
+
 FROM node:${NODE_VERSION}-alpine AS base
 
 WORKDIR /app
@@ -52,7 +56,7 @@ RUN pnpm install --frozen-lockfile --prod --filter @sigle/server
 
 # Ships the database to R2 when `LITESTREAM_BUCKET` is set; see `start.sh`.
 # The binary is static, so it runs on Alpine.
-COPY --from=litestream/litestream:0.5.14 /usr/local/bin/litestream /usr/local/bin/litestream
+COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
 COPY apps/server/litestream.yml /etc/litestream.yml
 
 # The server applies the Drizzle migrations from ./drizzle on startup
