@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # CI rejects releases younger than pnpm's minimumReleaseAge (1 day)
+    cooldown:
+      default-days: 3
+    ignore:
+      # Updated together with `vp migrate`, see the Vite+ upgrade guide
+      - dependency-name: "vite-plus"
+      - dependency-name: "vite"
+      - dependency-name: "vitest"
+      - dependency-name: "@vitest/*"
+      - dependency-name: "@voidzero-dev/*"
+      - dependency-name: "oxlint*"
+      - dependency-name: "oxfmt*"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /apps/server
+    schedule:
+      interval: weekly
+    ignore:
+      # Follows the Node major of devEngines
+      - dependency-name: "node"
