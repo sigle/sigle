@@ -20,6 +20,7 @@ import { AdminMiddlewareLayer } from "@/api/middleware/admin";
 import { UserAuthMiddlewareLayer } from "@/api/middleware/auth-user";
 import { BodyLimitLayer } from "@/api/middleware/body-limit";
 import { EtagLayer } from "@/api/middleware/etag";
+import { OriginCheckLayer } from "@/api/middleware/origin-check";
 import {
   GlobalRateLimitLayer,
   RateLimitMiddlewareLayer,
@@ -121,9 +122,13 @@ const ServedApiLayer = Layer.unwrap(
 export const ApiRoutesLayer = Layer.mergeAll(
   ServedApiLayer,
   AuthRoutesLayer,
-  // CORS is registered first so it wraps the global limit, and its 429s
-  // carry the CORS headers the app needs to read them.
-  GlobalRateLimitLayer.pipe(Layer.provideMerge(CorsLayer)),
+  // Registered in this order, so CORS wraps the global limit, whose 429s
+  // then carry the CORS headers the app needs to read them, and the limit
+  // wraps the Origin check, so rejected writes still count against it.
+  OriginCheckLayer.pipe(
+    Layer.provideMerge(GlobalRateLimitLayer),
+    Layer.provideMerge(CorsLayer),
+  ),
   EtagLayer,
   BodyLimitLayer,
 ).pipe(Layer.provide(ApiHandlersLayer), Layer.provide(ApiMiddlewareLayer));

@@ -1,5 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 import { describe, expect, it } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import {
   Effect,
   ErrorReporter,
@@ -11,6 +12,7 @@ import {
 import {
   Headers,
   HttpClient,
+  HttpClientRequest,
   HttpClientResponse,
   HttpServer,
 } from "effect/http";
@@ -19,6 +21,8 @@ import { TestClock } from "effect/testing";
 import { request as httpRequest } from "node:http";
 import type { AppConfigValues } from "@/config";
 import { RATE_LIMITS } from "@/api/middleware/rate-limit";
+import { Database } from "@/db";
+import { draft } from "@/db/schema";
 import { makeErrorReporter } from "@/services/telemetry";
 import { createAuthenticatedClient } from "@/test/helpers";
 import { makeTestServerLayer } from "@/test/server";
@@ -919,5 +923,56 @@ describe("http server", () => {
         },
       });
     }).pipe(withServerAt),
+  );
+
+  it.effect(
+    "refuses writes from origins other than the app's and its own",
+    () =>
+      Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+        const db = yield* Database;
+
+        const createDraft = (origin: string | undefined) =>
+          client
+            .execute(
+              HttpClientRequest.post("/api/drafts").pipe(
+                origin === undefined
+                  ? (request) => request
+                  : HttpClientRequest.setHeader("origin", origin),
+                HttpClientRequest.bodyJsonUnsafe({ title: origin ?? "none" }),
+              ),
+            )
+            .pipe(Effect.map((response) => response.status));
+
+        const statuses = {
+          // Another page under the same site, which gets the Lax cookie.
+          sameSite: yield* createDraft("http://blog.localhost:3000"),
+          opaque: yield* createDraft("null"),
+          app: yield* createDraft("http://localhost:3000"),
+          // The API reference page.
+          api: yield* createDraft("http://localhost:3001"),
+          // Not a browser: the website's server, the SDK, curl.
+          none: yield* createDraft(undefined),
+        };
+
+        const titles = yield* db
+          .select({ title: draft.title })
+          .from(draft)
+          .where(eq(draft.userId, userId));
+
+        expect({
+          statuses,
+          titles: titles.map(({ title }) => title).toSorted(),
+        }).toStrictEqual({
+          statuses: {
+            sameSite: 403,
+            opaque: 403,
+            app: 201,
+            api: 201,
+            none: 201,
+          },
+          titles: ["http://localhost:3000", "http://localhost:3001", "none"],
+        });
+      }).pipe(Effect.provide(serverLayer())),
   );
 });

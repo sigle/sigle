@@ -8,6 +8,7 @@ import {
   HttpClientRequest,
   HttpClientResponse,
 } from "effect/http";
+import { createSiwsMessage } from "sign-in-with-stacks";
 import type { PostHogEvent } from "@/services/posthog";
 import { RATE_LIMITS } from "@/api/middleware/rate-limit";
 import { Database } from "@/db";
@@ -186,6 +187,50 @@ describe("auth siws", () => {
 
       expect(response.status).toBe(400);
     }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
+    "POST /api/auth/siws/verify sets the session cookie for the API host only",
+    () =>
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        const { address, privateKey, chainId } = createTestSiwsCredentials();
+        const { nonce } = yield* requestNonce(client);
+
+        const message = createSiwsMessage({
+          address,
+          chainId,
+          domain: "testnet.sigle.io",
+          nonce,
+          uri: "https://testnet.sigle.io",
+          version: "1",
+        });
+
+        const response = yield* requestVerify(client, {
+          message,
+          signature: signTestSiwsMessage(message, privateKey),
+        });
+
+        const setCookie = Option.getOrElse(
+          Headers.get(response.headers, "set-cookie"),
+          () => "",
+        );
+
+        // Without `Domain`, browsers send the cookie back to the host that set
+        // it, not to every `*.sigle.io` host.
+        expect({
+          status: response.status,
+          sessionCookie: setCookie.startsWith("__Secure-sigle.session_token="),
+          domain: /;\s*domain=/i.test(setCookie),
+        }).toStrictEqual({ status: 200, sessionCookie: true, domain: false });
+      }).pipe(
+        Effect.provide(
+          makeTestServerLayer({
+            APP_URL: "https://testnet.sigle.io",
+            API_URL: "https://testnet-api.sigle.io",
+          }),
+        ),
+      ),
   );
 
   it.effect(
