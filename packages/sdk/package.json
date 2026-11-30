@@ -1,11 +1,16 @@
 {
   "name": "@sigle/sdk",
   "version": "0.0.0",
+  "files": [
+    "dist",
+    "jsonschemas"
+  ],
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
     ".": "./dist/index.js",
+    "./jsonschemas/*.json": "./jsonschemas/*.json",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -15,6 +20,7 @@
     "build": "vp pack",
     "codegen": "spec=\"$(mktemp -d)/openapi.json\" && pnpm --silent --filter @sigle/server openapi > \"$spec\" && openapi-typescript \"$spec\" --output ./src/__generated__/sigle-api-openapi.ts && vp fmt ./src/__generated__",
     "dev": "vp pack --watch --no-clean",
+    "schemas": "vpx ./scripts/schemas.ts && vp fmt ./jsonschemas",
     "test": "vp test",
     "test:coverage": "vp test run --coverage"
   },

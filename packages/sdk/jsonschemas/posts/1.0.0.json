@@ -1,5 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json-schemas.sigle.io/posts/1.0.0.json",
+  "title": "Sigle Post Metadata",
+  "description": "Schema for wallet-signed Sigle post metadata documents stored on Arweave.",
   "type": "object",
   "properties": {
     "$schema": {

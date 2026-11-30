@@ -1,22 +1,14 @@
 import fs from "node:fs";
-import { join } from "node:path";
-import * as z from "zod";
-import { PostMetadataSchema } from "../src/index.js";
+import { dirname, join } from "node:path";
+import { generatePostJsonSchema } from "./generate-post-json-schema.js";
 
 const outputDir = "jsonschemas";
 
-// `profile/1.0.0.json` is no longer generated: profiles are stored in the
-// database, and the file is kept for the profiles published on Arweave before.
-const schemas = new Map<string, z.ZodSchema<unknown>>([
-  ["posts/1.0.0.json", PostMetadataSchema],
-]);
+const schemas = new Map([["posts/1.0.0.json", generatePostJsonSchema]]);
 
-for (const [path, Schema] of schemas) {
+for (const [path, generate] of schemas) {
   const outputFile = join(outputDir, path);
 
-  const jsonSchema = z.toJSONSchema(Schema, {
-    target: "draft-2020-12",
-  });
-
-  fs.writeFileSync(outputFile, JSON.stringify(jsonSchema, null, 2), "utf8");
+  fs.mkdirSync(dirname(outputFile), { recursive: true });
+  fs.writeFileSync(outputFile, JSON.stringify(generate(), null, 2), "utf8");
 }
