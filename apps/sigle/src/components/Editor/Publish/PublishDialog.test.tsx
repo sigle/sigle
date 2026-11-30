@@ -40,7 +40,7 @@ vi.mock(import("./wait-for-publish-completion"), () => ({
 vi.mock(import("../utils"), () => ({
   generateSigleMetadataFromForm: vi.fn().mockResolvedValue({
     $schema: PostMetadataSchemaId.LATEST,
-    content: { content: "x" },
+    content: { body: "x" },
   }),
 }));
 
@@ -289,8 +289,7 @@ describe("PublishDialog", () => {
         id: "d1",
         author: AUTHOR,
         title: "A story title",
-        content: "a".repeat(2500),
-        excerpt: "",
+        body: "a".repeat(2500),
       },
     });
     queryData.set("/api/me/limits", {
@@ -338,7 +337,7 @@ describe("PublishDialog", () => {
         id: "d1",
         author: AUTHOR,
         title: "A story title",
-        content: "Some story content",
+        body: "Some story content",
         excerpt: "Some story content",
       },
     });
@@ -354,7 +353,7 @@ describe("PublishDialog", () => {
       expect.objectContaining({ author: AUTHOR }),
     );
     expect(request).toHaveBeenCalledWith("stx_signMessage", {
-      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","content":"Some story content","excerpt":"Some story content","id":"d1","title":"A story title"}}`,
+      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","body":"Some story content","excerpt":"Some story content","id":"d1","title":"A story title"}}`,
     });
   });
 

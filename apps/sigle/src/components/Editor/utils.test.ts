@@ -82,9 +82,23 @@ describe(generateSigleMetadataFromForm, () => {
       "id",
       "author",
       "title",
-      "content",
+      "body",
       "excerpt",
       "contentWarning",
     ]);
+  });
+
+  it("omits excerpt when the editor has no text", async () => {
+    const result = await generateSigleMetadataFromForm({
+      // SAFETY: only getText is read
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      editor: { getText: () => "   " } as never,
+      postId: "draft-1",
+      author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+      post,
+    });
+
+    expect(result.content.excerpt).toBeUndefined();
+    expect(() => PostMetadataSchema.parse(result)).not.toThrow();
   });
 });

@@ -293,11 +293,12 @@ interface TestPostMetadataContent {
   id: string;
   author: string;
   title: string;
-  content: string;
-  excerpt: string;
+  body: string;
+  excerpt?: string;
   metaTitle?: string;
   metaDescription?: string;
   canonicalUri?: string;
+  locale?: string;
   attributes?: PostAttributes;
   coverImage?: { url: string; type: MediaImageMimeType };
   tags?: Array<string>;
@@ -308,10 +309,12 @@ export const createSignedTestPostMetadata = (options: {
   readonly privateKey: string;
   readonly title?: string;
   readonly content?: string;
+  readonly excerpt?: string | null;
   readonly tags?: Array<string>;
   readonly metaTitle?: string;
   readonly metaDescription?: string;
   readonly canonicalUri?: string;
+  readonly locale?: string;
   readonly attributes?: PostAttributes;
   readonly coverImage?: TestPostMetadataContent["coverImage"];
 }) => {
@@ -320,9 +323,12 @@ export const createSignedTestPostMetadata = (options: {
     // The account of the signing wallet.
     author: getAddressFromPrivateKey(options.privateKey, "testnet"),
     title: options.title ?? "Published Title",
-    content: options.content ?? "Hello **Arweave** world!",
-    excerpt: "Hello Arweave world!",
+    body: options.content ?? "Hello **Arweave** world!",
   };
+
+  if (options.excerpt !== null) {
+    content.excerpt = options.excerpt ?? "Hello Arweave world!";
+  }
 
   if (options.metaTitle !== undefined) {
     content.metaTitle = options.metaTitle;
@@ -334,6 +340,10 @@ export const createSignedTestPostMetadata = (options: {
 
   if (options.canonicalUri !== undefined) {
     content.canonicalUri = options.canonicalUri;
+  }
+
+  if (options.locale !== undefined) {
+    content.locale = options.locale;
   }
 
   if (options.attributes) {

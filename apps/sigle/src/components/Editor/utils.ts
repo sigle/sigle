@@ -52,7 +52,8 @@ export const generateSigleMetadataFromForm = async ({
   post: EditorPostFormData;
 }): Promise<PostMetadata> => {
   // The start of the post text, used as the description in the post cards.
-  const excerpt = (editor?.getText() || "").slice(0, 350);
+  // Left out when the post has no plain text (e.g. an image-only post).
+  const excerpt = (editor?.getText() || "").trim().slice(0, 350) || undefined;
 
   const coverImage = post.coverImage
     ? await getImageMediaMetadata(post.coverImage)
@@ -64,11 +65,11 @@ export const generateSigleMetadataFromForm = async ({
       id: postId,
       author,
       title: post.title,
-      content: post.content,
+      body: post.content,
       excerpt,
       // Empty fields are left out of the signed metadata.
-      metaTitle: post.metaTitle || undefined,
-      metaDescription: post.metaDescription || undefined,
+      metaTitle: post.metaTitle?.trim() || undefined,
+      metaDescription: post.metaDescription?.trim() || undefined,
       canonicalUri: post.canonicalUri || undefined,
       coverImage,
       tags: (post.tags?.length || 0) > 0 ? post.tags : undefined,

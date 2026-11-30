@@ -30,7 +30,7 @@ export const SignatureSchema = z
 // variants, such as `en`, `pt-BR`, `zh-Hant-TW` or `de-CH-1996`.
 export const LocaleSchema = z
   .string()
-  .max(35)
+  .max(POST_METADATA_LIMITS.locale)
   .regex(
     /^[a-zA-Z]{2,3}(?:-[a-zA-Z]{4})?(?:-(?:[a-zA-Z]{2}|[0-9]{3}))?(?:-(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*$/,
     { message: "Expected a BCP 47 language tag, such as en or pt-BR" },

@@ -13,6 +13,8 @@
         "id": {
           "type": "string",
           "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^\\S+$",
           "description": "Unique identifier of the post (matches the draft ID when publishing via the API)."
         },
         "author": {
@@ -24,28 +26,36 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 300,
+          "pattern": "\\S",
           "description": "Post title."
         },
-        "content": {
+        "body": {
           "type": "string",
           "minLength": 1,
           "maxLength": 1000000,
+          "pattern": "\\S",
           "description": "Markdown body of the post."
         },
         "excerpt": {
+          "description": "Short plain-text summary shown in post lists.",
           "type": "string",
+          "minLength": 1,
           "maxLength": 1000,
-          "description": "Short plain-text summary shown in post lists."
+          "pattern": "\\S"
         },
         "metaTitle": {
           "description": "Title for search engines and link previews, `title` when omitted.",
           "type": "string",
-          "maxLength": 100
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
         },
         "metaDescription": {
           "description": "Description for search engines and link previews, `excerpt` when omitted.",
           "type": "string",
-          "maxLength": 250
+          "minLength": 1,
+          "maxLength": 250,
+          "pattern": "\\S"
         },
         "canonicalUri": {
           "description": "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
@@ -53,6 +63,12 @@
           "maxLength": 2048,
           "format": "uri",
           "pattern": "^(?:http|https):\\/\\/\\S+$"
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^[a-zA-Z]{2,3}(?:-[a-zA-Z]{4})?(?:-(?:[a-zA-Z]{2}|[0-9]{3}))?(?:-(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*$",
+          "description": "BCP 47 language tag, such as `en` or `pt-BR`."
         },
         "attributes": {
           "description": "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
@@ -118,7 +134,8 @@
             "maxLength": 50,
             "pattern": "\\S",
             "description": "Topic tag."
-          }
+          },
+          "uniqueItems": true
         },
         "contentWarning": {
           "type": "string",
@@ -126,7 +143,7 @@
           "description": "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`)."
         }
       },
-      "required": ["id", "author", "title", "content", "excerpt"],
+      "required": ["id", "author", "title", "body"],
       "additionalProperties": false,
       "description": "Post content and metadata signed by the author."
     },

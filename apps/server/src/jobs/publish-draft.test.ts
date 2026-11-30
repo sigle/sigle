@@ -37,12 +37,11 @@ import { TestDatabaseLayer } from "@/test/layer";
 
 const sampleMetadataJson = JSON.stringify({
   $schema: PostMetadataSchemaId.LATEST,
-  name: "Post Title",
   content: {
     id: "draft-1",
     author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
     title: "Post Title",
-    content: "# Hello Sigle",
+    body: "# Hello Sigle",
     excerpt: "Short summary",
     metaTitle: "SEO Title",
     metaDescription: "SEO Description",
