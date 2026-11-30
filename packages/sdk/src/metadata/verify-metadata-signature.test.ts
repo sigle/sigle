@@ -10,6 +10,7 @@ import { matchError } from "better-result";
 import { describe, expect, it } from "vite-plus/test";
 import type { PostMetadata } from "./post.js";
 import type { VerifyMetadataSignatureResult } from "./verify-metadata-signature.js";
+import { serializeMetadataForSigning } from "./canonicalize.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { InvalidSignatureError } from "./errors.js";
 import { verifyMetadataSignature } from "./verify-metadata-signature.js";
@@ -47,7 +48,7 @@ function createSignedPostMetadata(
     },
   };
 
-  const message = JSON.stringify(metadataWithoutSignature);
+  const message = serializeMetadataForSigning(metadataWithoutSignature);
   const messageHash = bytesToHex(hashMessage(message));
 
   const signature = signMessageHashRsv({
@@ -182,6 +183,48 @@ describe(verifyMetadataSignature, () => {
       "Invalid signature: Failed to recover signature:",
     );
     expect(err.cause).toBeDefined();
+  });
+
+  it("should verify valid signature regardless of object key order", () => {
+    const signedMetadata = createSignedPostMetadata({
+      attributes: { b: 2, a: "first" },
+      tags: ["web3"],
+    });
+
+    const reorderedMetadata = {
+      signature: signedMetadata.signature,
+      content: {
+        tags: signedMetadata.content.tags,
+        attributes: { a: "first", b: 2 },
+        title: signedMetadata.content.title,
+        excerpt: signedMetadata.content.excerpt,
+        content: signedMetadata.content.content,
+        author: signedMetadata.content.author,
+        id: signedMetadata.content.id,
+      },
+      $schema: signedMetadata.$schema,
+    };
+
+    const result = verifyMetadataSignature(reorderedMetadata);
+
+    expect(result.isOk()).toBe(true);
+    expect(result.unwrap().recoveredAddress).toBe(EXPECTED_MAINNET_ADDRESS);
+  });
+
+  it("should return InvalidSignatureError when content cannot be canonicalized", () => {
+    const signedMetadata = createSignedPostMetadata();
+    const invalidMetadata = {
+      ...signedMetadata,
+      content: {
+        ...signedMetadata.content,
+        attributes: { invalid: Number.NaN },
+      },
+    };
+
+    const result = verifyMetadataSignature(invalidMetadata);
+
+    expect(result.isOk()).toBe(false);
+    expect(unwrapErr(result)).toBeInstanceOf(InvalidSignatureError);
   });
 
   it("should support exhaustive pattern matching with better-result matchError", () => {

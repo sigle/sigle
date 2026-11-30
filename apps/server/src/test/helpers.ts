@@ -1,5 +1,5 @@
 import type { MediaImageMimeType, PostAttributes } from "@sigle/sdk";
-import { PostMetadataSchemaId } from "@sigle/sdk";
+import { PostMetadataSchemaId, serializeMetadataForSigning } from "@sigle/sdk";
 import { hashMessage } from "@stacks/encryption";
 import {
   getAddressFromPrivateKey,
@@ -312,12 +312,9 @@ export const createSignedTestPostMetadata = (options: {
   readonly metaTitle?: string;
   readonly metaDescription?: string;
   readonly canonicalUri?: string;
-  // Signed as given: the key order is the one of the signed JSON.
   readonly attributes?: PostAttributes;
   readonly coverImage?: TestPostMetadataContent["coverImage"];
 }) => {
-  // Keys are added in schema order, as the server verifies the signature over
-  // the zod-parsed metadata.
   const content: TestPostMetadataContent = {
     id: options.draftId,
     // The account of the signing wallet.
@@ -355,7 +352,7 @@ export const createSignedTestPostMetadata = (options: {
   };
 
   const signature = signTestSiwsMessage(
-    JSON.stringify(metadataWithoutSignature),
+    serializeMetadataForSigning(metadataWithoutSignature),
     options.privateKey,
   );
 

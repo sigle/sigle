@@ -7,6 +7,7 @@ import {
   publicKeyToAddress,
 } from "@stacks/transactions";
 import { Result } from "better-result";
+import { serializeMetadataForSigning } from "./canonicalize.js";
 import { InvalidSignatureError } from "./errors.js";
 
 export interface VerifyMetadataSignatureOptions {
@@ -26,7 +27,7 @@ export function verifyMetadataSignature(
   },
   options?: VerifyMetadataSignatureOptions,
 ): Result<VerifyMetadataSignatureResult, InvalidSignatureError> {
-  const { signature, ...metadataToSign } = metadata;
+  const { signature } = metadata;
 
   if (!signature) {
     return Result.err(
@@ -37,7 +38,7 @@ export function verifyMetadataSignature(
   }
 
   try {
-    const message = JSON.stringify(metadataToSign);
+    const message = serializeMetadataForSigning(metadata);
     const messageHash = bytesToHex(hashMessage(message));
     const stacksSignature = createMessageSignature(signature);
 

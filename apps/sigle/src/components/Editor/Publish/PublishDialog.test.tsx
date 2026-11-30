@@ -328,9 +328,19 @@ describe("PublishDialog", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("publishes the metadata signed by its author", async () => {
+  it("publishes the metadata signed by its author using JCS canonical JSON", async () => {
     const user = userEvent.setup();
     waitForCompletion.mockReturnValue(new Promise(() => {}));
+    vi.mocked(generateSigleMetadataFromForm).mockResolvedValueOnce({
+      $schema: PostMetadataSchemaId.LATEST,
+      content: {
+        id: "d1",
+        author: AUTHOR,
+        title: "A story title",
+        content: "Some story content",
+        excerpt: "Some story content",
+      },
+    });
 
     renderDialog();
 
@@ -343,7 +353,7 @@ describe("PublishDialog", () => {
       expect.objectContaining({ author: AUTHOR }),
     );
     expect(request).toHaveBeenCalledWith("stx_signMessage", {
-      message: '{"content":{"content":"x"}}',
+      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","content":"Some story content","excerpt":"Some story content","id":"d1","title":"A story title"}}`,
     });
   });
 
