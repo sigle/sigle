@@ -1,6 +1,7 @@
 "use client";
 
 import type { paths } from "@sigle/sdk";
+import { canonicalizeJson, serializeMetadataForSigning } from "@sigle/sdk";
 import { request } from "@stacks/connect";
 import { publicKeyToAddress } from "@stacks/transactions";
 import { IconArrowLeft, IconRefresh } from "@tabler/icons-react";
@@ -235,7 +236,7 @@ export const PublishDialog = ({
         // size is the one of the JSON the server uploads, with an RSV
         // signature of 130 hex characters.
         const size = new TextEncoder().encode(
-          JSON.stringify({ ...metadata, signature: "0".repeat(130) }),
+          canonicalizeJson({ ...metadata, signature: "0".repeat(130) }),
         ).length;
 
         if (limits !== undefined && size > limits.publishMaxBytes) {
@@ -263,8 +264,7 @@ export const PublishDialog = ({
         let signer: string;
 
         try {
-          const { signature: _, ...metadataToSign } = metadata;
-          const message = JSON.stringify(metadataToSign);
+          const message = serializeMetadataForSigning(metadata);
 
           const response = await request("stx_signMessage", {
             message,

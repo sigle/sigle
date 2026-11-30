@@ -192,9 +192,9 @@ export type PostMetadata = {
    */
   content: PostMetadataDetails;
   /**
-   * The author's Stacks wallet signature of `JSON.stringify` of this metadata
-   * without `signature`, as returned by `createPostMetadata` (keys in schema
-   * order, unknown keys removed).
+   * The author's Stacks wallet signature of the RFC 8785 (JCS) canonical JSON
+   * representation of this metadata without `signature` (as returned by
+   * `serializeMetadataForSigning`).
    */
   signature?: string;
 };

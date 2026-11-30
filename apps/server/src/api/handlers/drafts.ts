@@ -1,6 +1,6 @@
 import type { HttpServerRequest } from "effect/http";
 import { createId } from "@paralleldrive/cuid2";
-import { verifyMetadataSignature } from "@sigle/sdk";
+import { canonicalizeJson, verifyMetadataSignature } from "@sigle/sdk";
 import { and, count, desc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import {
   Cause,
@@ -492,7 +492,16 @@ export const publishDraft = (
     }
 
     // The exact bytes the publish job uploads to Arweave.
-    const metadataJson = JSON.stringify(metadata);
+    const metadataJson = yield* Effect.try({
+      try: () => canonicalizeJson(metadata),
+      catch: (error) =>
+        new BadRequest({
+          message:
+            error instanceof Error
+              ? error.message
+              : "Post metadata cannot be canonicalized as JSON",
+        }),
+    });
     const metadataBytes = Buffer.byteLength(metadataJson);
     const maxBytes = PUBLISH_MAX_BYTES[user.plan];
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { MediaImageMimeType, PostMetadataSchemaId } from "@sigle/sdk";
+import {
+  canonicalizeJson,
+  MediaImageMimeType,
+  PostMetadataSchemaId,
+  serializeMetadataForSigning,
+} from "@sigle/sdk";
 import { eq } from "drizzle-orm";
 import {
   Deferred,
@@ -1075,7 +1080,7 @@ describe("drafts", () => {
   );
 
   it.effect(
-    "POST /api/drafts/:draftId/publish verifies the signature over the schema-ordered metadata",
+    "POST /api/drafts/:draftId/publish verifies JCS-canonicalized signatures regardless of key order",
     () =>
       Effect.gen(function* () {
         const { client, userId } = yield* createAuthenticatedClient();
@@ -1087,37 +1092,60 @@ describe("drafts", () => {
         });
         yield* createTestDraft({ id: "draft-order", userId });
 
-        // Clients must sign the metadata as `createPostMetadata` returns it
-        // (keys in schema order): the server verifies the zod-parsed object,
-        // not the raw bytes. This test pins that contract, and changing it
-        // changes what every client has to sign.
+        // Keys are intentionally not in schema order: RFC 8785 (JCS)
+        // canonicalization makes verification independent of key order.
         const metadataWithoutSignature = {
-          $schema: PostMetadataSchemaId.LATEST,
           content: {
-            title: "Published Title",
-            id: "draft-order",
-            author: ownerWallet.address,
-            content: "Hello **Arweave** world!",
-            excerpt: "Hello Arweave world!",
             tags: ["web3"],
+            attributes: { z: 2, a: "first" },
+            title: "Published Title",
+            excerpt: "Hello Arweave world!",
+            content: "Hello **Arweave** world!",
+            author: ownerWallet.address,
+            id: "draft-order",
           },
+          $schema: PostMetadataSchemaId.LATEST,
         };
 
-        const response = yield* publishDraftRequest(client, "draft-order", {
-          metadata: {
-            ...metadataWithoutSignature,
-            signature: signTestSiwsMessage(
-              JSON.stringify(metadataWithoutSignature),
-              ownerWallet.privateKey,
-            ),
+        // Signing raw non-canonical JSON fails verification.
+        const nonCanonicalResponse = yield* publishDraftRequest(
+          client,
+          "draft-order",
+          {
+            metadata: {
+              ...metadataWithoutSignature,
+              signature: signTestSiwsMessage(
+                JSON.stringify(metadataWithoutSignature),
+                ownerWallet.privateKey,
+              ),
+            },
           },
-        });
+        );
 
-        const body =
-          yield* HttpClientResponse.schemaBodyJson(ErrorResponse)(response);
+        const nonCanonicalBody =
+          yield* HttpClientResponse.schemaBodyJson(ErrorResponse)(
+            nonCanonicalResponse,
+          );
 
-        expect(response.status).toBe(400);
-        expect(body.message).toContain("address mismatch");
+        expect(nonCanonicalResponse.status).toBe(400);
+        expect(nonCanonicalBody.message).toContain("address mismatch");
+
+        // Signing canonical JCS JSON succeeds even when sent with arbitrary key order.
+        const canonicalResponse = yield* publishDraftRequest(
+          client,
+          "draft-order",
+          {
+            metadata: {
+              ...metadataWithoutSignature,
+              signature: signTestSiwsMessage(
+                serializeMetadataForSigning(metadataWithoutSignature),
+                ownerWallet.privateKey,
+              ),
+            },
+          },
+        );
+
+        expect(canonicalResponse.status).toBe(202);
       }).pipe(Effect.provide(makeTestServerLayer())),
   );
 
@@ -1771,7 +1799,7 @@ describe("drafts", () => {
         bytes: number,
       ) => {
         const emptySize = Buffer.byteLength(
-          JSON.stringify(
+          canonicalizeJson(
             createSignedTestPostMetadata({ draftId, privateKey, content: "" }),
           ),
         );
@@ -1801,7 +1829,7 @@ describe("drafts", () => {
           const body: unknown = yield* response.json;
 
           return {
-            bytes: Buffer.byteLength(JSON.stringify(metadata)),
+            bytes: Buffer.byteLength(canonicalizeJson(metadata)),
             status: response.status,
             body,
           };

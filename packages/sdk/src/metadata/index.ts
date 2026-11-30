@@ -1,3 +1,5 @@
+export * from "./canonicalize.js";
+
 export * from "./config.js";
 
 export * from "./errors.js";

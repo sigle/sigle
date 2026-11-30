@@ -9,9 +9,36 @@ description: Install and use the @sigle/sdk to create and verify post metadata.
 npm install @sigle/sdk
 ```
 
+## Sign post metadata
+
+Post metadata is signed over its **RFC 8785 (JCS)** canonical JSON representation without the `signature` field (object keys recursively sorted by UTF-16 code unit order, no insignificant whitespace). Use `serializeMetadataForSigning` to produce the exact message string to pass to the Stacks wallet:
+
+```tsx
+import {
+  createPostMetadata,
+  PostMetadataSchemaId,
+  serializeMetadataForSigning,
+} from "@sigle/sdk";
+
+const metadata = createPostMetadata({
+  $schema: PostMetadataSchemaId.LATEST,
+  content: {
+    id: "post-id",
+    // Stacks address of the connected wallet signing this post
+    author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
+    title: "Hello World",
+    content: "# Hello World",
+    excerpt: "Hello World",
+  },
+});
+
+const message = serializeMetadataForSigning(metadata);
+// Sign `message` with a Stacks wallet (`stx_signMessage`), then attach `signature`.
+```
+
 ## Verify metadata signature
 
-To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It returns a typed `Result` from `better-result` containing the recovered Stacks address, public key, and signature on success, or an `InvalidSignatureError` on failure.
+To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes the metadata (excluding `signature`) with RFC 8785 (JCS) — making verification independent of JSON key order — and returns a typed `Result` from `better-result` containing the recovered Stacks address, public key, and signature on success, or an `InvalidSignatureError` on failure.
 
 > **Important**: `verifyMetadataSignature` verifies that the metadata was signed and recovers the signer's Stacks address. You must always check that `recoveredAddress` matches the expected author's address to ensure the post was signed by the intended author.
 
