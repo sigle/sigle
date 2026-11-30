@@ -17,7 +17,7 @@
         },
         "author": {
           "type": "string",
-          "pattern": "^S[PMTN][0-9A-HJKMNP-TV-Z]{38,39}$",
+          "pattern": "^S[PMTN][0-9A-HJKMNP-TV-Z]{24,39}$",
           "description": "Stacks address of the author, the wallet that signs the post."
         },
         "title": {
