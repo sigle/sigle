@@ -289,6 +289,15 @@ importers:
       effect:
         specifier: 4.1.6
         version: 4.1.6
+      mdast-util-from-markdown:
+        specifier: 2.0.3
+        version: 2.0.3(supports-color@10.2.2)
+      mdast-util-gfm:
+        specifier: 3.1.0
+        version: 3.1.0(supports-color@10.2.2)
+      micromark-extension-gfm:
+        specifier: 3.0.0
+        version: 3.0.0
       multiformats:
         specifier: 14.0.8
         version: 14.0.8
@@ -314,6 +323,9 @@ importers:
       '@tsconfig/recommended':
         specifier: 1.0.14
         version: 1.0.14
+      '@types/mdast':
+        specifier: 4.0.4
+        version: 4.0.4
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11

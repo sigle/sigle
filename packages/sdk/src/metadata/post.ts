@@ -123,17 +123,6 @@ export const PostMetadataDetailsSchema = z
       .meta({
         description: "Markdown body of the post.",
       }),
-    excerpt: z
-      .string()
-      .min(1)
-      .max(POST_METADATA_LIMITS.excerpt)
-      .regex(/\S/, {
-        message: "Expected an excerpt that is not only whitespace",
-      })
-      .optional()
-      .meta({
-        description: "Short plain-text summary shown in post lists.",
-      }),
     metaTitle: z
       .string()
       .min(1)
@@ -156,7 +145,7 @@ export const PostMetadataDetailsSchema = z
       .optional()
       .meta({
         description:
-          "Description for search engines and link previews, `excerpt` when omitted.",
+          "Description for search engines and link previews, the start of `body` when omitted.",
       }),
     canonicalUri: urlWithSchemes(
       ["http", "https"],

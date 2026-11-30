@@ -42,7 +42,6 @@ const sampleMetadataJson = JSON.stringify({
     author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
     title: "Post Title",
     body: "# Hello Sigle",
-    excerpt: "Short summary",
     metaTitle: "SEO Title",
     metaDescription: "SEO Description",
     canonicalUri: "https://sigle.io/p/1",
@@ -203,7 +202,8 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             metadataUri: "ar://arweave-tx-001",
             title: "Post Title",
             content: "# Hello Sigle",
-            excerpt: "Short summary",
+            // Generated from the body, not part of the metadata.
+            excerpt: "Hello Sigle",
             metaTitle: "SEO Title",
             metaDescription: "SEO Description",
             coverImage:

@@ -52,7 +52,6 @@ function createSignedPostMetadata(
       author: EXPECTED_MAINNET_ADDRESS,
       title: "Hello World",
       body: "# Content here",
-      excerpt: "Content here",
       ...contentOverrides,
     },
   };
@@ -276,7 +275,6 @@ describe(verifyMetadataSignature, () => {
         tags: signedMetadata.content.tags,
         attributes: { a: "first", b: 2 },
         title: signedMetadata.content.title,
-        excerpt: signedMetadata.content.excerpt,
         body: signedMetadata.content.body,
         author: signedMetadata.content.author,
         id: signedMetadata.content.id,
@@ -316,7 +314,6 @@ describe(verifyMetadataSignature, () => {
         author: signedMetadata.content.author,
         title: signedMetadata.content.title,
         body: signedMetadata.content.body,
-        excerpt: signedMetadata.content.excerpt,
       },
       signature: signedMetadata.signature,
     });

@@ -9,8 +9,6 @@ export const POST_METADATA_LIMITS = {
   title: 300,
   // Markdown, with images embedded by URL, not inline.
   body: 1_000_000,
-  // Sigle's editor sends the first 350 characters of the text.
-  excerpt: 1000,
   metaTitle: 100,
   metaDescription: 250,
   canonicalUri: 2048,

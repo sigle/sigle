@@ -338,7 +338,6 @@ describe("PublishDialog", () => {
         author: AUTHOR,
         title: "A story title",
         body: "Some story content",
-        excerpt: "Some story content",
       },
     });
 
@@ -353,7 +352,7 @@ describe("PublishDialog", () => {
       expect.objectContaining({ author: AUTHOR }),
     );
     expect(request).toHaveBeenCalledWith("stx_signMessage", {
-      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","body":"Some story content","excerpt":"Some story content","id":"d1","title":"A story title"}}`,
+      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","body":"Some story content","id":"d1","title":"A story title"}}`,
     });
   });
 
