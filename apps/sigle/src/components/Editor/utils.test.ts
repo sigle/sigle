@@ -21,6 +21,7 @@ const build = (overrides: Partial<typeof post> = {}) =>
   generateSigleMetadataFromForm({
     editor,
     postId: "draft-1",
+    author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
     post: { ...post, ...overrides },
   });
 
@@ -76,6 +77,7 @@ describe(generateSigleMetadataFromForm, () => {
 
     expect(Object.keys(signedContent)).toStrictEqual([
       "id",
+      "author",
       "title",
       "content",
       "excerpt",

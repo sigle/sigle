@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { MediaImageMetadata } from "./media.js";
-import { SignatureSchema, TagSchema } from "./common.js";
+import { SignatureSchema, StacksAddressSchema, TagSchema } from "./common.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { POST_METADATA_LIMITS, urlWithSchemes } from "./limits.js";
 import { MediaImageMetadataSchema } from "./media.js";
@@ -77,6 +77,10 @@ export interface PostMetadataDetails {
    */
   id: string;
   /**
+   * The Stacks address of the author, the wallet that signs the post.
+   */
+  author: string;
+  /**
    * Post title
    */
   title: string;
@@ -123,6 +127,10 @@ export const PostMetadataDetailsSchema = z
     id: z.string().min(1).meta({
       description:
         "Unique identifier of the post (matches the draft ID when publishing via the API).",
+    }),
+    author: StacksAddressSchema.meta({
+      description:
+        "Stacks address of the author, the wallet that signs the post.",
     }),
     title: z.string().min(1).max(POST_METADATA_LIMITS.title).meta({
       description: "Post title.",

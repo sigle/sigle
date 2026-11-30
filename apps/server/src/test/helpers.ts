@@ -291,6 +291,7 @@ export const signTestSiwsMessage = (
 
 interface TestPostMetadataContent {
   id: string;
+  author: string;
   title: string;
   content: string;
   excerpt: string;
@@ -319,6 +320,8 @@ export const createSignedTestPostMetadata = (options: {
   // the zod-parsed metadata.
   const content: TestPostMetadataContent = {
     id: options.draftId,
+    // The account of the signing wallet.
+    author: getAddressFromPrivateKey(options.privateKey, "testnet"),
     title: options.title ?? "Published Title",
     content: options.content ?? "Hello **Arweave** world!",
     excerpt: "Hello Arweave world!",

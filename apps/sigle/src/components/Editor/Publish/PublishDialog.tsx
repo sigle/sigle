@@ -1,7 +1,7 @@
 "use client";
 
 import type { paths } from "@sigle/sdk";
-import { request } from "@stacks/connect";
+import { getLocalStorage, request } from "@stacks/connect";
 import { IconArrowLeft, IconRefresh } from "@tabler/icons-react";
 import { Result } from "better-result";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { env } from "@/env";
 import { formatPublishSize, PUBLISH_MAX_BYTES } from "@/lib/plans";
 import { Routes } from "@/lib/routes";
 import { sigleApiClient } from "@/lib/sigle";
@@ -185,12 +186,28 @@ export const PublishDialog = ({
           postId,
         });
 
+        // The connected account on Sigle's network, the one the wallet signs
+        // with.
+        const author = getLocalStorage()?.addresses.stx.find(({ address }) =>
+          address.startsWith(
+            env.NEXT_PUBLIC_STACKS_ENV === "mainnet" ? "SP" : "ST",
+          ),
+        )?.address;
+
+        if (author === undefined) {
+          posthog.capture("post_publish_wallet_missing_error", { postId });
+          setStepError("preparing", "Connect your wallet again to publish.");
+
+          return;
+        }
+
         let metadata;
 
         try {
           metadata = await generateSigleMetadataFromForm({
             editor,
             postId,
+            author,
             post: data,
           });
         } catch (error) {
