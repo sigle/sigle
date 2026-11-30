@@ -489,11 +489,6 @@ export interface components {
            * @description Image URL (`http(s)://`, `ipfs://`, or `ar://`).
            */
           url: string;
-          /**
-           * @description MIME type of the image.
-           * @enum {string}
-           */
-          type: "image/gif" | "image/jpeg" | "image/png" | "image/webp";
           /** @description Alternative text for accessibility. */
           alt?: string;
         };

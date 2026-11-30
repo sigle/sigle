@@ -38,7 +38,7 @@ vi.mock(import("./wait-for-publish-completion"), () => ({
 }));
 
 vi.mock(import("../utils"), () => ({
-  generateSigleMetadataFromForm: vi.fn().mockResolvedValue({
+  generateSigleMetadataFromForm: vi.fn().mockReturnValue({
     $schema: PostMetadataSchemaId.LATEST,
     content: { body: "x" },
   }),
@@ -283,7 +283,7 @@ describe("PublishDialog", () => {
   it("stops before the signature when the post is over the plan's size limit", async () => {
     const user = userEvent.setup();
     // About 2.7 KB with the signature, over a 2 KiB limit.
-    vi.mocked(generateSigleMetadataFromForm).mockResolvedValueOnce({
+    vi.mocked(generateSigleMetadataFromForm).mockReturnValueOnce({
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "d1",
@@ -331,7 +331,7 @@ describe("PublishDialog", () => {
   it("publishes the metadata signed by its author using JCS canonical JSON", async () => {
     const user = userEvent.setup();
     waitForCompletion.mockReturnValue(new Promise(() => {}));
-    vi.mocked(generateSigleMetadataFromForm).mockResolvedValueOnce({
+    vi.mocked(generateSigleMetadataFromForm).mockReturnValueOnce({
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "d1",

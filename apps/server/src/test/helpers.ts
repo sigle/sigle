@@ -1,4 +1,4 @@
-import type { MediaImageMimeType, PostAttributes } from "@sigle/sdk";
+import type { PostAttributes } from "@sigle/sdk";
 import { PostMetadataSchemaId, serializeMetadataForSigning } from "@sigle/sdk";
 import { hashMessage } from "@stacks/encryption";
 import {
@@ -299,7 +299,7 @@ interface TestPostMetadataContent {
   canonicalUri?: string;
   locale?: string;
   attributes?: PostAttributes;
-  coverImage?: { url: string; type: MediaImageMimeType };
+  coverImage?: { url: string; alt?: string };
   tags?: Array<string>;
 }
 

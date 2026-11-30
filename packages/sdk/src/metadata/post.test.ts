@@ -3,7 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import type { PostMetadata } from "./post.js";
 import { generatePostJsonSchema } from "../../scripts/generate-post-json-schema.js";
 import { PostMetadataSchemaId } from "./config.js";
-import { MediaImageMimeType } from "./media.js";
 import {
   ContentWarning,
   createPostMetadata,
@@ -70,7 +69,6 @@ describe("PostMetadataSchema limits", () => {
             },
             coverImage: {
               url: "ar://cover-transaction-id",
-              type: MediaImageMimeType.PNG,
               alt: "a".repeat(1000),
             },
             tags: ["bitcoin", "stacks"],
@@ -190,7 +188,6 @@ describe("PostMetadataSchema limits", () => {
         {
           coverImage: {
             url: "ar://cover",
-            type: MediaImageMimeType.PNG,
             alt: "a".repeat(1001),
           },
         },
@@ -205,23 +202,11 @@ describe("PostMetadataSchema limits", () => {
           ...createMetadata().content,
           coverImage: {
             url: "ar://cover",
-            type: MediaImageMimeType.PNG,
             caption: "Unknown",
           },
         },
       },
       path: "content.coverImage",
-    },
-    {
-      name: "a cover image with another MIME type",
-      metadata: {
-        ...createMetadata(),
-        content: {
-          ...createMetadata().content,
-          coverImage: { url: "ar://cover", type: "image/svg+xml" },
-        },
-      },
-      path: "content.coverImage.type",
     },
     {
       name: "an attribute key over 100 characters",
@@ -235,7 +220,6 @@ describe("PostMetadataSchema limits", () => {
         {
           coverImage: {
             url: "data:image/png;base64,AAAA",
-            type: MediaImageMimeType.PNG,
           },
         },
       ),
@@ -243,26 +227,17 @@ describe("PostMetadataSchema limits", () => {
     },
     {
       name: "a cover image URL with an uppercase scheme",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "Ar://cover", type: MediaImageMimeType.PNG } },
-      ),
+      metadata: createMetadata({}, { coverImage: { url: "Ar://cover" } }),
       path: "content.coverImage.url",
     },
     {
       name: "a cover image URL without //",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "ar:cover", type: MediaImageMimeType.PNG } },
-      ),
+      metadata: createMetadata({}, { coverImage: { url: "ar:cover" } }),
       path: "content.coverImage.url",
     },
     {
       name: "a cover image URL without an id",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "ar://", type: MediaImageMimeType.PNG } },
-      ),
+      metadata: createMetadata({}, { coverImage: { url: "ar://" } }),
       path: "content.coverImage.url",
     },
     {
@@ -359,10 +334,7 @@ describe("PostMetadataSchema limits", () => {
     },
     {
       name: "a cover image URL with a line break",
-      metadata: createMetadata(
-        {},
-        { coverImage: { url: "ar://co\nver", type: MediaImageMimeType.PNG } },
-      ),
+      metadata: createMetadata({}, { coverImage: { url: "ar://co\nver" } }),
       path: "content.coverImage.url",
     },
   ])("rejects $name", ({ metadata, path }) => {

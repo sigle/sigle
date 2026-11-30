@@ -213,7 +213,6 @@ export const processPublishDraftJob = (
               .insert(mediaImage)
               .values({
                 id: fields.coverImage,
-                mimeType: postData.content.coverImage?.type ?? null,
               })
               .onConflictDoNothing();
           }
