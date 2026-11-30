@@ -47,7 +47,8 @@ import { verifyMetadataSignature } from "@sigle/sdk";
 
 const result = verifyMetadataSignature(postMetadata, {
   // Optional: inferred from `postMetadata.content.author` when omitted.
-  // Pass "mainnet", "testnet", "devnet", or "mocknet" to enforce a specific network.
+  // Enforces the mainnet or testnet address family ("testnet", "devnet", and
+  // "mocknet" all map to the testnet address family and are not distinguished).
   network: "mainnet",
 });
 

@@ -306,6 +306,25 @@ describe(verifyMetadataSignature, () => {
     expect(unwrapErr(result)).toBeInstanceOf(InvalidSignatureError);
   });
 
+  it("should accept inline object literals with full content fields", () => {
+    const signedMetadata = createSignedPostMetadata();
+
+    const result = verifyMetadataSignature({
+      $schema: signedMetadata.$schema,
+      content: {
+        id: signedMetadata.content.id,
+        author: signedMetadata.content.author,
+        title: signedMetadata.content.title,
+        content: signedMetadata.content.content,
+        excerpt: signedMetadata.content.excerpt,
+      },
+      signature: signedMetadata.signature,
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(result.unwrap().recoveredAddress).toBe(EXPECTED_MAINNET_ADDRESS);
+  });
+
   it("should support exhaustive pattern matching with better-result matchError", () => {
     const unsignedMetadata = {
       $schema: PostMetadataSchemaId.LATEST,

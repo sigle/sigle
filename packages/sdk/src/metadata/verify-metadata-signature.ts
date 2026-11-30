@@ -21,10 +21,11 @@ export interface VerifiableMetadata {
 
 export interface VerifyMetadataSignatureOptions {
   /**
-   * Optional expected Stacks network. When omitted, the network is inferred
-   * from `metadata.content.author` (`SP`/`SM` → `mainnet`, `ST`/`SN` → `testnet`).
-   * When provided, verification fails if `metadata.content.author` belongs to a
-   * different network.
+   * Optional expected Stacks network. When omitted, the address family is
+   * inferred from `metadata.content.author` (`SP`/`SM` → `mainnet`, `ST`/`SN` →
+   * `testnet`). When provided, verification enforces the matching address
+   * family (`mainnet` vs `testnet`; `testnet`, `devnet`, and `mocknet` share
+   * the testnet address family and are not distinguished).
    */
   network?: StacksNetworkName;
 }
@@ -47,8 +48,8 @@ const networkForAuthorAddress = (
     : "testnet";
 };
 
-export function verifyMetadataSignature(
-  metadata: VerifiableMetadata,
+export function verifyMetadataSignature<T extends VerifiableMetadata>(
+  metadata: T,
   options?: VerifyMetadataSignatureOptions,
 ): Result<VerifyMetadataSignatureResult, InvalidSignatureError> {
   const { $schema, content, signature } = metadata;
