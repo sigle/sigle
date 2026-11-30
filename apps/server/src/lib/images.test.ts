@@ -8,6 +8,7 @@ import {
   isAllowedImageFormat,
   mimeTypeForSharpFormat,
   optimizeImage,
+  resolveImageUrl,
 } from "@/lib/images";
 
 const makePng = (width: number, height: number) =>
@@ -189,6 +190,27 @@ describe("images", () => {
       png: true,
       jpeg: true,
       gif: false,
+    });
+  });
+
+  it("resolves ipfs:// and ar:// URLs case-insensitively while preserving resource casing", () => {
+    const gateways = {
+      arweave: "https://arweave.example/",
+      ipfs: "https://ipfs.example/ipfs/",
+    };
+
+    expect({
+      ipfs: resolveImageUrl("ipfs://QmAbC123", gateways),
+      ipfsUpper: resolveImageUrl("IPFS://QmAbC123", gateways),
+      ar: resolveImageUrl("ar://TxId_AbC", gateways),
+      arMixed: resolveImageUrl("Ar://TxId_AbC", gateways),
+      https: resolveImageUrl("https://cdn.example/img.webp", gateways),
+    }).toStrictEqual({
+      ipfs: "https://ipfs.example/ipfs/QmAbC123",
+      ipfsUpper: "https://ipfs.example/ipfs/QmAbC123",
+      ar: "https://arweave.example/TxId_AbC",
+      arMixed: "https://arweave.example/TxId_AbC",
+      https: "https://cdn.example/img.webp",
     });
   });
 });
