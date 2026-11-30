@@ -17,15 +17,13 @@ import { generateSigleMetadataFromForm } from "../utils";
 import { PublishDialog } from "./PublishDialog";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
-const { mutateAsync, push, request, getConnectedWallet, queryData } =
-  vi.hoisted(() => ({
-    mutateAsync: vi.fn(),
-    push: vi.fn(),
-    request: vi.fn(),
-    getConnectedWallet: vi.fn(),
-    // Data of the `useQuery` calls by path, none loaded by default.
-    queryData: new Map<string, unknown>(),
-  }));
+const { mutateAsync, push, request, queryData } = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  push: vi.fn(),
+  request: vi.fn(),
+  // Data of the `useQuery` calls by path, none loaded by default.
+  queryData: new Map<string, unknown>(),
+}));
 
 vi.mock(import("./PublishReview"), () => ({
   PublishReview: ({ onPublish }: { onPublish: () => void }) => (
@@ -45,12 +43,13 @@ vi.mock(import("../utils"), () => ({
     .mockResolvedValue({ content: { content: "x" } }),
 }));
 
-// The connected testnet account the dialog signs as.
+// The testnet address of the account, and the public key it signs with.
 const AUTHOR = "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W";
+const AUTHOR_PUBLIC_KEY =
+  "02530b77ba609f67e4069a4f04c165944e4d92fbddb73a3e67ad364de203a2c590";
 
 vi.mock(import("@stacks/connect"), () => ({
   request,
-  getLocalStorage: getConnectedWallet,
 }));
 
 vi.mock(import("@/lib/sigle"), async (importOriginal) => {
@@ -109,11 +108,11 @@ const NAVIGATION_TIMEOUT = { timeout: 3000 };
 
 describe("PublishDialog", () => {
   beforeEach(() => {
-    request.mockResolvedValue({ signature: "sig" });
-    getConnectedWallet.mockReturnValue({
-      addresses: { stx: [{ address: AUTHOR }], btc: [] },
-      version: "8",
+    request.mockResolvedValue({
+      signature: "sig",
+      publicKey: AUTHOR_PUBLIC_KEY,
     });
+    queryData.set("/api/me", { id: "u1", address: AUTHOR, plan: "free" });
     mutateAsync.mockResolvedValue({ draftId: "d1", status: "pending" });
     useEditorStore.setState({ publishOpen: true });
   });
@@ -297,7 +296,7 @@ describe("PublishDialog", () => {
       publish: { limit: 3, used: 0, resetsAt: null },
       publishMaxBytes: 2048,
     });
-    queryData.set("/api/me", { id: "u1", address: "SP1", plan: "free" });
+    queryData.set("/api/me", { id: "u1", address: AUTHOR, plan: "free" });
 
     renderDialog();
 
@@ -312,22 +311,24 @@ describe("PublishDialog", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("asks to reconnect the wallet before signing when none is connected", async () => {
+  it("stops before signing when the account isn't loaded", async () => {
     const user = userEvent.setup();
-    getConnectedWallet.mockReturnValue(null);
+    queryData.delete("/api/me");
 
     renderDialog();
 
     await user.click(screen.getByRole("button", { name: "Publish now" }));
 
     expect(
-      await screen.findByText("Connect your wallet again to publish."),
+      await screen.findByText(
+        "Your account isn't loaded yet. Try again in a moment.",
+      ),
     ).toBeInTheDocument();
     expect(generateSigleMetadataFromForm).not.toHaveBeenCalled();
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("signs the canonical metadata of the connected author", async () => {
+  it("publishes the metadata signed by its author", async () => {
     const user = userEvent.setup();
     waitForCompletion.mockReturnValue(new Promise(() => {}));
 
@@ -336,12 +337,34 @@ describe("PublishDialog", () => {
     await user.click(screen.getByRole("button", { name: "Publish now" }));
 
     await waitFor(() => {
-      expect(request).toHaveBeenCalledWith("stx_signMessage", {
-        message: '{"content":{"content":"x"}}',
-      });
+      expect(mutateAsync).toHaveBeenCalledOnce();
     });
     expect(generateSigleMetadataFromForm).toHaveBeenCalledWith(
       expect.objectContaining({ author: AUTHOR }),
     );
+    expect(request).toHaveBeenCalledWith("stx_signMessage", {
+      message: '{"content":{"content":"x"}}',
+    });
+  });
+
+  it("doesn't publish when the wallet signs with another account", async () => {
+    const user = userEvent.setup();
+    request.mockResolvedValue({
+      signature: "sig",
+      // The secp256k1 generator point, another account.
+      publicKey:
+        "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    });
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    expect(
+      await screen.findByText(
+        "Your wallet signed with another account. Switch it to ST2PT2...SX0W and publish again.",
+      ),
+    ).toBeInTheDocument();
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 });

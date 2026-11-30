@@ -380,6 +380,9 @@ importers:
       '@stacks/network':
         specifier: 7.8.0
         version: 7.8.0
+      '@stacks/transactions':
+        specifier: 7.8.0
+        version: 7.8.0
       '@t3-oss/env-nextjs':
         specifier: 0.13.11
         version: 0.13.11(typescript@7.0.2)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
@@ -565,9 +568,6 @@ importers:
         specifier: 1.12.2
         version: 1.12.2(next@16.4.6(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.455.4(@types/react@19.3.3)(react@19.3.1))(webpack@5.105.4(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33))
       '@stacks/encryption':
-        specifier: 7.8.0
-        version: 7.8.0
-      '@stacks/transactions':
         specifier: 7.8.0
         version: 7.8.0
       '@tailwindcss/postcss':

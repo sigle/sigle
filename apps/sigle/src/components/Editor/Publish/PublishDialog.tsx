@@ -2,7 +2,8 @@
 
 import type { paths } from "@sigle/sdk";
 import { serializeMetadataForSigning } from "@sigle/sdk";
-import { getLocalStorage, request } from "@stacks/connect";
+import { request } from "@stacks/connect";
+import { publicKeyToAddress } from "@stacks/transactions";
 import { IconArrowLeft, IconRefresh } from "@tabler/icons-react";
 import { Result } from "better-result";
 import { useRouter } from "next/navigation";
@@ -24,6 +25,7 @@ import { env } from "@/env";
 import { formatPublishSize, PUBLISH_MAX_BYTES } from "@/lib/plans";
 import { Routes } from "@/lib/routes";
 import { sigleApiClient } from "@/lib/sigle";
+import { formatReadableAddress } from "@/lib/stacks";
 import { getErrorMessage } from "@/lib/utils";
 import type { EditorPostFormData } from "../EditorFormProvider";
 import { hasPendingImageUploads } from "../extensions/Image";
@@ -187,17 +189,16 @@ export const PublishDialog = ({
           postId,
         });
 
-        // The connected account on Sigle's network, the one the wallet signs
-        // with: the server checks the author signed the post.
-        const author = getLocalStorage()?.addresses.stx.find(({ address }) =>
-          address.startsWith(
-            env.NEXT_PUBLIC_STACKS_ENV === "mainnet" ? "SP" : "ST",
-          ),
-        )?.address;
+        // The address of the account, the one it logged in with. The wallet
+        // may sign with another of its accounts, checked after signing.
+        const author = me?.address;
 
         if (author === undefined) {
-          posthog.capture("post_publish_wallet_missing_error", { postId });
-          setStepError("preparing", "Connect your wallet again to publish.");
+          posthog.capture("post_publish_account_missing_error", { postId });
+          setStepError(
+            "preparing",
+            "Your account isn't loaded yet. Try again in a moment.",
+          );
 
           return;
         }
@@ -260,6 +261,7 @@ export const PublishDialog = ({
         completeStep("preparing");
 
         let signature: string;
+        let signer: string;
 
         try {
           const message = serializeMetadataForSigning(metadata);
@@ -269,6 +271,10 @@ export const PublishDialog = ({
           });
 
           signature = response.signature;
+          signer = publicKeyToAddress(
+            response.publicKey,
+            env.NEXT_PUBLIC_STACKS_ENV,
+          );
         } catch (error) {
           posthog.capture("post_publish_sign_message_error", {
             postId,
@@ -277,6 +283,17 @@ export const PublishDialog = ({
           setStepError(
             "signature",
             "Wallet signature request was cancelled or failed.",
+          );
+
+          return;
+        }
+
+        // The author must be the account that signs the post.
+        if (signer !== author) {
+          posthog.capture("post_publish_signer_mismatch_error", { postId });
+          setStepError(
+            "signature",
+            `Your wallet signed with another account. Switch it to ${formatReadableAddress(author)} and publish again.`,
           );
 
           return;
