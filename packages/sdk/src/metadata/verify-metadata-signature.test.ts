@@ -19,11 +19,19 @@ import { verifyMetadataSignature } from "./verify-metadata-signature.js";
 const TEST_PRIVATE_KEY =
   "7287ba251d44a4d3fd9276c88ce3476c5aa9c784807a54ec29d5fa0605340d0f01";
 
+const OTHER_PRIVATE_KEY =
+  "edf9aee84d9b7abc145504dde6726c64f369d37ee34ded868fabd876c26570bc01";
+
 const TEST_PUBLIC_KEY = String(privateKeyToPublic(TEST_PRIVATE_KEY));
 
 const EXPECTED_MAINNET_ADDRESS = publicKeyToAddress(TEST_PUBLIC_KEY, "mainnet");
 
 const EXPECTED_TESTNET_ADDRESS = publicKeyToAddress(TEST_PUBLIC_KEY, "testnet");
+
+const OTHER_MAINNET_ADDRESS = publicKeyToAddress(
+  String(privateKeyToPublic(OTHER_PRIVATE_KEY)),
+  "mainnet",
+);
 
 function unwrapErr<T, E>(result: Result<T, E>): E {
   if (result.isErr()) {
@@ -35,6 +43,7 @@ function unwrapErr<T, E>(result: Result<T, E>): E {
 
 function createSignedPostMetadata(
   contentOverrides?: Partial<PostMetadata["content"]>,
+  privateKey: string = TEST_PRIVATE_KEY,
 ): PostMetadata {
   const metadataWithoutSignature = {
     $schema: PostMetadataSchemaId.LATEST,
@@ -53,7 +62,7 @@ function createSignedPostMetadata(
 
   const signature = signMessageHashRsv({
     messageHash,
-    privateKey: TEST_PRIVATE_KEY,
+    privateKey,
   });
 
   return {
@@ -63,7 +72,7 @@ function createSignedPostMetadata(
 }
 
 describe(verifyMetadataSignature, () => {
-  it("should verify valid signature and return recovered address on mainnet by default", () => {
+  it("should verify valid mainnet signature by inferring network from author", () => {
     const signedMetadata = createSignedPostMetadata();
 
     const result = verifyMetadataSignature(signedMetadata);
@@ -79,46 +88,59 @@ describe(verifyMetadataSignature, () => {
     });
   });
 
-  it("should recover testnet address when testnet network option is passed", () => {
-    const signedMetadata = createSignedPostMetadata();
+  it("should verify valid testnet signature by inferring network from author", () => {
+    const signedMetadata = createSignedPostMetadata({
+      author: EXPECTED_TESTNET_ADDRESS,
+    });
+
+    const result = verifyMetadataSignature(signedMetadata);
+
+    expect(result.isOk()).toBe(true);
+    expect(result.unwrap().recoveredAddress).toBe(EXPECTED_TESTNET_ADDRESS);
+  });
+
+  it.each(["testnet", "devnet", "mocknet"] as const)(
+    "should verify testnet author signature when %s network option is passed",
+    (network) => {
+      const signedMetadata = createSignedPostMetadata({
+        author: EXPECTED_TESTNET_ADDRESS,
+      });
+
+      const result = verifyMetadataSignature(signedMetadata, { network });
+
+      expect(result.isOk()).toBe(true);
+      expect(result.unwrap().recoveredAddress).toBe(EXPECTED_TESTNET_ADDRESS);
+    },
+  );
+
+  it("should reject mainnet author when testnet network option is expected", () => {
+    const signedMetadata = createSignedPostMetadata({
+      author: EXPECTED_MAINNET_ADDRESS,
+    });
 
     const result = verifyMetadataSignature(signedMetadata, {
       network: "testnet",
     });
 
-    expect(result.isOk()).toBe(true);
-
-    const value = result.unwrap();
-
-    expect(value.recoveredAddress).toBe(EXPECTED_TESTNET_ADDRESS);
+    expect(result.isOk()).toBe(false);
+    expect(unwrapErr(result).message).toContain(
+      "Author address network (mainnet) does not match expected network (testnet)",
+    );
   });
 
-  it("should recover testnet address when devnet network option is passed", () => {
-    const signedMetadata = createSignedPostMetadata();
-
-    const result = verifyMetadataSignature(signedMetadata, {
-      network: "devnet",
+  it("should reject testnet author when mainnet network option is expected", () => {
+    const signedMetadata = createSignedPostMetadata({
+      author: EXPECTED_TESTNET_ADDRESS,
     });
 
-    expect(result.isOk()).toBe(true);
-
-    const value = result.unwrap();
-
-    expect(value.recoveredAddress).toBe(EXPECTED_TESTNET_ADDRESS);
-  });
-
-  it("should recover testnet address when mocknet network option is passed", () => {
-    const signedMetadata = createSignedPostMetadata();
-
     const result = verifyMetadataSignature(signedMetadata, {
-      network: "mocknet",
+      network: "mainnet",
     });
 
-    expect(result.isOk()).toBe(true);
-
-    const value = result.unwrap();
-
-    expect(value.recoveredAddress).toBe(EXPECTED_TESTNET_ADDRESS);
+    expect(result.isOk()).toBe(false);
+    expect(unwrapErr(result).message).toContain(
+      "Author address network (testnet) does not match expected network (mainnet)",
+    );
   });
 
   it("should return InvalidSignatureError when signature is missing", () => {
@@ -126,6 +148,7 @@ describe(verifyMetadataSignature, () => {
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "post-test-123",
+        author: EXPECTED_MAINNET_ADDRESS,
         title: "Hello World",
         content: "# Content here",
       },
@@ -142,7 +165,45 @@ describe(verifyMetadataSignature, () => {
     expect(err.message).toBe("Invalid signature: Signature is required");
   });
 
-  it("should recover a different address when content is tampered", () => {
+  it("should return InvalidSignatureError when $schema is empty", () => {
+    const signedMetadata = createSignedPostMetadata();
+
+    const result = verifyMetadataSignature({
+      ...signedMetadata,
+      $schema: "",
+    });
+
+    expect(result.isOk()).toBe(false);
+    expect(unwrapErr(result).message).toBe(
+      "Invalid signature: Metadata $schema is required",
+    );
+  });
+
+  it("should return InvalidSignatureError when author is missing or invalid", () => {
+    const signedMetadata = createSignedPostMetadata();
+
+    const missingAuthor = verifyMetadataSignature({
+      ...signedMetadata,
+      content: { ...signedMetadata.content, author: "" },
+    });
+
+    expect(missingAuthor.isOk()).toBe(false);
+    expect(unwrapErr(missingAuthor).message).toBe(
+      "Invalid signature: Metadata author is required",
+    );
+
+    const invalidAuthor = verifyMetadataSignature({
+      ...signedMetadata,
+      content: { ...signedMetadata.content, author: "not-a-stacks-address" },
+    });
+
+    expect(invalidAuthor.isOk()).toBe(false);
+    expect(unwrapErr(invalidAuthor).message).toBe(
+      "Invalid signature: Metadata author is not a valid Stacks address",
+    );
+  });
+
+  it("should return InvalidSignatureError when content is tampered", () => {
     const signedMetadata = createSignedPostMetadata();
 
     const tamperedMetadata: PostMetadata = {
@@ -155,11 +216,27 @@ describe(verifyMetadataSignature, () => {
 
     const result = verifyMetadataSignature(tamperedMetadata);
 
-    expect(result.isOk()).toBe(true);
+    expect(result.isOk()).toBe(false);
 
-    const value = result.unwrap();
+    const err = unwrapErr(result);
+    expect(err).toBeInstanceOf(InvalidSignatureError);
+    expect(err.message).toBe(
+      "Invalid signature: Recovered address does not match metadata author",
+    );
+  });
 
-    expect(value.recoveredAddress).not.toBe(EXPECTED_MAINNET_ADDRESS);
+  it("should return InvalidSignatureError when signed by a different wallet than content.author", () => {
+    const forgedMetadata = createSignedPostMetadata(
+      { author: OTHER_MAINNET_ADDRESS },
+      TEST_PRIVATE_KEY,
+    );
+
+    const result = verifyMetadataSignature(forgedMetadata);
+
+    expect(result.isOk()).toBe(false);
+    expect(unwrapErr(result).message).toBe(
+      "Invalid signature: Recovered address does not match metadata author",
+    );
   });
 
   it("should return InvalidSignatureError when signature is malformed and preserve cause", () => {
@@ -167,6 +244,7 @@ describe(verifyMetadataSignature, () => {
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "post-test-123",
+        author: EXPECTED_MAINNET_ADDRESS,
         title: "Hello World",
         content: "# Content here",
       },
@@ -185,13 +263,14 @@ describe(verifyMetadataSignature, () => {
     expect(err.cause).toBeDefined();
   });
 
-  it("should verify valid signature regardless of object key order", () => {
+  it("should verify valid signature regardless of object key order or extra top-level properties", () => {
     const signedMetadata = createSignedPostMetadata({
       attributes: { b: 2, a: "first" },
       tags: ["web3"],
     });
 
     const reorderedMetadata = {
+      extra: "ignored",
       signature: signedMetadata.signature,
       content: {
         tags: signedMetadata.content.tags,
@@ -229,7 +308,8 @@ describe(verifyMetadataSignature, () => {
 
   it("should support exhaustive pattern matching with better-result matchError", () => {
     const unsignedMetadata = {
-      content: { id: "test" },
+      $schema: PostMetadataSchemaId.LATEST,
+      content: { id: "test", author: EXPECTED_MAINNET_ADDRESS },
     };
 
     const result = verifyMetadataSignature(unsignedMetadata);

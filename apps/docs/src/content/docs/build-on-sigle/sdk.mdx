@@ -38,15 +38,16 @@ const message = serializeMetadataForSigning(metadata);
 
 ## Verify metadata signature
 
-To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes the metadata (excluding `signature`) with RFC 8785 (JCS) — making verification independent of JSON key order — and returns a typed `Result` from `better-result` containing the recovered Stacks address, public key, and signature on success, or an `InvalidSignatureError` on failure.
+To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes `{ $schema, content }` with RFC 8785 (JCS), recovers the signer's Stacks address, and checks that the recovered address matches `postMetadata.content.author`. When `network` is omitted, the network is inferred from `postMetadata.content.author` (`SP`/`SM` for mainnet, `ST`/`SN` for testnet); when `network` is provided, cross-network addresses are rejected.
 
-> **Important**: `verifyMetadataSignature` verifies that the metadata was signed and recovers the signer's Stacks address. You must always check that `recoveredAddress` matches the expected author's address to ensure the post was signed by the intended author.
+It returns a typed `Result` from `better-result` containing the verified Stacks address, public key, and signature on success, or an `InvalidSignatureError` if the signature is missing, malformed, tampered, on the wrong network, or signed by a different wallet than `content.author`.
 
 ```tsx
 import { verifyMetadataSignature } from "@sigle/sdk";
 
 const result = verifyMetadataSignature(postMetadata, {
-  // Optional: defaults to "mainnet". Can also be "testnet", "devnet", or "mocknet".
+  // Optional: inferred from `postMetadata.content.author` when omitted.
+  // Pass "mainnet", "testnet", "devnet", or "mocknet" to enforce a specific network.
   network: "mainnet",
 });
 
@@ -57,9 +58,10 @@ if (result.isErr()) {
 
 const { recoveredAddress, publicKey, signature } = result.value;
 
-// Ensure the recovered address matches the expected post author
+// `recoveredAddress` is already verified to equal `postMetadata.content.author`.
+// If you expect a specific author (e.g. a particular user profile), check it here:
 if (recoveredAddress !== expectedAuthorAddress) {
-  console.error("Author mismatch: post was not signed by the expected author");
+  console.error("Author mismatch: post was signed by a different author");
   return;
 }
 

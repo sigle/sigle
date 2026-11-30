@@ -152,4 +152,20 @@ describe(serializeMetadataForSigning, () => {
       '{"$schema":"https://json-schemas.sigle.io/posts/1.0.0.json","content":{"attributes":{"a":"one","b":2},"author":"SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39","content":"# Body","excerpt":"Body","id":"post-1","title":"Hello"}}',
     );
   });
+
+  it("ignores extra top-level properties outside $schema and content", () => {
+    const base = {
+      $schema: PostMetadataSchemaId.LATEST,
+      content: { id: "post-1" },
+    };
+
+    const withExtra = {
+      ...base,
+      extra: "ignored",
+    };
+
+    expect(serializeMetadataForSigning(withExtra)).toBe(
+      serializeMetadataForSigning(base),
+    );
+  });
 });
