@@ -105,18 +105,13 @@
               "pattern": "^(?:http|https|ipfs|ar):\\/\\/\\S+$",
               "description": "Image URL (`http(s)://`, `ipfs://`, or `ar://`)."
             },
-            "type": {
-              "type": "string",
-              "enum": ["image/gif", "image/jpeg", "image/png", "image/webp"],
-              "description": "MIME type of the image."
-            },
             "alt": {
               "description": "Alternative text for accessibility.",
               "type": "string",
               "maxLength": 1000
             }
           },
-          "required": ["url", "type"],
+          "required": ["url"],
           "additionalProperties": false
         },
         "tags": {

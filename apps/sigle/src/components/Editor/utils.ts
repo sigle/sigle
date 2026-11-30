@@ -1,44 +1,9 @@
-import type { MediaImageMetadata, PostMetadata } from "@sigle/sdk";
-import {
-  createPostMetadata,
-  MediaImageMimeType,
-  PostMetadataSchemaId,
-} from "@sigle/sdk";
-import { fileTypeFromBuffer } from "file-type";
+import type { PostMetadata } from "@sigle/sdk";
+import { createPostMetadata, PostMetadataSchemaId } from "@sigle/sdk";
 import { CONTENT_WARNINGS } from "@/lib/content-warning";
-import { resolveImageUrl } from "@/lib/images";
 import type { EditorPostFormData } from "./EditorFormProvider";
 
-const getImageMediaMetadata = async (
-  url: string,
-): Promise<MediaImageMetadata> => {
-  const response = await fetch(resolveImageUrl(url, { gateway: true }));
-  const arrayBuffer = await response.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-  const contentType = await fileTypeFromBuffer(buffer);
-  let type: MediaImageMimeType;
-
-  switch (contentType?.mime) {
-    case "image/jpeg":
-      type = MediaImageMimeType.JPEG;
-      break;
-    case "image/png":
-      type = MediaImageMimeType.PNG;
-      break;
-    case "image/webp":
-      type = MediaImageMimeType.WEBP;
-      break;
-    default:
-      throw new Error(`Image type "${contentType?.mime}" is not supported`);
-  }
-
-  return {
-    url,
-    type,
-  };
-};
-
-export const generateSigleMetadataFromForm = async ({
+export const generateSigleMetadataFromForm = ({
   postId,
   author,
   post,
@@ -47,12 +12,8 @@ export const generateSigleMetadataFromForm = async ({
   // The Stacks address of the wallet that signs the post.
   author: string;
   post: EditorPostFormData;
-}): Promise<PostMetadata> => {
-  const coverImage = post.coverImage
-    ? await getImageMediaMetadata(post.coverImage)
-    : undefined;
-
-  const metadata = createPostMetadata({
+}): PostMetadata => {
+  return createPostMetadata({
     $schema: PostMetadataSchemaId.LATEST,
     content: {
       id: postId,
@@ -63,13 +24,11 @@ export const generateSigleMetadataFromForm = async ({
       metaTitle: post.metaTitle?.trim() || undefined,
       metaDescription: post.metaDescription?.trim() || undefined,
       canonicalUri: post.canonicalUri || undefined,
-      coverImage,
+      coverImage: post.coverImage ? { url: post.coverImage } : undefined,
       tags: (post.tags?.length || 0) > 0 ? post.tags : undefined,
       contentWarning: post.contentWarning
         ? CONTENT_WARNINGS[post.contentWarning].metadata
         : undefined,
     },
   });
-
-  return metadata;
 };

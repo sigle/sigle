@@ -49,7 +49,6 @@ const sampleMetadataJson = JSON.stringify({
     contentWarning: "SENSITIVE",
     coverImage: {
       url: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
-      type: "image/png",
     },
   },
   // Jobs carry signed metadata: the publish handler verified the signature.
@@ -216,7 +215,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             otsStatus: "PENDING",
             otsContentHash: sha256Hex(Buffer.from(sampleMetadataJson)),
             mediaStatus: "PENDING",
-            mediaMimeType: "image/png",
+            mediaMimeType: null,
           });
 
           expect({

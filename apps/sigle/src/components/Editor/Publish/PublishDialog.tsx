@@ -206,7 +206,7 @@ export const PublishDialog = ({
         let metadata;
 
         try {
-          metadata = await generateSigleMetadataFromForm({
+          metadata = generateSigleMetadataFromForm({
             postId,
             author,
             post: data,

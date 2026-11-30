@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   canonicalizeJson,
-  MediaImageMimeType,
   PostMetadataSchemaId,
   serializeMetadataForSigning,
 } from "@sigle/sdk";
@@ -1036,7 +1035,6 @@ describe("drafts", () => {
             options: {
               coverImage: {
                 url: "data:image/png;base64,AAAA",
-                type: MediaImageMimeType.PNG,
               },
             },
             field: "content.coverImage.url",
