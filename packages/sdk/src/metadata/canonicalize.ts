@@ -110,14 +110,17 @@ export function canonicalizeJson(value: unknown): string {
 }
 
 /**
- * Serializes metadata (excluding `signature`) as RFC 8785 (JCS) canonical JSON
- * for Stacks wallet signing and signature verification.
+ * Serializes metadata (`$schema` and `content`, excluding `signature` and any
+ * extra top-level properties) as RFC 8785 (JCS) canonical JSON for Stacks
+ * wallet signing and signature verification.
  */
 export function serializeMetadataForSigning(metadata: {
-  signature?: string;
+  $schema: string;
   content: unknown;
+  signature?: string;
 }): string {
-  const { signature: _, ...metadataToSign } = metadata;
-
-  return canonicalizeJson(metadataToSign);
+  return canonicalizeJson({
+    $schema: metadata.$schema,
+    content: metadata.content,
+  });
 }

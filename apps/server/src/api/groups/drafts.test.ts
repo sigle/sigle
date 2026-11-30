@@ -1128,7 +1128,9 @@ describe("drafts", () => {
           );
 
         expect(nonCanonicalResponse.status).toBe(400);
-        expect(nonCanonicalBody.message).toContain("address mismatch");
+        expect(nonCanonicalBody.message).toContain(
+          "does not match metadata author",
+        );
 
         // Signing canonical JCS JSON succeeds even when sent with arbitrary key order.
         const canonicalResponse = yield* publishDraftRequest(
@@ -1146,6 +1148,95 @@ describe("drafts", () => {
         );
 
         expect(canonicalResponse.status).toBe(202);
+      }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
+    "POST /api/drafts/:draftId/publish rejects mismatched metadata author or network",
+    () =>
+      Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+        const ownerWallet = createTestSiwsCredentials("testnet");
+        const otherWallet = createTestSiwsCredentials("testnet");
+        const mainnetWallet = createTestSiwsCredentials("mainnet");
+
+        yield* createTestWalletAddress({
+          userId,
+          address: ownerWallet.address,
+        });
+        yield* createTestDraft({ id: "draft-author-check", userId });
+
+        // 1. Signed by ownerWallet, but content.author names otherWallet -> 400
+        const forgedAuthorPayload = {
+          $schema: PostMetadataSchemaId.LATEST,
+          content: {
+            id: "draft-author-check",
+            author: otherWallet.address,
+            title: "Published Title",
+            content: "Hello **Arweave** world!",
+            excerpt: "Hello Arweave world!",
+          },
+        };
+
+        const forgedAuthorRes = yield* publishDraftRequest(
+          client,
+          "draft-author-check",
+          {
+            metadata: {
+              ...forgedAuthorPayload,
+              signature: signTestSiwsMessage(
+                serializeMetadataForSigning(forgedAuthorPayload),
+                ownerWallet.privateKey,
+              ),
+            },
+          },
+        );
+
+        const forgedAuthorBody =
+          yield* HttpClientResponse.schemaBodyJson(ErrorResponse)(
+            forgedAuthorRes,
+          );
+
+        expect(forgedAuthorRes.status).toBe(400);
+        expect(forgedAuthorBody.message).toContain(
+          "does not match metadata author",
+        );
+
+        // 2. Mainnet author signed by mainnetWallet on a testnet server -> 400
+        const mainnetPayload = {
+          $schema: PostMetadataSchemaId.LATEST,
+          content: {
+            id: "draft-author-check",
+            author: mainnetWallet.address,
+            title: "Published Title",
+            content: "Hello **Arweave** world!",
+            excerpt: "Hello Arweave world!",
+          },
+        };
+
+        const wrongNetworkRes = yield* publishDraftRequest(
+          client,
+          "draft-author-check",
+          {
+            metadata: {
+              ...mainnetPayload,
+              signature: signTestSiwsMessage(
+                serializeMetadataForSigning(mainnetPayload),
+                mainnetWallet.privateKey,
+              ),
+            },
+          },
+        );
+
+        const wrongNetworkBody =
+          yield* HttpClientResponse.schemaBodyJson(ErrorResponse)(
+            wrongNetworkRes,
+          );
+
+        expect(wrongNetworkRes.status).toBe(400);
+        expect(wrongNetworkBody.message).toContain(
+          "Author address network (mainnet) does not match expected network (testnet)",
+        );
       }).pipe(Effect.provide(makeTestServerLayer())),
   );
 

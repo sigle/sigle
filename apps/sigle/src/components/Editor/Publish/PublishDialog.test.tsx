@@ -38,9 +38,10 @@ vi.mock(import("./wait-for-publish-completion"), () => ({
 }));
 
 vi.mock(import("../utils"), () => ({
-  generateSigleMetadataFromForm: vi
-    .fn()
-    .mockResolvedValue({ content: { content: "x" } }),
+  generateSigleMetadataFromForm: vi.fn().mockResolvedValue({
+    $schema: PostMetadataSchemaId.LATEST,
+    content: { content: "x" },
+  }),
 }));
 
 // The testnet address of the account, and the public key it signs with.
