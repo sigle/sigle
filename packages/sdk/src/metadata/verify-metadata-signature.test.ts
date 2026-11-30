@@ -39,6 +39,7 @@ function createSignedPostMetadata(
     $schema: PostMetadataSchemaId.LATEST,
     content: {
       id: "post-test-123",
+      author: EXPECTED_MAINNET_ADDRESS,
       title: "Hello World",
       content: "# Content here",
       excerpt: "Content here",

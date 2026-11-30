@@ -1096,6 +1096,7 @@ describe("drafts", () => {
           content: {
             title: "Published Title",
             id: "draft-order",
+            author: ownerWallet.address,
             content: "Hello **Arweave** world!",
             excerpt: "Hello Arweave world!",
             tags: ["web3"],

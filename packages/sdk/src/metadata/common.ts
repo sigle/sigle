@@ -1,5 +1,18 @@
+import { validateStacksAddress } from "@stacks/transactions";
 import * as z from "zod";
 import { POST_METADATA_LIMITS } from "./limits.js";
+
+// A Stacks address: `S`, a version (`P`/`M` mainnet, `T`/`N` testnet) and the
+// c32check encoding of the 20-byte hash160 and its 4-byte checksum. The 24
+// bytes take at most 39 characters; each leading zero byte is one `0` and
+// leading zero digits are dropped, so a hash160 starting with 0x01 takes 37
+// and an all-zero payload 24. The checksum is checked too.
+export const StacksAddressSchema = z
+  .string()
+  .regex(/^S[PMTN][0-9A-HJKMNP-TV-Z]{24,39}$/, {
+    message: "Expected a Stacks address",
+  })
+  .refine(validateStacksAddress, { message: "Expected a Stacks address" });
 
 // A recoverable secp256k1 signature, as Stacks wallets return it: 65 bytes in
 // hex, the recovery id first.

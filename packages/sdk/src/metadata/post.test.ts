@@ -12,6 +12,7 @@ const createMetadata = (
   ...overrides,
   content: {
     id: "post-id",
+    author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
     title: "A title",
     content: "Some **Markdown**.",
     excerpt: "Some Markdown.",
@@ -73,7 +74,32 @@ describe("PostMetadataSchema limits", () => {
     expect(issuePaths(withAttributes(manyAttributes(20)))).toStrictEqual([]);
   });
 
+  // Leading zero digits are dropped from c32check, and each leading zero byte
+  // is one `0`: a hash160 starting with 0x01 has 37 characters after the
+  // version, two zero bytes give 36, and an all-zero hash160 27.
   it.each([
+    "SPTQAXBNENTQAXBNENTQAXBNENTQAXBNF8JV03X",
+    "SP00DBNENTQAXBNENTQAXBNENTQAXBNESMBTFT",
+    "SP000000000000000000002Q6VF78",
+    "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+  ])("accepts the author %s", (author) => {
+    expect(issuePaths(createMetadata({}, { author }))).toStrictEqual([]);
+  });
+
+  it.each([
+    {
+      name: "an author that is not a Stacks address",
+      metadata: createMetadata({}, { author: "not-an-address" }),
+      path: "content.author",
+    },
+    {
+      name: "an author address with a wrong checksum",
+      metadata: createMetadata(
+        {},
+        { author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC38" },
+      ),
+      path: "content.author",
+    },
     {
       name: "a title over 300 characters",
       metadata: createMetadata({}, { title: "a".repeat(301) }),

@@ -40,6 +40,7 @@ const sampleMetadataJson = JSON.stringify({
   name: "Post Title",
   content: {
     id: "draft-1",
+    author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
     title: "Post Title",
     content: "# Hello Sigle",
     excerpt: "Short summary",
