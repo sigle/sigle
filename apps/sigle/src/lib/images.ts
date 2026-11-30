@@ -5,7 +5,9 @@ export const resolveImageUrl = (
   image: string,
   options: { gateway?: boolean } = {},
 ) => {
-  if (image?.startsWith("ipfs://")) {
+  const lower = image?.toLowerCase();
+
+  if (lower?.startsWith("ipfs://")) {
     let cid = image.slice(7);
 
     // We convert the CID to a v1 CID if it's a v0 CID so that images can be served by subdomain gateways
@@ -22,9 +24,7 @@ export const resolveImageUrl = (
       options.gateway && env.NEXT_PUBLIC_IPFS_GATEWAY_URL
         ? `${env.NEXT_PUBLIC_IPFS_GATEWAY_URL}/${cid}`
         : `https://ipfs.filebase.io/ipfs/${cid}`;
-  }
-
-  if (image?.startsWith("ar://")) {
+  } else if (lower?.startsWith("ar://")) {
     image = `${env.NEXT_PUBLIC_ARWEAVE_GATEWAY_URL}/${image.slice(5)}`;
   }
 

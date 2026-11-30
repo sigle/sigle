@@ -68,3 +68,11 @@ if (recoveredAddress !== expectedAuthorAddress) {
 
 console.log("Verified post author:", recoveredAddress);
 ```
+
+## JSON Schema
+
+The published Draft 2020-12 JSON Schema for post metadata is bundled with the package and can be imported directly:
+
+```tsx
+import postSchema from "@sigle/sdk/jsonschemas/posts/1.0.0.json" with { type: "json" };
+```

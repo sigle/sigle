@@ -28,6 +28,17 @@ describe(resolveImageUrl, () => {
     );
   });
 
+  it("matches ipfs:// and ar:// schemes case-insensitively while preserving resource casing", () => {
+    expect(
+      resolveImageUrl("IPFS://QmY7Yh4UquoXHLPFo2XbhXkhBvFoPwmQUSa92pxnxjQuPU"),
+    ).toBe(
+      "https://ipfs.filebase.io/ipfs/bafybeierhgbz4zp2x2u67urqrgfnrnlukciupzenpqpipiz5nwtq7uxpx4",
+    );
+    expect(resolveImageUrl("Ar://AbC123")).toBe(
+      "https://turbo-gateway.com/AbC123",
+    );
+  });
+
   it("leaves http URLs unchanged", () => {
     expect(resolveImageUrl("https://example.com/a.png")).toBe(
       "https://example.com/a.png",

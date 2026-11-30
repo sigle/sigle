@@ -1082,6 +1082,59 @@ describe("drafts", () => {
   );
 
   it.effect(
+    "POST /api/drafts/:draftId/publish rejects unknown properties on metadata and content",
+    () =>
+      Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+        const ownerWallet = createTestSiwsCredentials("testnet");
+
+        yield* createTestWalletAddress({
+          userId,
+          address: ownerWallet.address,
+        });
+        yield* createTestDraft({ id: "draft-strict", userId });
+
+        const signed = createSignedTestPostMetadata({
+          draftId: "draft-strict",
+          privateKey: ownerWallet.privateKey,
+        });
+
+        const topLevelExtraRes = yield* publishDraftRequest(
+          client,
+          "draft-strict",
+          {
+            metadata: { ...signed, extra: "nope" },
+          },
+        );
+        const topLevelExtraBody = JSON.stringify(yield* topLevelExtraRes.json);
+
+        const contentExtraRes = yield* publishDraftRequest(
+          client,
+          "draft-strict",
+          {
+            metadata: {
+              ...signed,
+              content: { ...signed.content, unknownField: "nope" },
+            },
+          },
+        );
+        const contentExtraBody = JSON.stringify(yield* contentExtraRes.json);
+
+        expect({
+          topLevelStatus: topLevelExtraRes.status,
+          topLevelMessage: topLevelExtraBody.includes("extra"),
+          contentStatus: contentExtraRes.status,
+          contentMessage: contentExtraBody.includes("unknownField"),
+        }).toStrictEqual({
+          topLevelStatus: 400,
+          topLevelMessage: true,
+          contentStatus: 400,
+          contentMessage: true,
+        });
+      }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
     "POST /api/drafts/:draftId/publish verifies JCS-canonicalized signatures regardless of key order",
     () =>
       Effect.gen(function* () {

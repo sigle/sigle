@@ -22,11 +22,13 @@ export const resolveImageUrl = (
   image: string,
   gateways: ImageGateways,
 ): string => {
-  if (image.startsWith("ipfs://")) {
+  const lower = image.toLowerCase();
+
+  if (lower.startsWith("ipfs://")) {
     return `${gateways.ipfs.replace(/\/+$/, "")}/${image.slice(7)}`;
   }
 
-  if (image.startsWith("ar://")) {
+  if (lower.startsWith("ar://")) {
     return `${gateways.arweave.replace(/\/+$/, "")}/${image.slice(5)}`;
   }
 

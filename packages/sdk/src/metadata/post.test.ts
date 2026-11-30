@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import type { PostMetadata } from "./post.js";
+import { generatePostJsonSchema } from "../../scripts/generate-post-json-schema.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { MediaImageMimeType } from "./media.js";
 import {
@@ -391,5 +393,19 @@ describe("PostMetadataSchema limits", () => {
         content: { ...unsigned.content, title: "   " },
       }),
     ).toThrow(ValidationError);
+  });
+
+  it("keeps jsonschemas/posts/1.0.0.json in sync with PostMetadataSchema", () => {
+    const schemaPath = new URL(
+      "../../jsonschemas/posts/1.0.0.json",
+      import.meta.url,
+    );
+    const committed: unknown = JSON.parse(readFileSync(schemaPath, "utf8"));
+    const generated = generatePostJsonSchema();
+
+    expect(committed).toStrictEqual(generated);
+    expect(generated.$id).toBe(PostMetadataSchemaId.V1_0_0);
+    expect(generated.title).toBe("Sigle Post Metadata");
+    expect(generated.description).toBeTruthy();
   });
 });
