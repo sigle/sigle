@@ -31,6 +31,9 @@ describe(generateSigleMetadataFromForm, () => {
 
     expect(() => PostMetadataSchema.parse(result)).not.toThrow();
     expect(result.content.id).toBe("draft-1");
+    expect(result.content.author).toBe(
+      "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+    );
   });
 
   it("writes the meta fields as fields of the content", async () => {
