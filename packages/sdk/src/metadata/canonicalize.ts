@@ -1,6 +1,16 @@
 const compareUtf16CodeUnits = (a: string, b: string): number =>
   a < b ? -1 : a > b ? 1 : 0;
 
+const serializeString = (value: string): string => {
+  if (!value.isWellFormed()) {
+    throw new TypeError("Cannot canonicalize string with lone surrogate");
+  }
+
+  // ECMAScript `JSON.stringify` matches RFC 8785 §3.2.2.2 for well-formed
+  // strings (control escapes, lowercase `\u00xx`, unescaped `/`).
+  return JSON.stringify(value);
+};
+
 interface JsonConvertible {
   toJSON: () => JsonValue | undefined;
 }
@@ -34,9 +44,7 @@ function serialize(value: unknown, seen: Set<unknown>): string | undefined {
       // numbers, including normalizing `-0` to `"0"`.
       return JSON.stringify(value);
     case "string":
-      // ECMAScript `JSON.stringify` matches RFC 8785 §3.2.2.2 for well-formed
-      // strings (control escapes, lowercase `\u00xx`, unescaped `/`).
-      return JSON.stringify(value);
+      return serializeString(value);
     case "undefined":
     case "function":
     case "symbol":
@@ -74,7 +82,7 @@ function serialize(value: unknown, seen: Set<unknown>): string | undefined {
           const serializedValue = serialize(propertyValue, seen);
 
           if (serializedValue !== undefined) {
-            properties.push(`${JSON.stringify(key)}:${serializedValue}`);
+            properties.push(`${serializeString(key)}:${serializedValue}`);
           }
         }
 

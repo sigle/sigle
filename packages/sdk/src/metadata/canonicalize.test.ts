@@ -103,6 +103,17 @@ describe(canonicalizeJson, () => {
     cyclic.self = cyclic;
     expect(() => canonicalizeJson(cyclic)).toThrow(TypeError);
   });
+
+  it("rejects lone surrogates in string values and object keys while preserving valid surrogate pairs", () => {
+    expect(canonicalizeJson("😀")).toBe('"😀"');
+    expect(canonicalizeJson({ "😀": "ok" })).toBe('{"😀":"ok"}');
+
+    expect(() => canonicalizeJson("\ud800")).toThrow(TypeError);
+    expect(() => canonicalizeJson("\udfff")).toThrow(TypeError);
+    expect(() => canonicalizeJson("\udc00\ud800")).toThrow(TypeError);
+    expect(() => canonicalizeJson({ "\ud800": "value" })).toThrow(TypeError);
+    expect(() => canonicalizeJson({ "\udfff": "value" })).toThrow(TypeError);
+  });
 });
 
 describe(serializeMetadataForSigning, () => {
