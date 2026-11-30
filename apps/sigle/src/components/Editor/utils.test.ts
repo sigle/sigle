@@ -54,15 +54,16 @@ describe(generateSigleMetadataFromForm, () => {
 
   it("serializes identically before and after server schema parsing", async () => {
     const result = await build();
+    const { signature: _, ...unsigned } = result;
 
     // Both the client and server sign/verify the RFC 8785 (JCS) canonical JSON,
     // so the message survives a JSON round trip and zod parse unchanged.
     expect(
       serializeMetadataForSigning(
         // oxlint-disable-next-line unicorn/prefer-structured-clone -- tests the JSON round trip
-        PostMetadataSchema.parse(JSON.parse(JSON.stringify(result))),
+        PostMetadataSchema.parse(JSON.parse(JSON.stringify(unsigned))),
       ),
-    ).toBe(serializeMetadataForSigning(result));
+    ).toBe(serializeMetadataForSigning(unsigned));
   });
 
   it("leaves empty meta fields and tags out", async () => {
