@@ -2,10 +2,6 @@ import { PostMetadataSchema, serializeMetadataForSigning } from "@sigle/sdk";
 import { describe, expect, it } from "vite-plus/test";
 import { generateSigleMetadataFromForm } from "./utils";
 
-// SAFETY: only getText is read
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-const editor = { getText: () => "word ".repeat(200) } as never;
-
 const post = {
   type: "draft" as const,
   title: "My title",
@@ -19,7 +15,6 @@ const post = {
 
 const build = (overrides: Partial<typeof post> = {}) =>
   generateSigleMetadataFromForm({
-    editor,
     postId: "draft-1",
     author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
     post: { ...post, ...overrides },
@@ -44,12 +39,6 @@ describe(generateSigleMetadataFromForm, () => {
       metaDescription: "Meta description",
       canonicalUri: "https://example.com/original",
     });
-  });
-
-  it("limits the excerpt to 350 characters", async () => {
-    const result = await build();
-
-    expect(result.content.excerpt).toHaveLength(350);
   });
 
   it("serializes identically before and after server schema parsing", async () => {
@@ -83,22 +72,7 @@ describe(generateSigleMetadataFromForm, () => {
       "author",
       "title",
       "body",
-      "excerpt",
       "contentWarning",
     ]);
-  });
-
-  it("omits excerpt when the editor has no text", async () => {
-    const result = await generateSigleMetadataFromForm({
-      // SAFETY: only getText is read
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      editor: { getText: () => "   " } as never,
-      postId: "draft-1",
-      author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
-      post,
-    });
-
-    expect(result.content.excerpt).toBeUndefined();
-    expect(() => PostMetadataSchema.parse(result)).not.toThrow();
   });
 });

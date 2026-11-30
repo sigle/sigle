@@ -467,11 +467,9 @@ export interface components {
         title: string;
         /** @description Markdown body of the post. */
         body: string;
-        /** @description Short plain-text summary shown in post lists. */
-        excerpt?: string;
         /** @description Title for search engines and link previews, `title` when omitted. */
         metaTitle?: string;
-        /** @description Description for search engines and link previews, `excerpt` when omitted. */
+        /** @description Description for search engines and link previews, the start of `body` when omitted. */
         metaDescription?: string;
         /**
          * Format: uri

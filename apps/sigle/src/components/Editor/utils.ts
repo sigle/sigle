@@ -1,5 +1,4 @@
 import type { MediaImageMetadata, PostMetadata } from "@sigle/sdk";
-import type { Editor } from "@tiptap/core";
 import {
   createPostMetadata,
   MediaImageMimeType,
@@ -40,21 +39,15 @@ const getImageMediaMetadata = async (
 };
 
 export const generateSigleMetadataFromForm = async ({
-  editor,
   postId,
   author,
   post,
 }: {
-  editor?: Editor;
   postId: string;
   // The Stacks address of the wallet that signs the post.
   author: string;
   post: EditorPostFormData;
 }): Promise<PostMetadata> => {
-  // The start of the post text, used as the description in the post cards.
-  // Left out when the post has no plain text (e.g. an image-only post).
-  const excerpt = (editor?.getText() || "").trim().slice(0, 350) || undefined;
-
   const coverImage = post.coverImage
     ? await getImageMediaMetadata(post.coverImage)
     : undefined;
@@ -66,7 +59,6 @@ export const generateSigleMetadataFromForm = async ({
       author,
       title: post.title,
       body: post.content,
-      excerpt,
       // Empty fields are left out of the signed metadata.
       metaTitle: post.metaTitle?.trim() || undefined,
       metaDescription: post.metaDescription?.trim() || undefined,

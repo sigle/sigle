@@ -1,4 +1,5 @@
 import { SignedPostMetadataSchema } from "@sigle/sdk";
+import { excerptFromMarkdown } from "@/lib/excerpt";
 import { fromZod } from "@/lib/zod-schema";
 
 /**
@@ -23,7 +24,8 @@ export const postFieldsFromMetadata = (metadata: typeof PostMetadata.Type) => {
   return {
     title: metadata.content.title,
     content: metadata.content.body,
-    excerpt: metadata.content.excerpt ?? "",
+    // Generated from the signed body, not part of the metadata.
+    excerpt: excerptFromMarkdown(metadata.content.body),
     metaTitle: metadata.content.metaTitle ?? null,
     metaDescription: metadata.content.metaDescription ?? null,
     canonicalUri: metadata.content.canonicalUri ?? null,

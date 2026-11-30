@@ -294,7 +294,6 @@ interface TestPostMetadataContent {
   author: string;
   title: string;
   body: string;
-  excerpt?: string;
   metaTitle?: string;
   metaDescription?: string;
   canonicalUri?: string;
@@ -309,7 +308,6 @@ export const createSignedTestPostMetadata = (options: {
   readonly privateKey: string;
   readonly title?: string;
   readonly content?: string;
-  readonly excerpt?: string | null;
   readonly tags?: Array<string>;
   readonly metaTitle?: string;
   readonly metaDescription?: string;
@@ -325,10 +323,6 @@ export const createSignedTestPostMetadata = (options: {
     title: options.title ?? "Published Title",
     body: options.content ?? "Hello **Arweave** world!",
   };
-
-  if (options.excerpt !== null) {
-    content.excerpt = options.excerpt ?? "Hello Arweave world!";
-  }
 
   if (options.metaTitle !== undefined) {
     content.metaTitle = options.metaTitle;

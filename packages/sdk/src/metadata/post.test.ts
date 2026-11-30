@@ -59,7 +59,6 @@ describe("PostMetadataSchema limits", () => {
           {
             id: "a".repeat(128),
             title: "a".repeat(300),
-            excerpt: "a".repeat(1000),
             metaTitle: "a".repeat(100),
             metaDescription: "a".repeat(250),
             canonicalUri: `https://example.com/${"a".repeat(2028)}`,
@@ -118,9 +117,12 @@ describe("PostMetadataSchema limits", () => {
       path: "content.title",
     },
     {
-      name: "an excerpt over 1000 characters",
-      metadata: createMetadata({}, { excerpt: "a".repeat(1001) }),
-      path: "content.excerpt",
+      name: "an excerpt, which Sigle generates from the body",
+      metadata: {
+        ...createMetadata(),
+        content: { ...createMetadata().content, excerpt: "Summary" },
+      },
+      path: "content",
     },
     {
       name: "an attribute value over 1000 characters",
@@ -315,16 +317,6 @@ describe("PostMetadataSchema limits", () => {
       name: "a whitespace-only body",
       metadata: createMetadata({}, { body: " \n\t " }),
       path: "content.body",
-    },
-    {
-      name: "an empty excerpt",
-      metadata: createMetadata({}, { excerpt: "" }),
-      path: "content.excerpt",
-    },
-    {
-      name: "a whitespace-only excerpt",
-      metadata: createMetadata({}, { excerpt: "   " }),
-      path: "content.excerpt",
     },
     {
       name: "an empty metaTitle",

@@ -27,6 +27,9 @@
     "better-auth": "1.7.28",
     "drizzle-orm": "1.0.0-rc.6",
     "effect": "4.1.6",
+    "mdast-util-from-markdown": "2.0.3",
+    "mdast-util-gfm": "3.1.0",
+    "micromark-extension-gfm": "3.0.0",
     "multiformats": "14.0.8",
     "posthog-node": "6.2.0",
     "sharp": "0.35.5",
@@ -37,6 +40,7 @@
   "devDependencies": {
     "@effect/vitest": "4.1.6",
     "@tsconfig/recommended": "1.0.14",
+    "@types/mdast": "4.0.4",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "1.0.0-rc.6",

@@ -39,13 +39,6 @@
           "pattern": "\\S",
           "description": "Markdown body of the post."
         },
-        "excerpt": {
-          "description": "Short plain-text summary shown in post lists.",
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 1000,
-          "pattern": "\\S"
-        },
         "metaTitle": {
           "description": "Title for search engines and link previews, `title` when omitted.",
           "type": "string",
@@ -54,7 +47,7 @@
           "pattern": "\\S"
         },
         "metaDescription": {
-          "description": "Description for search engines and link previews, `excerpt` when omitted.",
+          "description": "Description for search engines and link previews, the start of `body` when omitted.",
           "type": "string",
           "minLength": 1,
           "maxLength": 250,
