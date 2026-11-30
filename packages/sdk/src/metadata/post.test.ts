@@ -2,7 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 import type { PostMetadata } from "./post.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { MediaImageMimeType } from "./media.js";
-import { PostMetadataSchema } from "./post.js";
+import {
+  ContentWarning,
+  createPostMetadata,
+  PostMetadataSchema,
+  SignedPostMetadataSchema,
+  UnsignedPostMetadataSchema,
+} from "./post.js";
+import { ValidationError } from "./utils.js";
 
 const createMetadata = (
   overrides: Partial<PostMetadata> = {},
@@ -14,8 +21,7 @@ const createMetadata = (
     id: "post-id",
     author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
     title: "A title",
-    content: "Some **Markdown**.",
-    excerpt: "Some Markdown.",
+    body: "Some **Markdown**.",
     ...contentOverrides,
   },
 });
@@ -49,11 +55,13 @@ describe("PostMetadataSchema limits", () => {
         createMetadata(
           {},
           {
+            id: "a".repeat(128),
             title: "a".repeat(300),
             excerpt: "a".repeat(1000),
             metaTitle: "a".repeat(100),
             metaDescription: "a".repeat(250),
             canonicalUri: `https://example.com/${"a".repeat(2028)}`,
+            locale: "zh-Hant-TW",
             attributes: {
               ["a".repeat(100)]: "a".repeat(1000),
               count: 1.5,
@@ -64,6 +72,8 @@ describe("PostMetadataSchema limits", () => {
               type: MediaImageMimeType.PNG,
               alt: "a".repeat(1000),
             },
+            tags: ["bitcoin", "stacks"],
+            contentWarning: ContentWarning.NSFW,
           },
         ),
       ),
@@ -285,6 +295,75 @@ describe("PostMetadataSchema limits", () => {
       path: "content.canonicalUri",
     },
     {
+      name: "an id over 128 characters",
+      metadata: createMetadata({}, { id: "a".repeat(129) }),
+      path: "content.id",
+    },
+    {
+      name: "an id with whitespace",
+      metadata: createMetadata({}, { id: "post id" }),
+      path: "content.id",
+    },
+    {
+      name: "a whitespace-only title",
+      metadata: createMetadata({}, { title: "   " }),
+      path: "content.title",
+    },
+    {
+      name: "a whitespace-only body",
+      metadata: createMetadata({}, { body: " \n\t " }),
+      path: "content.body",
+    },
+    {
+      name: "an empty excerpt",
+      metadata: createMetadata({}, { excerpt: "" }),
+      path: "content.excerpt",
+    },
+    {
+      name: "a whitespace-only excerpt",
+      metadata: createMetadata({}, { excerpt: "   " }),
+      path: "content.excerpt",
+    },
+    {
+      name: "an empty metaTitle",
+      metadata: createMetadata({}, { metaTitle: "" }),
+      path: "content.metaTitle",
+    },
+    {
+      name: "a whitespace-only metaDescription",
+      metadata: createMetadata({}, { metaDescription: "   " }),
+      path: "content.metaDescription",
+    },
+    {
+      name: "an invalid locale",
+      metadata: createMetadata({}, { locale: "not_a_locale" }),
+      path: "content.locale",
+    },
+    {
+      name: "duplicate tags",
+      metadata: createMetadata({}, { tags: ["web3", "web3"] }),
+      path: "content.tags",
+    },
+    {
+      name: "an unknown key on content",
+      metadata: {
+        ...createMetadata(),
+        content: {
+          ...createMetadata().content,
+          unknownField: "nope",
+        },
+      },
+      path: "content",
+    },
+    {
+      name: "an unknown top-level key",
+      metadata: {
+        ...createMetadata(),
+        extra: "nope",
+      },
+      path: "",
+    },
+    {
       name: "a cover image URL with a line break",
       metadata: createMetadata(
         {},
@@ -294,5 +373,23 @@ describe("PostMetadataSchema limits", () => {
     },
   ])("rejects $name", ({ metadata, path }) => {
     expect(new Set(issuePaths(metadata))).toStrictEqual(new Set([path]));
+  });
+
+  it("distinguishes UnsignedPostMetadataSchema and SignedPostMetadataSchema", () => {
+    const unsigned = createMetadata();
+    const signed = createMetadata({ signature: "a".repeat(130) });
+
+    expect(UnsignedPostMetadataSchema.safeParse(unsigned).success).toBe(true);
+    expect(UnsignedPostMetadataSchema.safeParse(signed).success).toBe(false);
+
+    expect(SignedPostMetadataSchema.safeParse(unsigned).success).toBe(false);
+    expect(SignedPostMetadataSchema.safeParse(signed).success).toBe(true);
+
+    expect(() =>
+      createPostMetadata({
+        ...unsigned,
+        content: { ...unsigned.content, title: "   " },
+      }),
+    ).toThrow(ValidationError);
   });
 });

@@ -1063,14 +1063,16 @@ describe("drafts", () => {
         // The four rejected publishes used the per-minute publish limit.
         yield* TestClock.adjust("1 minute");
 
-        // Signed in schema key order, metadata within the limits is accepted.
+        // Valid metadata within limits (including optional locale and omitted excerpt) is accepted.
         const validRes = yield* publishDraftRequest(client, "draft-limits", {
           metadata: createSignedTestPostMetadata({
             draftId: "draft-limits",
             privateKey: ownerWallet.privateKey,
+            excerpt: null,
             metaTitle: "Meta title",
             metaDescription: "Meta description",
             canonicalUri: "https://example.com/post",
+            locale: "en-US",
             attributes: { source: "import", words: 1200, featured: true },
           }),
         });
@@ -1100,7 +1102,7 @@ describe("drafts", () => {
             attributes: { z: 2, a: "first" },
             title: "Published Title",
             excerpt: "Hello Arweave world!",
-            content: "Hello **Arweave** world!",
+            body: "Hello **Arweave** world!",
             author: ownerWallet.address,
             id: "draft-order",
           },
@@ -1173,7 +1175,7 @@ describe("drafts", () => {
             id: "draft-author-check",
             author: otherWallet.address,
             title: "Published Title",
-            content: "Hello **Arweave** world!",
+            body: "Hello **Arweave** world!",
             excerpt: "Hello Arweave world!",
           },
         };
@@ -1209,7 +1211,7 @@ describe("drafts", () => {
             id: "draft-author-check",
             author: mainnetWallet.address,
             title: "Published Title",
-            content: "Hello **Arweave** world!",
+            body: "Hello **Arweave** world!",
             excerpt: "Hello Arweave world!",
           },
         };

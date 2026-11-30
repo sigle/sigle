@@ -1,16 +1,23 @@
 import { z } from "zod";
-import type { MediaImageMetadata } from "./media.js";
-import { SignatureSchema, StacksAddressSchema, TagSchema } from "./common.js";
+import {
+  LocaleSchema,
+  SignatureSchema,
+  StacksAddressSchema,
+  TagSchema,
+} from "./common.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { POST_METADATA_LIMITS, urlWithSchemes } from "./limits.js";
 import { MediaImageMetadataSchema } from "./media.js";
 import { evaluate } from "./utils.js";
 
-export enum ContentWarning {
-  NSFW = "NSFW",
-  SENSITIVE = "SENSITIVE",
-  SPOILER = "SPOILER",
-}
+export const ContentWarning = {
+  NSFW: "NSFW",
+  SENSITIVE: "SENSITIVE",
+  SPOILER: "SPOILER",
+} as const;
+
+export type ContentWarning =
+  (typeof ContentWarning)[keyof typeof ContentWarning];
 
 /** The value of a post attribute. */
 export type PostAttributeValue = string | number | boolean;
@@ -70,84 +77,82 @@ export const ContentWarningSchema = z.enum(ContentWarning).meta({
     "Optional content warning label (uppercase in signed metadata: `NSFW`, `SENSITIVE`, or `SPOILER`).",
 });
 
-export interface PostMetadataDetails {
-  /**
-   * Random id also used in the url
-   * Have to be unique on sigle. Use a UUID if unsure.
-   */
-  id: string;
-  /**
-   * The Stacks address of the author, the wallet that signs the post.
-   */
-  author: string;
-  /**
-   * Post title
-   */
-  title: string;
-  /**
-   * Markdown content
-   */
-  content: string;
-  /**
-   * A short plain text summary of the content, shown in post lists.
-   */
-  excerpt: string;
-  /**
-   * Title for search engines and link previews, `title` when omitted.
-   */
-  metaTitle?: string;
-  /**
-   * Description for search engines and link previews, `excerpt` when omitted.
-   */
-  metaDescription?: string;
-  /**
-   * The original web page of the post, when it was first published elsewhere.
-   */
-  canonicalUri?: string;
-  /**
-   * Attributes that can be used to store any additional information that is not supported by the standard.
-   */
-  attributes?: PostAttributes;
-  /**
-   * The cover image
-   */
-  coverImage?: MediaImageMetadata;
-  /**
-   * An arbitrary list of tags.
-   */
-  tags?: Array<string>;
-  /**
-   * Specify a content warning
-   */
-  contentWarning?: ContentWarning;
-}
+const PostTagsSchema = TagSchema.array()
+  .min(1)
+  .max(POST_METADATA_LIMITS.tags)
+  .refine((tags) => new Set(tags).size === tags.length, {
+    message: "Expected unique tags",
+  })
+  // The JSON Schema can't carry the refinement, this says the same.
+  .meta({ uniqueItems: true });
 
 export const PostMetadataDetailsSchema = z
-  .object({
-    id: z.string().min(1).meta({
-      description:
-        "Unique identifier of the post (matches the draft ID when publishing via the API).",
-    }),
+  .strictObject({
+    id: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.id)
+      .regex(/^\S+$/, {
+        message: "Expected an id without whitespace",
+      })
+      .meta({
+        description:
+          "Unique identifier of the post (matches the draft ID when publishing via the API).",
+      }),
     author: StacksAddressSchema.meta({
       description:
         "Stacks address of the author, the wallet that signs the post.",
     }),
-    title: z.string().min(1).max(POST_METADATA_LIMITS.title).meta({
-      description: "Post title.",
-    }),
-    content: z.string().min(1).max(POST_METADATA_LIMITS.content).meta({
-      description: "Markdown body of the post.",
-    }),
-    excerpt: z.string().max(POST_METADATA_LIMITS.excerpt).meta({
-      description: "Short plain-text summary shown in post lists.",
-    }),
-    metaTitle: z.string().max(POST_METADATA_LIMITS.metaTitle).optional().meta({
-      description:
-        "Title for search engines and link previews, `title` when omitted.",
-    }),
+    title: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.title)
+      .regex(/\S/, {
+        message: "Expected a title that is not only whitespace",
+      })
+      .meta({
+        description: "Post title.",
+      }),
+    body: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.body)
+      .regex(/\S/, {
+        message: "Expected a body that is not only whitespace",
+      })
+      .meta({
+        description: "Markdown body of the post.",
+      }),
+    excerpt: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.excerpt)
+      .regex(/\S/, {
+        message: "Expected an excerpt that is not only whitespace",
+      })
+      .optional()
+      .meta({
+        description: "Short plain-text summary shown in post lists.",
+      }),
+    metaTitle: z
+      .string()
+      .min(1)
+      .max(POST_METADATA_LIMITS.metaTitle)
+      .regex(/\S/, {
+        message: "Expected a metaTitle that is not only whitespace",
+      })
+      .optional()
+      .meta({
+        description:
+          "Title for search engines and link previews, `title` when omitted.",
+      }),
     metaDescription: z
       .string()
+      .min(1)
       .max(POST_METADATA_LIMITS.metaDescription)
+      .regex(/\S/, {
+        message: "Expected a metaDescription that is not only whitespace",
+      })
       .optional()
       .meta({
         description:
@@ -162,6 +167,7 @@ export const PostMetadataDetailsSchema = z
         description:
           "HTTP(S) URL of the original web page of the post, when it was first published elsewhere.",
       }),
+    locale: LocaleSchema.optional(),
     attributes: PostAttributesSchema.optional().meta({
       description:
         "Key-value attributes for information the other fields do not cover: strings, numbers or booleans.",
@@ -169,43 +175,43 @@ export const PostMetadataDetailsSchema = z
     coverImage: MediaImageMetadataSchema.optional().meta({
       description: "Cover image metadata.",
     }),
-    tags: TagSchema.array()
-      .min(1)
-      .max(POST_METADATA_LIMITS.tags)
-      .optional()
-      .meta({
-        description: "List of topic tags.",
-      }),
+    tags: PostTagsSchema.optional().meta({
+      description: "List of topic tags.",
+    }),
     contentWarning: ContentWarningSchema.optional(),
   })
   .meta({
     description: "Post content and metadata signed by the author.",
   });
 
-export type PostMetadata = {
-  /**
-   * The schema id.
-   */
-  $schema: PostMetadataSchemaId.LATEST;
-  /**
-   * The metadata details.
-   */
-  content: PostMetadataDetails;
-  /**
-   * The author's Stacks wallet signature of the RFC 8785 (JCS) canonical JSON
-   * representation of this metadata without `signature` (as returned by
-   * `serializeMetadataForSigning`).
-   */
-  signature?: string;
-};
+const PostSchemaUriSchema = z.literal(PostMetadataSchemaId.LATEST).meta({
+  description: "JSON Schema URI identifying this post metadata version.",
+});
 
-export const PostMetadataSchema = z.object({
-  $schema: z.literal(PostMetadataSchemaId.LATEST).meta({
-    description: "JSON Schema URI identifying this post metadata version.",
-  }),
+export const UnsignedPostMetadataSchema = z.strictObject({
+  $schema: PostSchemaUriSchema,
+  content: PostMetadataDetailsSchema,
+});
+
+export const SignedPostMetadataSchema = z.strictObject({
+  $schema: PostSchemaUriSchema,
+  content: PostMetadataDetailsSchema,
+  signature: SignatureSchema,
+});
+
+export const PostMetadataSchema = z.strictObject({
+  $schema: PostSchemaUriSchema,
   content: PostMetadataDetailsSchema,
   signature: SignatureSchema.optional(),
 });
+
+export type PostMetadataDetails = z.infer<typeof PostMetadataDetailsSchema>;
+
+export type UnsignedPostMetadata = z.infer<typeof UnsignedPostMetadataSchema>;
+
+export type SignedPostMetadata = z.infer<typeof SignedPostMetadataSchema>;
+
+export type PostMetadata = z.infer<typeof PostMetadataSchema>;
 
 export function createPostMetadata(data: PostMetadata): PostMetadata {
   return evaluate(PostMetadataSchema.safeParse(data));

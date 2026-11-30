@@ -5,14 +5,16 @@ import { z } from "zod";
  * holds its drafts to the same limits, so a draft that saves can be published.
  */
 export const POST_METADATA_LIMITS = {
+  id: 128,
   title: 300,
   // Markdown, with images embedded by URL, not inline.
-  content: 1_000_000,
+  body: 1_000_000,
   // Sigle's editor sends the first 350 characters of the text.
   excerpt: 1000,
   metaTitle: 100,
   metaDescription: 250,
   canonicalUri: 2048,
+  locale: 35,
   coverImage: 2048,
   // The cover image's alt text.
   alt: 1000,

@@ -85,7 +85,7 @@ const Clearable = <S extends Schema.Top>(schema: S, description: string) =>
 export const DRAFT_LIMITS = {
   title: POST_METADATA_LIMITS.title,
   // The editor stores Markdown; images are embedded by URL, not inline.
-  content: POST_METADATA_LIMITS.content,
+  content: POST_METADATA_LIMITS.body,
   metaTitle: POST_METADATA_LIMITS.metaTitle,
   metaDescription: POST_METADATA_LIMITS.metaDescription,
   canonicalUri: POST_METADATA_LIMITS.canonicalUri,

@@ -124,7 +124,7 @@ describe(serializeMetadataForSigning, () => {
         id: "post-1",
         author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
         title: "Hello",
-        content: "# Body",
+        body: "# Body",
         excerpt: "Body",
         attributes: { b: 2, a: "one" },
       },
@@ -137,7 +137,7 @@ describe(serializeMetadataForSigning, () => {
         attributes: { a: "one", b: 2 },
         excerpt: "Body",
         title: "Hello",
-        content: "# Body",
+        body: "# Body",
         author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
         id: "post-1",
       },
@@ -149,7 +149,7 @@ describe(serializeMetadataForSigning, () => {
     expect(serialized).toBe(serializeMetadataForSigning(reordered));
     expect(serialized).not.toContain("signature");
     expect(serialized).toBe(
-      '{"$schema":"https://json-schemas.sigle.io/posts/1.0.0.json","content":{"attributes":{"a":"one","b":2},"author":"SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39","content":"# Body","excerpt":"Body","id":"post-1","title":"Hello"}}',
+      '{"$schema":"https://json-schemas.sigle.io/posts/1.0.0.json","content":{"attributes":{"a":"one","b":2},"author":"SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39","body":"# Body","excerpt":"Body","id":"post-1","title":"Hello"}}',
     );
   });
 
