@@ -133,7 +133,7 @@
     "signature": {
       "type": "string",
       "pattern": "^[0-9a-fA-F]{130}$",
-      "description": "Stacks wallet signature over the canonical JSON metadata payload, 130 hexadecimal characters (RSV)."
+      "description": "Stacks wallet signature over the RFC 8785 (JCS) canonical JSON metadata payload without `signature`, 130 hexadecimal characters (RSV)."
     }
   },
   "required": ["$schema", "content"],

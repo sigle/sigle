@@ -10,9 +10,9 @@ import { matchError } from "better-result";
 import { describe, expect, it } from "vite-plus/test";
 import type { PostMetadata } from "./post.js";
 import type { VerifyMetadataSignatureResult } from "./verify-metadata-signature.js";
+import { serializeMetadataForSigning } from "./canonicalize.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { InvalidSignatureError } from "./errors.js";
-import { serializeMetadataForSigning } from "./serialize-metadata.js";
 import { verifyMetadataSignature } from "./verify-metadata-signature.js";
 
 // Consistent test private key (valid 32-byte hex + compressed byte)
@@ -108,11 +108,10 @@ describe(verifyMetadataSignature, () => {
     },
   );
 
-  it("doesn't depend on key order or extra top-level properties", () => {
+  it("doesn't depend on key order", () => {
     const { content, signature, $schema } = createSignedPostMetadata();
 
     const reordered = {
-      extra: "ignored",
       signature,
       content: {
         excerpt: content.excerpt,
@@ -210,30 +209,5 @@ describe(verifyMetadataSignature, () => {
     );
 
     expect(formatted).toBe("Handled: Invalid signature: Signature is required");
-  });
-});
-
-describe(serializeMetadataForSigning, () => {
-  it("sorts keys at every depth, integer-like ones included", () => {
-    expect(
-      serializeMetadataForSigning({
-        $schema: "s",
-        content: { b: 1, a: { "10": true, "2": false, z: [{ y: 1, x: 2 }] } },
-      }),
-    ).toBe(
-      '{"$schema":"s","content":{"a":{"10":true,"2":false,"z":[{"x":2,"y":1}]},"b":1}}',
-    );
-  });
-
-  it("leaves out other top-level properties and undefined values", () => {
-    const metadata = {
-      $schema: "s",
-      content: { a: undefined, b: "x" },
-      signature: "ignored",
-    };
-
-    expect(serializeMetadataForSigning(metadata)).toBe(
-      '{"$schema":"s","content":{"b":"x"}}',
-    );
   });
 });

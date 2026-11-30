@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
+  canonicalizeJson,
   MediaImageMimeType,
   PostMetadataSchemaId,
   serializeMetadataForSigning,
@@ -1093,19 +1094,19 @@ describe("drafts", () => {
         });
         yield* createTestDraft({ id: "draft-order", userId });
 
-        // Keys out of schema order: clients sign the canonical JSON, which
-        // sorts them. This test pins that contract, and changing it changes
-        // what every client has to sign.
+        // Keys are intentionally not in schema order: RFC 8785 (JCS)
+        // canonicalization makes verification independent of key order.
         const metadataWithoutSignature = {
-          $schema: PostMetadataSchemaId.LATEST,
           content: {
+            tags: ["web3"],
+            attributes: { z: 2, a: "first" },
             title: "Published Title",
+            excerpt: "Hello Arweave world!",
+            content: "Hello **Arweave** world!",
             author: ownerWallet.address,
             id: "draft-order",
-            content: "Hello **Arweave** world!",
-            excerpt: "Hello Arweave world!",
-            tags: ["web3"],
           },
+          $schema: PostMetadataSchemaId.LATEST,
         };
 
         const publish = (metadata: unknown) =>
@@ -1832,7 +1833,7 @@ describe("drafts", () => {
         bytes: number,
       ) => {
         const emptySize = Buffer.byteLength(
-          JSON.stringify(
+          canonicalizeJson(
             createSignedTestPostMetadata({ draftId, privateKey, content: "" }),
           ),
         );
@@ -1862,7 +1863,7 @@ describe("drafts", () => {
           const body: unknown = yield* response.json;
 
           return {
-            bytes: Buffer.byteLength(JSON.stringify(metadata)),
+            bytes: Buffer.byteLength(canonicalizeJson(metadata)),
             status: response.status,
             body,
           };

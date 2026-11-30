@@ -7,8 +7,8 @@ import {
   publicKeyToAddress,
 } from "@stacks/transactions";
 import { Result } from "better-result";
+import { serializeMetadataForSigning } from "./canonicalize.js";
 import { InvalidSignatureError } from "./errors.js";
-import { serializeMetadataForSigning } from "./serialize-metadata.js";
 
 export interface VerifyMetadataSignatureOptions {
   /**
@@ -50,8 +50,8 @@ const invalid = (error: string, cause?: unknown) =>
 
 /**
  * Checks that post metadata was signed by its author, `content.author`. The
- * signed message is `serializeMetadataForSigning(metadata)`, so key order and
- * extra top-level properties don't change the result.
+ * signed message is `serializeMetadataForSigning(metadata)`, so key order
+ * doesn't change the result.
  */
 export function verifyMetadataSignature(
   metadata: SignedMetadata,
