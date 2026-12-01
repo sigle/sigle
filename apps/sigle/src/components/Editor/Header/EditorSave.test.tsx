@@ -8,6 +8,7 @@ import { EditorSave } from "./EditorSave";
 interface MutateOptions {
   onSuccess?: () => void;
   onError?: (error: Error) => void;
+  onSettled?: () => void;
 }
 
 interface MutateVars {
@@ -16,11 +17,19 @@ interface MutateVars {
   };
 }
 
-const { mutate } = vi.hoisted(() => ({
-  mutate: vi.fn((_vars: MutateVars, options?: MutateOptions) =>
-    options?.onError?.(new Error("offline")),
-  ),
-}));
+interface HookOptionsRef {
+  current?: MutateOptions;
+}
+
+const { mutate, hookOptions } = vi.hoisted(() => {
+  const hookOptions: HookOptionsRef = {};
+  const mutate = vi.fn((_vars: MutateVars) => {
+    hookOptions.current?.onError?.(new Error("offline"));
+    hookOptions.current?.onSettled?.();
+  });
+
+  return { mutate, hookOptions };
+});
 
 vi.mock(import("react-tweet"), () => ({
   Tweet: () => null,
@@ -33,7 +42,14 @@ vi.mock(import("@/lib/sigle"), async (importOriginal) => {
     ...actual,
     sigleApiClient: {
       ...actual.sigleApiClient,
-      useMutation: vi.fn().mockReturnValue({ mutate }),
+      useMutation: vi
+        .fn()
+        .mockImplementation(
+          (_method: string, _path: string, options?: MutateOptions) => {
+            hookOptions.current = options;
+            return { mutate };
+          },
+        ),
     },
   };
 });
@@ -85,9 +101,10 @@ const defaultPost = {
 describe("editor save - leave guard", () => {
   beforeEach(() => {
     mutate.mockReset();
-    mutate.mockImplementation((_vars: MutateVars, options?: MutateOptions) =>
-      options?.onError?.(new Error("offline")),
-    );
+    mutate.mockImplementation((_vars: MutateVars) => {
+      hookOptions.current?.onError?.(new Error("offline"));
+      hookOptions.current?.onSettled?.();
+    });
     useEditorStore.getState().reset();
   });
 
@@ -208,9 +225,9 @@ describe("editor save - leave guard", () => {
   }, 10_000);
 
   it("serializes overlapping saves so a newer edit waits for the in-flight save", async () => {
-    const pending: Array<{ vars: MutateVars; options?: MutateOptions }> = [];
-    mutate.mockImplementation((vars: MutateVars, options?: MutateOptions) => {
-      pending.push({ vars, options });
+    const pending: Array<MutateVars> = [];
+    mutate.mockImplementation((vars: MutateVars) => {
+      pending.push(vars);
     });
 
     render(
@@ -234,7 +251,7 @@ describe("editor save - leave guard", () => {
       },
       { timeout: 3000 },
     );
-    expect(pending[0]?.vars.body.content).toContain("First");
+    expect(pending[0]?.body.content).toContain("First");
 
     // Edit again while the first save is still in flight and wait past the
     // 2 s debounce: a second PATCH must not overlap the first.
@@ -250,17 +267,63 @@ describe("editor save - leave guard", () => {
     // Completing the first save does not mark "Saved"; it immediately
     // dispatches the queued save with the latest content.
     await act(async () => {
-      pending[0]?.options?.onSuccess?.();
+      hookOptions.current?.onSuccess?.();
+      hookOptions.current?.onSettled?.();
     });
 
     expect(screen.queryByText("Saved")).not.toBeInTheDocument();
     expect(pending).toHaveLength(2);
-    expect(pending[1]?.vars.body.content).toContain("First Second");
+    expect(pending[1]?.body.content).toContain("First Second");
 
     await act(async () => {
-      pending[1]?.options?.onSuccess?.();
+      hookOptions.current?.onSuccess?.();
+      hookOptions.current?.onSettled?.();
     });
 
     expect(screen.getByText("Saved")).toBeInTheDocument();
   }, 15_000);
+
+  it("flushes a queued save after unmounting when the in-flight save settles", async () => {
+    const pending: Array<MutateVars> = [];
+    mutate.mockImplementation((vars: MutateVars) => {
+      pending.push(vars);
+    });
+
+    const { unmount } = render(
+      <EditorFormProvider post={{ ...defaultPost, postId: defaultPost.id }}>
+        <EditorTipTap />
+        <EditorSave />
+      </EditorFormProvider>,
+    );
+
+    await waitFor(() => {
+      expect(useEditorStore.getState().editor).toBeDefined();
+    });
+
+    await act(async () => {
+      useEditorStore.getState().editor?.commands.insertContent("First");
+    });
+
+    await waitFor(
+      () => {
+        expect(pending).toHaveLength(1);
+      },
+      { timeout: 3000 },
+    );
+
+    await act(async () => {
+      useEditorStore.getState().editor?.commands.insertContent(" Second");
+    });
+
+    // Unmounting flushes the debounced callback while save 1 is in flight,
+    // queueing save 2. Hook-level `onSettled` still runs after unmount.
+    unmount();
+    expect(pending).toHaveLength(1);
+
+    hookOptions.current?.onSuccess?.();
+    hookOptions.current?.onSettled?.();
+
+    expect(pending).toHaveLength(2);
+    expect(pending[1]?.body.content).toContain("First Second");
+  }, 10_000);
 });
