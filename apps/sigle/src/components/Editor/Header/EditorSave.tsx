@@ -36,7 +36,6 @@ export const EditorSave = () => {
   const leavingRef = useRef(false);
 
   const { watch, getValues } = useFormContext<EditorPostFormData>();
-  const type = watch("type");
 
   const { mutate: updatePost } = sigleApiClient.useMutation(
     "patch",
@@ -44,10 +43,11 @@ export const EditorSave = () => {
   );
 
   const editor = useEditorStore((state) => state.editor);
+  const isDiscarding = useEditorStore((state) => state.isDiscarding);
 
   const onAutoSave = useDebouncedCallback(
     () => {
-      if (!editor) {
+      if (!editor || useEditorStore.getState().isDiscarding) {
         return;
       }
       const saveCount = changeCountRef.current;
@@ -114,6 +114,12 @@ export const EditorSave = () => {
     }
   }, [forceSave, editor, onAutoSave]);
 
+  useEffect(() => {
+    if (isDiscarding) {
+      onAutoSave.cancel();
+    }
+  }, [isDiscarding, onAutoSave]);
+
   // When the form is changing, we start a timer to save the post
   // We wait for the editor to be ready before listening to changes
   useEffect(() => {
@@ -122,7 +128,7 @@ export const EditorSave = () => {
     }
 
     const subscription = watch(() => {
-      if (type === "published") {
+      if (useEditorStore.getState().isDiscarding) {
         return;
       }
       changeCountRef.current += 1;
@@ -131,13 +137,13 @@ export const EditorSave = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, type, editor, onAutoSave]);
+  }, [watch, editor, onAutoSave]);
 
   // Without this, the last 2 seconds of edits would be lost when the tab closes.
   // The guard covers both a pending save and a failed one, whose changes the
   // server doesn't have.
   useEffect(() => {
-    if (saveState !== "saving" && saveState !== "error") {
+    if (isDiscarding || (saveState !== "saving" && saveState !== "error")) {
       return;
     }
 
@@ -176,7 +182,7 @@ export const EditorSave = () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [saveState, onAutoSave]);
+  }, [isDiscarding, saveState, onAutoSave]);
 
   if (saveState === "error") {
     return (

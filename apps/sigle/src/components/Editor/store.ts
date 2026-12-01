@@ -15,6 +15,10 @@ interface EditorState {
   isCoverUploading: boolean;
   setIsCoverUploading: (isCoverUploading: boolean) => void;
 
+  /** Whether the writer is discarding a working edit draft, suppressing autosave flushes. */
+  isDiscarding: boolean;
+  setIsDiscarding: (isDiscarding: boolean) => void;
+
   /**
    * The store outlives the editor page, so the page resets it when it leaves
    * a draft. Every data field must be in `initialState` to be reset.
@@ -27,6 +31,7 @@ const initialState = {
   publishOpen: false,
   editor: undefined,
   isCoverUploading: false,
+  isDiscarding: false,
 } satisfies Partial<EditorState>;
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -39,6 +44,8 @@ export const useEditorStore = create<EditorState>()((set) => ({
   setEditor: (editor) => set(() => ({ editor })),
 
   setIsCoverUploading: (isCoverUploading) => set(() => ({ isCoverUploading })),
+
+  setIsDiscarding: (isDiscarding) => set(() => ({ isDiscarding })),
 
   reset: () => set(initialState),
 }));

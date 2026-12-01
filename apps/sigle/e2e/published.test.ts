@@ -97,23 +97,20 @@ test.describe("published stories", () => {
     await expect(page.getByText(story.content)).toBeVisible();
   });
 
-  // The app cannot update a published story yet: publishing deletes the draft
-  // and the API has no route to change a post, so the "Edit" action of the
-  // author opens the error page. This test is the first step of an update,
-  // and is expected to fail until stories can be edited. It then fails as
-  // "passed unexpectedly": drop the `fail` and extend it to the whole update.
-  test.fail(
-    "opens a published story in the editor",
-    async ({ page, signIn, wallet }) => {
-      await page.goto("/");
-      await signIn();
-      await publishStory(page);
+  test("opens a published story in the editor from the profile", async ({
+    page,
+    signIn,
+    wallet,
+  }) => {
+    await page.goto("/");
+    await signIn();
+    const postId = await publishStory(page);
 
-      await page.goto(`/u/${wallet.address}`);
-      await page.getByRole("button", { name: "Post actions" }).click();
-      await page.getByRole("menuitem", { name: "Edit" }).click();
+    await page.goto(`/u/${wallet.address}`);
+    await page.getByRole("button", { name: "Post actions" }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
 
-      await expect(titleField(page)).toHaveValue(story.title);
-    },
-  );
+    await page.waitForURL(`/p/${postId}/edit`);
+    await expect(titleField(page)).toHaveValue(story.title);
+  });
 });

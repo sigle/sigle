@@ -18,6 +18,7 @@ import { formatReadableAddress } from "@/lib/stacks";
 import { NextLink } from "../Shared/NextLink";
 import { HidePostDialog } from "../Shared/Post/HidePostDialog";
 import { PostShareDialog } from "../Shared/Post/PostShareDialog";
+import { useEditPost } from "../Shared/Post/useEditPost";
 import { ExplorerBadge } from "../Shared/Profile/ExplorerBadge";
 import { ProfileAvatar } from "../Shared/Profile/ProfileAvatar";
 
@@ -42,8 +43,10 @@ export const PostUserActions = ({ post }: PostUserActionsProps) => {
 
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [hideDialogOpen, setHideDialogOpen] = useState(false);
+  const { editPost, isPending: isEditing } = useEditPost();
   const { author } = post;
   const isAuthor = me?.address === author.address;
+  const hasUpdates = post.revisions.length > 1;
 
   // A hidden story is a 404, its author included, so they land on the list
   // where they can show it again.
@@ -86,7 +89,15 @@ export const PostUserActions = ({ post }: PostUserActionsProps) => {
               {author.isExplorer ? <ExplorerBadge /> : null}
             </div>
             <p className="text-muted-foreground">
-              <LocalDate date={post.createdAt} /> · {readingMinutes} min read
+              <LocalDate date={post.createdAt} />
+              {hasUpdates ? (
+                <>
+                  {" · Updated "}
+                  <LocalDate date={post.updatedAt} />
+                </>
+              ) : null}
+              {" · "}
+              {readingMinutes} min read
             </p>
           </div>
         </div>
@@ -114,6 +125,12 @@ export const PostUserActions = ({ post }: PostUserActionsProps) => {
                 }
               />
               <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={isEditing}
+                  onClick={() => void editPost(post.id)}
+                >
+                  Edit story
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setHideDialogOpen(true)}>
                   Hide story
                 </DropdownMenuItem>

@@ -75,7 +75,7 @@ const defaultPost = {
 describe("editor save - leave guard", () => {
   beforeEach(() => {
     mutate.mockClear();
-    useEditorStore.setState({ editor: undefined });
+    useEditorStore.getState().reset();
   });
 
   it("keeps asking before leaving after a failed save, and retries it", async () => {
@@ -109,4 +109,48 @@ describe("editor save - leave guard", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(mutate).toHaveBeenCalledTimes(2);
   }, 10_000);
+
+  it("autosaves working edit drafts of published posts", async () => {
+    render(
+      <EditorFormProvider post={{ ...defaultPost, postId: defaultPost.id }}>
+        <EditorTipTap />
+        <EditorSave />
+      </EditorFormProvider>,
+    );
+
+    await waitFor(() => {
+      expect(useEditorStore.getState().editor).toBeDefined();
+    });
+
+    useEditorStore.getState().editor?.commands.insertContent("Edited");
+
+    await waitFor(
+      () => {
+        expect(mutate).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 3000 },
+    );
+  }, 10_000);
+
+  it("cancels pending autosaves and leave prompt while discarding", async () => {
+    render(
+      <EditorFormProvider post={{ ...defaultPost, postId: defaultPost.id }}>
+        <EditorTipTap />
+        <EditorSave />
+      </EditorFormProvider>,
+    );
+
+    await waitFor(() => {
+      expect(useEditorStore.getState().editor).toBeDefined();
+    });
+
+    useEditorStore.getState().editor?.commands.insertContent("Unsaved");
+    useEditorStore.getState().setIsDiscarding(true);
+
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(mutate).not.toHaveBeenCalled();
+  });
 });

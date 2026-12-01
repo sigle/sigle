@@ -21,6 +21,7 @@ import { sigleApiClient } from "@/lib/sigle";
 import { NextLink } from "../../NextLink";
 import { HidePostDialog } from "../HidePostDialog";
 import { PostShareDialog } from "../PostShareDialog";
+import { useEditPost } from "../useEditPost";
 
 interface PostListItemProps {
   post: paths["/api/posts"]["get"]["responses"][200]["content"]["application/json"]["results"][number];
@@ -40,6 +41,7 @@ export const PostListItem = ({ post, onHiddenChange }: PostListItemProps) => {
 
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [hideDialogOpen, setHideDialogOpen] = useState(false);
+  const { editPost, isPending: isEditing } = useEditPost();
 
   const isCurrentUser = me?.address === post.author.address;
 
@@ -93,12 +95,11 @@ export const PostListItem = ({ post, onHiddenChange }: PostListItemProps) => {
               </DropdownMenuItem>
               {isCurrentUser ? (
                 <DropdownMenuItem
-                  render={
-                    <NextLink href={Routes.editPost({ postId: post.id })}>
-                      Edit
-                    </NextLink>
-                  }
-                />
+                  disabled={isEditing}
+                  onClick={() => void editPost(post.id)}
+                >
+                  Edit
+                </DropdownMenuItem>
               ) : null}
               {isCurrentUser ? (
                 <DropdownMenuItem onClick={() => setHideDialogOpen(true)}>
