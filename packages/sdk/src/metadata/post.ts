@@ -92,8 +92,9 @@ export const PostMetadataDetailsSchema = z
       .string()
       .min(1)
       .max(POST_METADATA_LIMITS.id)
-      .regex(/^\S+$/, {
-        message: "Expected an id without whitespace",
+      .regex(/^[A-Za-z0-9_-]+$/, {
+        message:
+          "Expected a URL-safe id containing only letters, digits, hyphens, and underscores",
       })
       .meta({
         description:

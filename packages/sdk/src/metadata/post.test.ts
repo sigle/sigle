@@ -195,6 +195,32 @@ describe("PostMetadataSchema limits", () => {
       path: "content.coverImage.alt",
     },
     {
+      name: "an empty cover image alt",
+      metadata: createMetadata(
+        {},
+        {
+          coverImage: {
+            url: "ar://cover",
+            alt: "",
+          },
+        },
+      ),
+      path: "content.coverImage.alt",
+    },
+    {
+      name: "a whitespace-only cover image alt",
+      metadata: createMetadata(
+        {},
+        {
+          coverImage: {
+            url: "ar://cover",
+            alt: "   ",
+          },
+        },
+      ),
+      path: "content.coverImage.alt",
+    },
+    {
       name: "a cover image with an unknown key",
       metadata: {
         ...createMetadata(),
@@ -281,6 +307,21 @@ describe("PostMetadataSchema limits", () => {
     {
       name: "an id with whitespace",
       metadata: createMetadata({}, { id: "post id" }),
+      path: "content.id",
+    },
+    {
+      name: "an id with a slash",
+      metadata: createMetadata({}, { id: "post/id" }),
+      path: "content.id",
+    },
+    {
+      name: "an id with a dot segment",
+      metadata: createMetadata({}, { id: ".." }),
+      path: "content.id",
+    },
+    {
+      name: "an id with a query string character",
+      metadata: createMetadata({}, { id: "post?foo=1" }),
       path: "content.id",
     },
     {
