@@ -164,6 +164,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/me/posts/{postId}/edit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Edit post
+     * @description Creates a working draft seeded from one of the authenticated user's published posts, or returns the existing working draft if editing is already in progress. Works for both visible and hidden posts. Returns `404` if the post does not exist or belongs to another user, and `403` if a draft quota is exceeded.
+     */
+    post: operations["account.editPost"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/me/profile": {
     parameters: {
       query?: never;
@@ -507,6 +527,10 @@ export interface components {
     Draft: {
       /** @description Unique ID of the draft. */
       id: string;
+      /** @description ID of the published post this draft is editing, or `null` for an unpublished story. */
+      postId: string | null;
+      /** @description Whether the published post being edited is currently hidden from Sigle (`false` for unpublished drafts). */
+      postHidden: boolean;
       /** @description Title of the draft. */
       title: string;
       /** @description Markdown body of the draft. */
@@ -571,6 +595,8 @@ export interface components {
     DraftListItem: {
       /** @description Unique ID of the draft. */
       id: string;
+      /** @description ID of the published post this draft is editing, or `null` for an unpublished story. */
+      postId: string | null;
       /** @description Title of the draft. */
       title: string;
       /** @description Optional SEO title override, or `null` if unset. */
@@ -748,6 +774,8 @@ export interface components {
       author: components["schemas"]["PublicUser"];
       /** @description ISO 8601 timestamp when the post was hidden from Sigle, or `null` while publicly visible. */
       hiddenAt: string | null;
+      /** @description Whether this published post has an in-progress working draft with unpublished edits. */
+      hasDraft: boolean;
     };
     /** @description Publicly visible user representation returned for profiles and post authors. */
     PublicUser: {
@@ -835,7 +863,25 @@ export interface components {
        */
       updatedAt: string;
       author: components["schemas"]["PublicUser"];
-      /** @description Bitcoin OpenTimestamps proof metadata, or `null` if not yet available. */
+      /** @description Bitcoin OpenTimestamps proof metadata for the latest revision, or `null` if not yet available. */
+      opentimestamps: components["schemas"]["PostOpenTimestamps"] | null;
+      /** @description Published revisions of this post, newest first. */
+      revisions: components["schemas"]["PostRevision"][];
+    };
+    /** @description A single immutable published revision of a post. */
+    PostRevision: {
+      /** @description 1-based sequential revision number of this version. */
+      revision: number;
+      /** @description Arweave transaction ID of this revision's signed post metadata. */
+      arweaveTxId: string;
+      /** @description Arweave block height where this revision was confirmed, or `null` while pending. */
+      arweaveBlockHeight: number | null;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp when this revision was published.
+       */
+      createdAt: string;
+      /** @description Bitcoin OpenTimestamps proof metadata for this revision, or `null` if not yet available. */
       opentimestamps: components["schemas"]["PostOpenTimestamps"] | null;
     };
     /** @description Bitcoin OpenTimestamps proof status and attestation metadata for a published post. */
@@ -1328,6 +1374,83 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UnauthorizedError"];
+        };
+      };
+      /** @description The requested resource does not exist or is not accessible. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotFoundError"];
+        };
+      };
+      /** @description Rate limit exceeded. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TooManyRequestsError"];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InternalServerError"];
+        };
+      };
+    };
+  };
+  "account.editPost": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Unique identifier of the post to edit. */
+        postId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Working draft ready for editing. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Draft"];
+        };
+      };
+      /** @description Invalid request parameters, headers, or payload. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BadRequestError"];
+        };
+      };
+      /** @description Authentication is required or the session is invalid. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnauthorizedError"];
+        };
+      };
+      /** @description Access denied or plan quota exceeded. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ForbiddenError"];
         };
       };
       /** @description The requested resource does not exist or is not accessible. */

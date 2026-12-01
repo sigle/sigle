@@ -169,23 +169,9 @@ export const getPost = (postId: string) =>
           coverWidth: mediaImage.width,
           coverHeight: mediaImage.height,
           coverThumbhash: mediaImage.thumbhash,
-          otsStatus: postOts.status,
-          otsContentHash: postOts.contentHash,
-          otsTxId: postOts.otsTxId,
-          bitcoinBlockHeight: postOts.bitcoinBlockHeight,
-          bitcoinBlockHash: postOts.bitcoinBlockHash,
-          bitcoinTimestamp: postOts.bitcoinTimestamp,
         })
         .from(post)
         .leftJoin(mediaImage, eq(mediaImage.id, post.coverImage))
-        .leftJoin(
-          postRevision,
-          and(
-            eq(postRevision.postId, post.id),
-            eq(postRevision.revision, post.currentRevision),
-          ),
-        )
-        .leftJoin(postOts, eq(postOts.revisionId, postRevision.id))
         // A hidden post is a 404 for everyone, its author included.
         .where(and(eq(post.id, postId), isNull(post.hiddenAt)))
         .limit(1)
@@ -198,6 +184,50 @@ export const getPost = (postId: string) =>
 
     const foundPost = found.post;
     const [author] = yield* findAuthors([foundPost.userId]);
+
+    const revisionRows = yield* db
+      .select({
+        revision: postRevision.revision,
+        arweaveTxId: postRevision.arweaveTxId,
+        arweaveBlockHeight: postRevision.arweaveBlockHeight,
+        createdAt: postRevision.createdAt,
+        otsStatus: postOts.status,
+        otsContentHash: postOts.contentHash,
+        otsTxId: postOts.otsTxId,
+        bitcoinBlockHeight: postOts.bitcoinBlockHeight,
+        bitcoinBlockHash: postOts.bitcoinBlockHash,
+        bitcoinTimestamp: postOts.bitcoinTimestamp,
+      })
+      .from(postRevision)
+      .leftJoin(postOts, eq(postOts.revisionId, postRevision.id))
+      .where(eq(postRevision.postId, foundPost.id))
+      .orderBy(desc(postRevision.revision))
+      .pipe(Effect.orDie);
+
+    const revisions = revisionRows.map((row) => ({
+      revision: row.revision,
+      arweaveTxId: row.arweaveTxId,
+      arweaveBlockHeight: row.arweaveBlockHeight,
+      createdAt: DateTime.fromDateUnsafe(row.createdAt),
+      opentimestamps:
+        row.otsStatus === null || row.otsContentHash === null
+          ? null
+          : {
+              status: row.otsStatus,
+              contentHash: row.otsContentHash,
+              otsTxId: row.otsTxId,
+              bitcoinBlockHeight: row.bitcoinBlockHeight,
+              bitcoinBlockHash: row.bitcoinBlockHash,
+              bitcoinTimestamp:
+                row.bitcoinTimestamp === null
+                  ? null
+                  : DateTime.fromDateUnsafe(row.bitcoinTimestamp),
+            },
+    }));
+
+    const currentRevision =
+      revisions.find((row) => row.revision === foundPost.currentRevision) ??
+      revisions[0];
 
     const body = {
       id: foundPost.id,
@@ -220,20 +250,8 @@ export const getPost = (postId: string) =>
       createdAt: DateTime.fromDateUnsafe(foundPost.createdAt),
       updatedAt: DateTime.fromDateUnsafe(foundPost.updatedAt),
       author,
-      opentimestamps:
-        found.otsStatus === null || found.otsContentHash === null
-          ? null
-          : {
-              status: found.otsStatus,
-              contentHash: found.otsContentHash,
-              otsTxId: found.otsTxId,
-              bitcoinBlockHeight: found.bitcoinBlockHeight,
-              bitcoinBlockHash: found.bitcoinBlockHash,
-              bitcoinTimestamp:
-                found.bitcoinTimestamp === null
-                  ? null
-                  : DateTime.fromDateUnsafe(found.bitcoinTimestamp),
-            },
+      opentimestamps: currentRevision?.opentimestamps ?? null,
+      revisions,
     };
 
     return HttpApiSchema.withHeaders({

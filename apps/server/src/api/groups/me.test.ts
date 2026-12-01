@@ -1,10 +1,19 @@
 import { describe, expect, it } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import {
+  Draft,
+  DRAFT_COUNT_LIMIT,
+  DraftListResponse,
+} from "@/api/groups/drafts";
 import { MyPostListResponse } from "@/api/groups/me";
 import { PostListResponse } from "@/api/groups/posts";
+import { Database } from "@/db";
+import { post } from "@/db/schema";
 import {
   createAuthenticatedClient,
+  createTestDraft,
   createTestPost,
   createTestSiwsCredentials,
 } from "@/test/helpers";
@@ -178,5 +187,183 @@ describe("pUT /api/me/posts/:postId/visibility", () => {
         },
       });
     }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+});
+
+describe("pOST /api/me/posts/:postId/edit", () => {
+  it.effect(
+    "creates a working draft idempotently, reflects hasDraft/postId, and discards without affecting the post",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const author = yield* createAuthenticatedClient();
+        const other = yield* createAuthenticatedClient();
+
+        yield* createTestPost({
+          id: "post-to-edit",
+          draftId: "post-to-edit",
+          userId: author.userId,
+          title: "Original Title",
+          content: "Original body",
+          tags: ["bitcoin"],
+          contentWarning: "SPOILER",
+        });
+
+        const byOther = yield* other.client.post(
+          "/api/me/posts/post-to-edit/edit",
+        );
+        const missing = yield* author.client.post("/api/me/posts/missing/edit");
+
+        const firstEdit = yield* author.client.post(
+          "/api/me/posts/post-to-edit/edit",
+        );
+        const firstBody =
+          yield* HttpClientResponse.schemaBodyJson(Draft)(firstEdit);
+
+        // Save an unpublished edit to the working draft.
+        yield* author.client.execute(
+          HttpClientRequest.patch("/api/drafts/post-to-edit").pipe(
+            HttpClientRequest.bodyJsonUnsafe({ title: "Edited Title" }),
+          ),
+        );
+
+        // Calling edit again returns the existing working draft without
+        // clobbering the unsaved edits.
+        const secondEdit = yield* author.client.post(
+          "/api/me/posts/post-to-edit/edit",
+        );
+        const secondBody =
+          yield* HttpClientResponse.schemaBodyJson(Draft)(secondEdit);
+
+        const myPostsWhileEditing = yield* author.client
+          .get("/api/me/posts")
+          .pipe(
+            Effect.flatMap(
+              HttpClientResponse.schemaBodyJson(MyPostListResponse),
+            ),
+          );
+
+        const draftsWhileEditing = yield* author.client
+          .get("/api/drafts")
+          .pipe(
+            Effect.flatMap(
+              HttpClientResponse.schemaBodyJson(DraftListResponse),
+            ),
+          );
+
+        // Discard unpublished changes via DELETE /api/drafts/:draftId.
+        const discardRes = yield* author.client.execute(
+          HttpClientRequest.delete("/api/drafts/post-to-edit"),
+        );
+
+        const myPostsAfterDiscard = yield* author.client
+          .get("/api/me/posts")
+          .pipe(
+            Effect.flatMap(
+              HttpClientResponse.schemaBodyJson(MyPostListResponse),
+            ),
+          );
+
+        const [storedPost] = yield* db
+          .select({ title: post.title, content: post.content })
+          .from(post)
+          .where(eq(post.id, "post-to-edit"));
+
+        expect({
+          byOther: byOther.status,
+          missing: missing.status,
+          firstStatus: firstEdit.status,
+          firstDraft: {
+            id: firstBody.id,
+            postId: firstBody.postId,
+            postHidden: firstBody.postHidden,
+            title: firstBody.title,
+            content: firstBody.content,
+            tags: firstBody.tags,
+            contentWarning: firstBody.contentWarning,
+          },
+          secondStatus: secondEdit.status,
+          secondTitle: secondBody.title,
+          hasDraftWhileEditing: myPostsWhileEditing.results[0]?.hasDraft,
+          draftListPostId: draftsWhileEditing.results[0]?.postId,
+          discardStatus: discardRes.status,
+          hasDraftAfterDiscard: myPostsAfterDiscard.results[0]?.hasDraft,
+          storedPost,
+        }).toStrictEqual({
+          byOther: 404,
+          missing: 404,
+          firstStatus: 200,
+          firstDraft: {
+            id: "post-to-edit",
+            postId: "post-to-edit",
+            postHidden: false,
+            title: "Original Title",
+            content: "Original body",
+            tags: ["bitcoin"],
+            contentWarning: "SPOILER",
+          },
+          secondStatus: 200,
+          secondTitle: "Edited Title",
+          hasDraftWhileEditing: true,
+          draftListPostId: "post-to-edit",
+          discardStatus: 204,
+          hasDraftAfterDiscard: false,
+          storedPost: {
+            title: "Original Title",
+            content: "Original body",
+          },
+        });
+      }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
+    "works for hidden posts (reporting postHidden: true) and enforces draft count limits",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const author = yield* createAuthenticatedClient();
+
+        yield* createTestPost({
+          id: "hidden-edit-post",
+          userId: author.userId,
+          title: "Hidden Story",
+        });
+        yield* db
+          .update(post)
+          .set({ hiddenAt: new Date() })
+          .where(eq(post.id, "hidden-edit-post"));
+
+        const hiddenEdit = yield* author.client.post(
+          "/api/me/posts/hidden-edit-post/edit",
+        );
+        const hiddenDraft =
+          yield* HttpClientResponse.schemaBodyJson(Draft)(hiddenEdit);
+
+        // Fill the remaining draft slots so another edit hits DRAFT_COUNT_LIMIT.
+        yield* Effect.forEach(
+          Array.from({ length: DRAFT_COUNT_LIMIT - 1 }),
+          () => createTestDraft({ userId: author.userId }),
+          { concurrency: 1 },
+        );
+
+        yield* createTestPost({
+          id: "over-limit-post",
+          userId: author.userId,
+        });
+
+        const overLimit = yield* author.client.post(
+          "/api/me/posts/over-limit-post/edit",
+        );
+
+        expect({
+          hiddenStatus: hiddenEdit.status,
+          postHidden: hiddenDraft.postHidden,
+          overLimitStatus: overLimit.status,
+        }).toStrictEqual({
+          hiddenStatus: 200,
+          postHidden: true,
+          overLimitStatus: 403,
+        });
+      }).pipe(Effect.provide(makeTestServerLayer())),
   );
 });

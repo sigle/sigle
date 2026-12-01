@@ -1448,6 +1448,151 @@ describe("drafts", () => {
   );
 
   it.live(
+    "editing and republishing a post creates revision 2, updates publish status, blocks rev 1 replay, and counts toward daily quota",
+    () => {
+      let uploadCount = 0;
+
+      const layer = makeTestServerLayer({}, [], {
+        arweaveUploadImpl: (options) =>
+          Effect.sync(() => {
+            if (options.contentType === "application/json") {
+              uploadCount++;
+
+              return {
+                ...ARWEAVE_TEST_UPLOAD,
+                id: `arweave-rev-${uploadCount}`,
+              };
+            }
+
+            return {
+              ...ARWEAVE_TEST_UPLOAD,
+              id: `arweave-ots-${uploadCount}`,
+            };
+          }),
+      });
+
+      return Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+        const ownerWallet = createTestSiwsCredentials("testnet");
+
+        yield* createTestWalletAddress({
+          userId,
+          address: ownerWallet.address,
+        });
+        yield* createTestDraft({ id: "post-edit-e2e", userId });
+
+        const rev1Metadata = createSignedTestPostMetadata({
+          draftId: "post-edit-e2e",
+          privateKey: ownerWallet.privateKey,
+          title: "Version One",
+          content: "First version body",
+        });
+
+        // 1. Initial publish (revision 1)
+        const pub1 = yield* publishDraftRequest(client, "post-edit-e2e", {
+          metadata: rev1Metadata,
+        });
+        expect(pub1.status).toBe(202);
+
+        const status1 = yield* waitForPublishStatus(
+          client,
+          "post-edit-e2e",
+          (current) => current.status === "COMPLETED",
+        );
+
+        const postAfterRev1 = yield* client
+          .get("/api/posts/post-edit-e2e")
+          .pipe(
+            Effect.flatMap(
+              HttpClientResponse.schemaBodyJson(
+                Schema.Struct({ createdAt: Schema.String }),
+              ),
+            ),
+          );
+
+        // 2. Start editing -> working draft exists, publish status is 404 before clicking Update
+        const editRes = yield* client.post("/api/me/posts/post-edit-e2e/edit");
+        expect(editRes.status).toBe(200);
+
+        const statusBeforeUpdate = yield* getPublishStatusRequest(
+          client,
+          "post-edit-e2e",
+        );
+        expect(statusBeforeUpdate.status).toBe(404);
+
+        // 3. Replaying revision 1's signature is rejected with 409 Conflict
+        const replayRes = yield* publishDraftRequest(client, "post-edit-e2e", {
+          metadata: rev1Metadata,
+        });
+        expect(replayRes.status).toBe(409);
+
+        // 4. Publish revision 2 with updated title & body
+        const rev2Metadata = createSignedTestPostMetadata({
+          draftId: "post-edit-e2e",
+          privateKey: ownerWallet.privateKey,
+          title: "Version Two",
+          content: "Second version body",
+        });
+
+        const pub2 = yield* publishDraftRequest(client, "post-edit-e2e", {
+          metadata: rev2Metadata,
+        });
+        expect(pub2.status).toBe(202);
+
+        const status2 = yield* waitForPublishStatus(
+          client,
+          "post-edit-e2e",
+          (current) => current.status === "COMPLETED",
+        );
+
+        const postAfterRev2 = yield* client
+          .get("/api/posts/post-edit-e2e")
+          .pipe(Effect.flatMap((res) => res.json));
+
+        const limitsBody = yield* client
+          .get("/api/me/limits")
+          .pipe(Effect.flatMap((res) => res.json));
+
+        expect({
+          status1,
+          status2,
+          postAfterRev2,
+          limitsBody,
+        }).toMatchObject({
+          status1: {
+            status: "COMPLETED",
+            postId: "post-edit-e2e",
+            arweaveTxId: "arweave-rev-1",
+          },
+          status2: {
+            status: "COMPLETED",
+            postId: "post-edit-e2e",
+            arweaveTxId: "arweave-rev-2",
+          },
+          postAfterRev2: {
+            id: "post-edit-e2e",
+            title: "Version Two",
+            content: "Second version body",
+            arweaveTxId: "arweave-rev-2",
+            // Original createdAt is preserved across edits.
+            createdAt: postAfterRev1.createdAt,
+            revisions: [
+              { revision: 2, arweaveTxId: "arweave-rev-2" },
+              { revision: 1, arweaveTxId: "arweave-rev-1" },
+            ],
+          },
+          // Both revision 1 and revision 2 count toward the daily publish limit.
+          limitsBody: {
+            publish: {
+              used: 2,
+            },
+          },
+        });
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.live(
     "GET /api/drafts/:draftId/publish reports FAILED when upload fails and allows retry via POST",
     () =>
       Effect.gen(function* () {
@@ -1763,7 +1908,7 @@ describe("drafts", () => {
           INSERT INTO effect_queue
             (id, queue_name, element, state, attempts, created_at, updated_at, visible_at)
           VALUES
-            (${publishDraftJobId("draft-settling", 1)}, 'publish-draft', '{}', 'pending', 2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, datetime(CURRENT_TIMESTAMP, '+1 day'))
+            (${publishDraftJobId("draft-settling", 1, 1)}, 'publish-draft', '{}', 'pending', 2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, datetime(CURRENT_TIMESTAMP, '+1 day'))
         `;
 
         const retry = yield* publishDraftRequest(client, "draft-settling", {

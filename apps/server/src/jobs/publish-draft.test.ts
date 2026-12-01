@@ -32,7 +32,11 @@ import { ImageFetchClient } from "@/services/image-fetch";
 import { ImageProcessingService } from "@/services/image-processing";
 import { OpenTimestampsService } from "@/services/opentimestamps";
 import { PostHogService } from "@/services/posthog";
-import { createTestDraft, createTestUser } from "@/test/helpers";
+import {
+  createTestDraft,
+  createTestPost,
+  createTestUser,
+} from "@/test/helpers";
 import { TestDatabaseLayer } from "@/test/layer";
 
 const makeSampleMetadataJson = (id = "draft-1"): string =>
@@ -269,6 +273,136 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
               },
             },
           ]);
+        }).pipe(Effect.provide(layer));
+      }),
+  );
+
+  it.effect(
+    "updates an existing post on edit, preserving createdAt and hiddenAt while creating revision 2",
+    () =>
+      Effect.gen(function* () {
+        const uploads: Array<ArweaveUploadOptions> = [];
+        const posthogEvents: Array<PostHogEvent> = [];
+
+        const layer = Layer.mergeAll(
+          TestDatabaseLayer,
+          ArweaveService.layerTest(uploads, () =>
+            Effect.succeed({ ...ARWEAVE_TEST_UPLOAD, id: "arweave-tx-rev2" }),
+          ),
+          PostHogService.layerTest(posthogEvents),
+        );
+
+        yield* Effect.gen(function* () {
+          const db = yield* Database;
+          const user = yield* createTestUser();
+          const originalCreatedAt = new Date("2026-01-01T00:00:00.000Z");
+          const hiddenAt = new Date("2026-01-02T00:00:00.000Z");
+
+          yield* createTestPost({
+            id: "post-edit-job",
+            draftId: "post-edit-job",
+            userId: user.id,
+            arweaveTxId: "arweave-tx-rev1",
+            arweaveBlockHeight: 1_500_000,
+            title: "Original Title",
+            content: "Original body",
+            signature: "sig-rev1",
+            createdAt: originalCreatedAt,
+          });
+          yield* db
+            .update(post)
+            .set({ hiddenAt })
+            .where(eq(post.id, "post-edit-job"));
+
+          yield* createTestDraft({
+            id: "post-edit-job",
+            postId: "post-edit-job",
+            userId: user.id,
+            title: "Post Title",
+            publishSignature: "sig-rev2",
+          });
+
+          const published = yield* processPublishDraftJob({
+            draftId: "post-edit-job",
+            userId: user.id,
+            authorAddress: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
+            signature: "sig-rev2",
+            metadataJson: makeSampleMetadataJson("post-edit-job"),
+            generation: 0,
+          });
+
+          const [updatedPost] = yield* db
+            .select()
+            .from(post)
+            .where(eq(post.id, "post-edit-job"));
+
+          const revisions = yield* db
+            .select({
+              id: postRevision.id,
+              revision: postRevision.revision,
+              arweaveTxId: postRevision.arweaveTxId,
+              signature: postRevision.signature,
+            })
+            .from(postRevision)
+            .where(eq(postRevision.postId, "post-edit-job"));
+
+          const [rev2Ots] = yield* db
+            .select({ status: postOts.status, postId: postOts.postId })
+            .from(postOts)
+            .where(eq(postOts.revisionId, published?.revisionId ?? ""));
+
+          expect({
+            postId: published?.postId,
+            currentRevision: updatedPost.currentRevision,
+            title: updatedPost.title,
+            arweaveTxId: updatedPost.arweaveTxId,
+            arweaveBlockHeight: updatedPost.arweaveBlockHeight,
+            signature: updatedPost.signature,
+            createdAt: updatedPost.createdAt.toISOString(),
+            hiddenAt: updatedPost.hiddenAt?.toISOString() ?? null,
+            revisions: revisions
+              .map((row) => ({
+                revision: row.revision,
+                arweaveTxId: row.arweaveTxId,
+                signature: row.signature,
+              }))
+              .sort((a, b) => a.revision - b.revision),
+            rev2Ots,
+            posthogEvents,
+          }).toStrictEqual({
+            postId: "post-edit-job",
+            currentRevision: 2,
+            title: "Post Title",
+            arweaveTxId: "arweave-tx-rev2",
+            arweaveBlockHeight: null,
+            signature: "sig-rev2",
+            createdAt: originalCreatedAt.toISOString(),
+            hiddenAt: hiddenAt.toISOString(),
+            revisions: [
+              {
+                revision: 1,
+                arweaveTxId: "arweave-tx-rev1",
+                signature: "sig-rev1",
+              },
+              {
+                revision: 2,
+                arweaveTxId: "arweave-tx-rev2",
+                signature: "sig-rev2",
+              },
+            ],
+            rev2Ots: { status: "PENDING", postId: "post-edit-job" },
+            posthogEvents: [
+              {
+                distinctId: user.id,
+                event: "post updated",
+                properties: {
+                  postId: "post-edit-job",
+                  arweaveId: "arweave-tx-rev2",
+                  revision: 2,
+                },
+              },
+            ],
+          });
         }).pipe(Effect.provide(layer));
       }),
   );

@@ -5,6 +5,8 @@ import { useEditorStore } from "./store";
 
 const defaultPost = {
   id: "test-id",
+  postId: null,
+  postHidden: false,
   title: "",
   content: "",
   metaTitle: null,

@@ -82,6 +82,8 @@ const waitForCompletion = vi.mocked(waitForPublishCompletion);
 
 const post = {
   id: "d1",
+  postId: null,
+  postHidden: false,
   title: "A story title",
   content: "Some story content",
   metaTitle: null,
