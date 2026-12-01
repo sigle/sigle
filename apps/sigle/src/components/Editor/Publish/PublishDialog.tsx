@@ -5,6 +5,7 @@ import { canonicalizeJson, serializeMetadataForSigning } from "@sigle/sdk";
 import { request } from "@stacks/connect";
 import { publicKeyToAddress } from "@stacks/transactions";
 import { IconArrowLeft, IconRefresh } from "@tabler/icons-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useRouter } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
@@ -38,14 +39,18 @@ interface PublishDialogProps {
   postId: string;
   /** The draft's publish status when the editor loaded it. */
   publishStatus?: paths["/api/drafts/{draftId}"]["get"]["responses"][200]["content"]["application/json"]["publishStatus"];
+  /** Whether the underlying published post is hidden from public pages. */
+  postHidden?: boolean;
 }
 
 export const PublishDialog = ({
   postId,
   publishStatus,
+  postHidden = false,
 }: PublishDialogProps) => {
   const posthog = usePostHog();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { handleSubmit, watch } = useFormContext<EditorPostFormData>();
   const type = watch("type");
   const editor = useEditorStore((state) => state.editor);
@@ -140,6 +145,26 @@ export const PublishDialog = ({
       arweaveId: arweaveTxId,
     });
 
+    // Invalidate post, dashboard, and draft queries so the post page and lists
+    // reflect the new revision immediately instead of serving cached data.
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: sigleApiClient.queryOptions("get", "/api/posts/{postId}", {
+          params: { path: { postId: targetPostId } },
+          cache: "no-cache",
+        }).queryKey,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["get", "/api/posts"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["get", "/api/me/posts"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["get", "/api/drafts"],
+      }),
+    ]);
+
     // wait 1s for a better UX
     await new Promise((resolve) => {
       setTimeout(resolve, 1000);
@@ -150,13 +175,19 @@ export const PublishDialog = ({
     }
 
     setPublishOpen(false);
+
+    if (postHidden) {
+      toast("Story updated");
+      router.push("/dashboard/published");
+      return;
+    }
+
     router.push(
       Routes.post(
         { postId: targetPostId },
         {
-          search: {
-            published: true,
-          },
+          search:
+            type === "published" ? { updated: true } : { published: true },
         },
       ),
     );

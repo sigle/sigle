@@ -12,6 +12,7 @@ import {
   usePostVisibility,
 } from "@/components/Shared/Post/HidePostDialog";
 import { PostShareDialog } from "@/components/Shared/Post/PostShareDialog";
+import { useEditPost } from "@/components/Shared/Post/useEditPost";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -119,16 +120,24 @@ const PublishedPost = ({
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [hideDialogOpen, setHideDialogOpen] = useState(false);
   const { setHidden, isPending } = usePostVisibility();
+  const { editPost, isPending: isEditing } = useEditPost();
 
+  const isBusy = isPending || isEditing;
   const isHidden = post.hiddenAt !== null;
   const title = post.metaTitle || post.title;
   const arweaveUrl = arweaveStoryUrl(post.arweaveTxId);
+  const editLabel = post.hasDraft ? "Resume editing" : "Edit";
 
   const date = (
-    <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <time dateTime={post.createdAt}>
         Published {format(new Date(post.createdAt), "MMM d, yyyy")}
       </time>
+      {post.hasDraft ? (
+        <span className="rounded-sm border border-border px-1.5 font-mono text-[0.65rem] tracking-wide uppercase">
+          Unpublished changes
+        </span>
+      ) : null}
       {isHidden ? (
         <span className="rounded-sm border border-border px-1.5 font-mono text-[0.65rem] tracking-wide uppercase">
           Hidden
@@ -159,8 +168,8 @@ const PublishedPost = ({
         </NextLink>
       )}
 
-      {isPending ? <Spinner /> : null}
-      {!isPending ? (
+      {isBusy ? <Spinner /> : null}
+      {!isBusy ? (
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -177,6 +186,9 @@ const PublishedPost = ({
           <DropdownMenuContent align="end" className="min-w-40">
             {isHidden ? (
               <>
+                <DropdownMenuItem onClick={() => void editPost(post.id)}>
+                  {editLabel}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setHidden(post.id, false)}>
                   Show on blog
                 </DropdownMenuItem>
@@ -197,6 +209,9 @@ const PublishedPost = ({
                     </NextLink>
                   }
                 />
+                <DropdownMenuItem onClick={() => void editPost(post.id)}>
+                  {editLabel}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShareDialogOpen(true)}>
                   Share
                 </DropdownMenuItem>

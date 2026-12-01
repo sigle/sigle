@@ -3,12 +3,22 @@
 import type { paths } from "@sigle/sdk";
 import type { QueryObserverResult } from "@tanstack/react-query";
 import { IconDots, IconPlus } from "@tabler/icons-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
 import { LoadMore } from "@/components/Shared/LoadMore";
 import { NextLink } from "@/components/Shared/NextLink";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -130,37 +140,50 @@ const Draft = ({
   draft: paths["/api/drafts"]["get"]["responses"][200]["content"]["application/json"]["results"][number];
   refetchDrafts: () => Promise<QueryObserverResult<unknown, unknown>>;
 }) => {
+  const queryClient = useQueryClient();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const isEditingPublished = draft.postId !== null;
 
   const { mutateAsync: deletePost } = sigleApiClient.useMutation(
     "delete",
     "/api/drafts/{draftId}",
     {
       onError: (error: { message: string }) => {
-        toast.error("Failed to delete draft", {
-          description: error.message,
-        });
+        toast.error(
+          isEditingPublished
+            ? "Failed to discard changes"
+            : "Failed to delete draft",
+          {
+            description: error.message,
+          },
+        );
       },
     },
   );
 
-  const onDelete = async () => {
-    const ok = confirm("Are you sure you want to delete this draft?");
+  const onConfirmDelete = async () => {
+    setIsDeleting(true);
 
-    if (!ok) {
+    try {
+      await deletePost({
+        params: {
+          path: {
+            draftId: draft.id,
+          },
+        },
+      });
+    } catch {
+      setIsDeleting(false);
       return;
     }
 
-    setIsDeleting(true);
-    await deletePost({
-      params: {
-        path: {
-          draftId: draft.id,
-        },
-      },
-    });
-    await refetchDrafts();
-    toast.message("Draft deleted");
+    setConfirmOpen(false);
+    await Promise.all([
+      refetchDrafts(),
+      queryClient.invalidateQueries({ queryKey: ["get", "/api/me/posts"] }),
+    ]);
+    toast.message(isEditingPublished ? "Changes discarded" : "Draft deleted");
   };
 
   const title = draft.metaTitle || draft.title;
@@ -174,11 +197,18 @@ const Draft = ({
         <span className="line-clamp-1 headline text-lg underline-offset-4 group-hover:underline">
           {title || <span className="text-muted-foreground">Untitled</span>}
         </span>
-        <span className="mt-1 block text-xs text-muted-foreground">
-          Edited{" "}
-          <time dateTime={draft.updatedAt}>
-            {format(new Date(draft.updatedAt), "MMM d, yyyy 'at' h:mm a")}
-          </time>
+        <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>
+            Edited{" "}
+            <time dateTime={draft.updatedAt}>
+              {format(new Date(draft.updatedAt), "MMM d, yyyy 'at' h:mm a")}
+            </time>
+          </span>
+          {isEditingPublished ? (
+            <span className="rounded-sm border border-border px-1.5 font-mono text-[0.65rem] tracking-wide uppercase">
+              Editing
+            </span>
+          ) : null}
         </span>
       </NextLink>
 
@@ -205,12 +235,81 @@ const Draft = ({
                 </NextLink>
               }
             />
-            <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              Delete
+            {draft.postId !== null ? (
+              draft.postHidden ? (
+                <DropdownMenuItem
+                  render={
+                    <NextLink href="/dashboard/published">
+                      View in Published
+                    </NextLink>
+                  }
+                />
+              ) : (
+                <DropdownMenuItem
+                  render={
+                    <NextLink href={Routes.post({ postId: draft.postId })}>
+                      View published
+                    </NextLink>
+                  }
+                />
+              )
+            ) : null}
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setConfirmOpen(true)}
+            >
+              {isEditingPublished ? "Discard changes" : "Delete"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!isDeleting) {
+            setConfirmOpen(open);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="headline text-2xl/tight">
+              {isEditingPublished
+                ? "Discard unpublished changes?"
+                : "Delete this draft?"}
+            </DialogTitle>
+            <DialogDescription>
+              {isEditingPublished
+                ? "Your unsaved edits will be deleted. The published version of this story will stay untouched."
+                : "This draft will be permanently deleted."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter>
+            <DialogClose
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  autoFocus
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </Button>
+              }
+            />
+            <Button
+              type="button"
+              variant="destructive"
+              loading={isDeleting}
+              onClick={onConfirmDelete}
+            >
+              {isEditingPublished ? "Discard changes" : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </li>
   );
 };

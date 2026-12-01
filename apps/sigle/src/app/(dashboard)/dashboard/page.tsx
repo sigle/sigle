@@ -84,6 +84,7 @@ export default function Dashboard() {
               title: draft.metaTitle || draft.title,
               href: Routes.editPost({ postId: draft.id }),
               date: draft.updatedAt,
+              label: draft.postId !== null ? "Editing" : undefined,
             }))}
             isLoading={drafts.isLoading}
             error={drafts.error}
@@ -103,7 +104,12 @@ export default function Dashboard() {
                   ? Routes.post({ postId: post.id })
                   : "/dashboard/published",
               date: post.createdAt,
-              label: post.hiddenAt === null ? undefined : "Hidden",
+              label:
+                post.hiddenAt !== null
+                  ? "Hidden"
+                  : post.hasDraft
+                    ? "Unpublished changes"
+                    : undefined,
             }))}
             isLoading={posts.isLoading}
             error={posts.error}

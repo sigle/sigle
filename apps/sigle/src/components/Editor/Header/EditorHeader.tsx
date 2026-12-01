@@ -61,13 +61,17 @@ export const EditorHeader = () => {
       <div className="flex flex-1 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <NextLink
-            href="/dashboard/drafts"
+            href={
+              type === "published"
+                ? "/dashboard/published"
+                : "/dashboard/drafts"
+            }
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <IconArrowLeft size={16} />
-            Drafts
+            {type === "published" ? "Published" : "Drafts"}
           </NextLink>
-          {type === "draft" ? <EditorSave /> : null}
+          <EditorSave />
         </div>
         <div className="flex items-center gap-1">
           <Button

@@ -597,6 +597,8 @@ export interface components {
       id: string;
       /** @description ID of the published post this draft is editing, or `null` for an unpublished story. */
       postId: string | null;
+      /** @description Whether the published post being edited is currently hidden from Sigle (`false` for unpublished drafts). */
+      postHidden: boolean;
       /** @description Title of the draft. */
       title: string;
       /** @description Optional SEO title override, or `null` if unset. */

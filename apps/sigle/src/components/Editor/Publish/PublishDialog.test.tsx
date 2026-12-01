@@ -1,4 +1,5 @@
 import { PostMetadataSchemaId } from "@sigle/sdk";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
@@ -97,20 +98,48 @@ const post = {
   updatedAt: "2024-01-01T00:00:00.000Z",
 };
 
-const renderDialog = (publishStatus?: "processing") =>
-  render(
-    <EditorFormProvider
-      post={{ ...post, publishStatus: publishStatus ?? null }}
-    >
-      <PublishDialog postId="d1" publishStatus={publishStatus ?? null} />
-    </EditorFormProvider>,
+let queryClient: QueryClient;
+
+const renderDialog = (
+  options?:
+    | "processing"
+    | {
+        publishStatus?: "processing" | null;
+        postId?: string | null;
+        postHidden?: boolean;
+      },
+) => {
+  const opts =
+    typeof options === "string" ? { publishStatus: options } : (options ?? {});
+  const publishStatus = opts.publishStatus ?? null;
+  const postHidden = opts.postHidden ?? false;
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <EditorFormProvider
+        post={{
+          ...post,
+          postId: opts.postId ?? null,
+          postHidden,
+          publishStatus,
+        }}
+      >
+        <PublishDialog
+          postId="d1"
+          publishStatus={publishStatus}
+          postHidden={postHidden}
+        />
+      </EditorFormProvider>
+    </QueryClientProvider>,
   );
+};
 
 // Above the dialog's 1 s pause before it navigates.
 const NAVIGATION_TIMEOUT = { timeout: 3000 };
 
 describe("PublishDialog", () => {
   beforeEach(() => {
+    queryClient = new QueryClient();
     request.mockResolvedValue({
       signature: "sig",
       publicKey: AUTHOR_PUBLIC_KEY,
@@ -261,9 +290,11 @@ describe("PublishDialog", () => {
       Result.ok({ postId: "d1", arweaveTxId: "tx3" }),
     );
     const dialog = (publishStatus: "processing" | null) => (
-      <EditorFormProvider post={{ ...post, publishStatus }}>
-        <PublishDialog postId="d1" publishStatus={publishStatus} />
-      </EditorFormProvider>
+      <QueryClientProvider client={queryClient}>
+        <EditorFormProvider post={{ ...post, publishStatus }}>
+          <PublishDialog postId="d1" publishStatus={publishStatus} />
+        </EditorFormProvider>
+      </QueryClientProvider>
     );
 
     const { rerender } = render(dialog(null));
@@ -377,5 +408,50 @@ describe("PublishDialog", () => {
       ),
     ).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("navigates with updated=true and invalidates caches when updating a published story", async () => {
+    const user = userEvent.setup();
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    waitForCompletion.mockResolvedValueOnce(
+      Result.ok({ postId: "d1", arweaveTxId: "tx-v2" }),
+    );
+
+    renderDialog({ postId: "d1" });
+
+    expect(screen.getByText("Publish an update?")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/p/d1?updated=true");
+    }, NAVIGATION_TIMEOUT);
+
+    expect(invalidateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: expect.arrayContaining(["get", "/api/posts/{postId}"]),
+      }),
+    );
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["get", "/api/me/posts"],
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["get", "/api/drafts"],
+    });
+  });
+
+  it("redirects to /dashboard/published when updating a hidden story", async () => {
+    const user = userEvent.setup();
+    waitForCompletion.mockResolvedValueOnce(
+      Result.ok({ postId: "d1", arweaveTxId: "tx-hidden-v2" }),
+    );
+
+    renderDialog({ postId: "d1", postHidden: true });
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/dashboard/published");
+    }, NAVIGATION_TIMEOUT);
   });
 });

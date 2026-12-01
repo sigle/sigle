@@ -32,6 +32,24 @@ export const writeDraft = async (
 };
 
 /**
+ * Replaces the title and the content of the open draft, and waits for the
+ * autosave to store them.
+ */
+export const replaceDraft = async (
+  page: Page,
+  draft: { readonly title: string; readonly content: string },
+): Promise<void> => {
+  await titleField(page).fill(draft.title);
+  await contentField(page).click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type(draft.content);
+
+  await expect(page.getByText("Saving…")).toBeVisible();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+};
+
+/**
  * Publishes the open draft from the publish dialog: the wallet signs the
  * post, the API uploads it, and the app lands on the public page of the post.
  */
@@ -44,4 +62,25 @@ export const publishDraft = async (page: Page): Promise<void> => {
     .click();
 
   await page.waitForURL(/\/p\/[^/]+\?published=true$/);
+};
+
+/**
+ * Publishes an update to an already-published story from the publish dialog.
+ */
+export const publishUpdate = async (
+  page: Page,
+  options?: { readonly hidden?: boolean },
+): Promise<void> => {
+  await page.getByRole("button", { name: "Update", exact: true }).click();
+
+  await page
+    .getByRole("dialog", { name: "Publish an update?" })
+    .getByRole("button", { name: "Update", exact: true })
+    .click();
+
+  if (options?.hidden) {
+    await page.waitForURL("/dashboard/published");
+  } else {
+    await page.waitForURL(/\/p\/[^/]+\?updated=true$/);
+  }
 };

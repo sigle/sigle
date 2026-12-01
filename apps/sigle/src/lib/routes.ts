@@ -22,6 +22,7 @@ export const Routes = {
     }),
     z.object({
       published: z.boolean().optional(),
+      updated: z.boolean().optional(),
     }),
   ),
   // Logged in routes

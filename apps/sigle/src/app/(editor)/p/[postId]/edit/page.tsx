@@ -37,10 +37,11 @@ export default function PostEditPage(props: PostEditPageProps) {
         <EditorCoverImage canUploadImages={canUploadImages} />
         <EditorTipTap canUploadImages={canUploadImages} />
       </div>
-      <EditorSettings />
+      <EditorSettings postId={post.id} postHidden={post.postHidden} />
       <PublishDialog
         postId={params.postId}
         publishStatus={post.publishStatus}
+        postHidden={post.postHidden}
       />
     </EditorFormProvider>
   );

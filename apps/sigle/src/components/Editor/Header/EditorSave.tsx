@@ -34,42 +34,114 @@ export const EditorSave = () => {
   const changeCountRef = useRef(0);
   // True while the save is dispatched because the writer is leaving the page.
   const leavingRef = useRef(false);
+  // Tracks whether `isDiscarding` previously cancelled a pending save.
+  const wasDiscardingRef = useRef(false);
+  // Stays true across unmount after a successful discard even once the global
+  // store resets `isDiscarding` back to false.
+  const discardedRef = useRef(false);
+  // Serializes PATCH requests per draft so an older slow write cannot commit
+  // after a newer one and overwrite newer content on the server.
+  const inFlightRef = useRef(false);
+  const needsResaveRef = useRef(false);
+  const mountedRef = useRef(true);
+  const inFlightSaveCountRef = useRef(0);
+  const dispatchSaveRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const { watch, getValues } = useFormContext<EditorPostFormData>();
-  const type = watch("type");
 
   const { mutate: updatePost } = sigleApiClient.useMutation(
     "patch",
     "/api/drafts/{draftId}",
+    {
+      // Hook-level callbacks run even after `EditorSave` unmounts during SPA
+      // navigation, so a queued follow-up save still flushes once the
+      // in-flight request settles.
+      onSuccess: () => {
+        if (
+          mountedRef.current &&
+          inFlightSaveCountRef.current === changeCountRef.current &&
+          !needsResaveRef.current
+        ) {
+          setSaveState("saved");
+        }
+      },
+      onError: (error: { message: string }) => {
+        if (
+          mountedRef.current &&
+          inFlightSaveCountRef.current === changeCountRef.current &&
+          !needsResaveRef.current
+        ) {
+          // A 409 explains why the draft cannot be saved right now, such as
+          // a publish in progress.
+          setSaveError(error.message);
+          setSaveState("error");
+        }
+      },
+      onSettled: () => {
+        inFlightRef.current = false;
+
+        if (
+          needsResaveRef.current &&
+          !discardedRef.current &&
+          useEditorStore.getState().discardingDraftId !== postId
+        ) {
+          needsResaveRef.current = false;
+          dispatchSaveRef.current?.();
+        }
+      },
+    },
   );
 
   const editor = useEditorStore((state) => state.editor);
+  const isDiscarding = useEditorStore(
+    (state) => state.discardingDraftId === postId,
+  );
 
   const onAutoSave = useDebouncedCallback(
     () => {
-      if (!editor) {
-        return;
-      }
-      const saveCount = changeCountRef.current;
-      const values = getValues();
+      const dispatchSave = () => {
+        if (
+          !editor ||
+          discardedRef.current ||
+          useEditorStore.getState().discardingDraftId === postId
+        ) {
+          return;
+        }
 
-      const body = {
-        title: values.title,
-        content: values.content,
-        metaTitle: values.metaTitle || null,
-        metaDescription: values.metaDescription || null,
-        coverImage: values.coverImage || null,
-        tags: values.tags ?? [],
-        canonicalUri: values.canonicalUri || null,
-        contentWarning: values.contentWarning ?? null,
-      };
+        if (inFlightRef.current) {
+          needsResaveRef.current = true;
+          return;
+        }
 
-      const keepalive =
-        leavingRef.current &&
-        new Blob([JSON.stringify(body)]).size <= KEEPALIVE_MAX_BYTES;
+        inFlightRef.current = true;
+        needsResaveRef.current = false;
+        inFlightSaveCountRef.current = changeCountRef.current;
 
-      updatePost(
-        {
+        const values = getValues();
+
+        const body = {
+          title: values.title,
+          content: values.content,
+          metaTitle: values.metaTitle || null,
+          metaDescription: values.metaDescription || null,
+          coverImage: values.coverImage || null,
+          tags: values.tags ?? [],
+          canonicalUri: values.canonicalUri || null,
+          contentWarning: values.contentWarning ?? null,
+        };
+
+        const keepalive =
+          (leavingRef.current || document.visibilityState === "hidden") &&
+          new Blob([JSON.stringify(body)]).size <= KEEPALIVE_MAX_BYTES;
+
+        updatePost({
           params: {
             path: {
               draftId: postId,
@@ -77,27 +149,11 @@ export const EditorSave = () => {
           },
           body,
           keepalive,
-        },
-        {
-          // A newer change has a save queued or in flight, and that save
-          // reports the outcome, so this one must not leave the saving state.
-          onSuccess: () => {
-            if (saveCount !== changeCountRef.current) {
-              return;
-            }
-            setSaveState("saved");
-          },
-          onError: (error) => {
-            if (saveCount !== changeCountRef.current) {
-              return;
-            }
-            // A 409 explains why the draft cannot be saved right now, such as
-            // a publish in progress.
-            setSaveError(error.message);
-            setSaveState("error");
-          },
-        },
-      );
+        });
+      };
+
+      dispatchSaveRef.current = dispatchSave;
+      dispatchSave();
     },
     2000,
     [editor],
@@ -114,6 +170,26 @@ export const EditorSave = () => {
     }
   }, [forceSave, editor, onAutoSave]);
 
+  useEffect(() => {
+    if (isDiscarding) {
+      discardedRef.current = true;
+      wasDiscardingRef.current = true;
+      needsResaveRef.current = false;
+      onAutoSave.cancel();
+      return;
+    }
+
+    if (wasDiscardingRef.current) {
+      discardedRef.current = false;
+      wasDiscardingRef.current = false;
+      // Discard failed while a save was pending: schedule a save with the
+      // current form values so the draft isn't left stuck in "saving".
+      if (saveState === "saving") {
+        onAutoSave();
+      }
+    }
+  }, [isDiscarding, saveState, onAutoSave]);
+
   // When the form is changing, we start a timer to save the post
   // We wait for the editor to be ready before listening to changes
   useEffect(() => {
@@ -122,7 +198,7 @@ export const EditorSave = () => {
     }
 
     const subscription = watch(() => {
-      if (type === "published") {
+      if (useEditorStore.getState().discardingDraftId === postId) {
         return;
       }
       changeCountRef.current += 1;
@@ -131,13 +207,13 @@ export const EditorSave = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, type, editor, onAutoSave]);
+  }, [watch, editor, onAutoSave, postId]);
 
   // Without this, the last 2 seconds of edits would be lost when the tab closes.
   // The guard covers both a pending save and a failed one, whose changes the
   // server doesn't have.
   useEffect(() => {
-    if (saveState !== "saving" && saveState !== "error") {
+    if (isDiscarding || (saveState !== "saving" && saveState !== "error")) {
       return;
     }
 
@@ -176,7 +252,7 @@ export const EditorSave = () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [saveState, onAutoSave]);
+  }, [isDiscarding, saveState, onAutoSave]);
 
   if (saveState === "error") {
     return (

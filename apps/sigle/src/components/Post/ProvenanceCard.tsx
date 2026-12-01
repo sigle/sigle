@@ -46,7 +46,10 @@ export const PostProvenanceCard = ({ post }: PostProvenanceCardProps) => {
     ? new Date(opentimestamps.bitcoinTimestamp)
     : null;
 
-  const publishedAt = new Date(post.createdAt);
+  const latestStoredAt = new Date(
+    post.revisions[0]?.createdAt ?? post.createdAt,
+  );
+  const previousRevisions = post.revisions.slice(1);
 
   return (
     <section aria-labelledby="provenance-title">
@@ -60,7 +63,7 @@ export const PostProvenanceCard = ({ post }: PostProvenanceCardProps) => {
           title="Stored on Arweave"
           isLast={!opentimestamps}
         >
-          <LocalDate date={publishedAt} />
+          <LocalDate date={latestStoredAt} />
           {post.arweaveBlockHeight === null
             ? null
             : ` · Block #${formatNumber(post.arweaveBlockHeight)}`}
@@ -120,6 +123,61 @@ export const PostProvenanceCard = ({ post }: PostProvenanceCardProps) => {
                   opentimestamps.org
                 </a>
               </p>
+            ) : null}
+
+            {previousRevisions.length > 0 ? (
+              <div className="mt-4 border-t border-border pt-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Previous versions
+                </p>
+                <ul className="mt-2 divide-y divide-border">
+                  {previousRevisions.map((revision) => {
+                    const revisionOtsTxId =
+                      revision.opentimestamps?.status === "failed"
+                        ? null
+                        : revision.opentimestamps?.otsTxId;
+
+                    return (
+                      <li
+                        key={revision.revision}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
+                      >
+                        <span className="text-muted-foreground">
+                          <span className="font-mono text-foreground">
+                            v{revision.revision}
+                          </span>
+                          {" · "}
+                          <LocalDate date={revision.createdAt} />
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <a
+                            href={arweaveLink(revision.arweaveTxId)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={revision.arweaveTxId}
+                            className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground no-underline! hover:text-foreground"
+                          >
+                            View on Arweave
+                            <IconArrowUpRight size={12} />
+                          </a>
+                          {revisionOtsTxId ? (
+                            <a
+                              href={arweaveLink(revisionOtsTxId)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={revisionOtsTxId}
+                              className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground no-underline! hover:text-foreground"
+                            >
+                              Download .ots
+                              <IconArrowUpRight size={12} />
+                            </a>
+                          ) : null}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ) : null}
           </AccordionContent>
         </AccordionItem>

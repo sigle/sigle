@@ -31,6 +31,9 @@ export function PostClientPage(props: Props) {
           postId: params.postId,
         },
       },
+      // The post response is cacheable for 60s; revalidate so quick edits show
+      // up right away after publishing an update.
+      cache: "no-cache",
     },
     // The page on the server hydrates this query with a fresh result.
     { staleTime: 60_000 },

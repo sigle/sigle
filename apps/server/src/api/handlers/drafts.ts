@@ -207,6 +207,7 @@ export const listDrafts = (query: typeof DraftListQuery.Type) =>
       .select({
         id: draft.id,
         postId: draft.postId,
+        postHiddenAt: post.hiddenAt,
         title: draft.title,
         metaTitle: draft.metaTitle,
         metaDescription: draft.metaDescription,
@@ -219,6 +220,7 @@ export const listDrafts = (query: typeof DraftListQuery.Type) =>
         updatedAt: draft.updatedAt,
       })
       .from(draft)
+      .leftJoin(post, eq(post.id, draft.postId))
       .where(eq(draft.userId, user.id))
       .orderBy(desc(draft.updatedAt), desc(draft.id))
       .limit(limit)
@@ -226,8 +228,9 @@ export const listDrafts = (query: typeof DraftListQuery.Type) =>
       .pipe(Effect.orDie);
 
     return {
-      results: drafts.map((item) => ({
+      results: drafts.map(({ postHiddenAt, ...item }) => ({
         ...item,
+        postHidden: postHiddenAt !== null,
         tags: item.tags ?? [],
         createdAt: DateTime.fromDateUnsafe(item.createdAt),
         updatedAt: DateTime.fromDateUnsafe(item.updatedAt),
