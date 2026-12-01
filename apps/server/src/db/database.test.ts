@@ -2,6 +2,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Data, Effect, Result } from "effect";
 import { SqlClient } from "effect/sql";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { AuthDatabase, Database } from "@/db";
 import { account, post, session, user, verification } from "@/db/schema";
 import { createTestPost, createTestUser } from "@/test/helpers";
@@ -264,5 +267,146 @@ describe("database", () => {
         expect(rows.map((row) => row.id)).toStrictEqual(["arweave-tx-1"]);
       }),
     );
+  });
+
+  it("add_post_revisions migration backfills existing posts and post_ots rows", () => {
+    const drizzleDir = join(import.meta.dirname, "../../drizzle");
+    const targetMigration = "20261201095607_add_post_revisions";
+    const migrationDirs = readdirSync(drizzleDir)
+      .filter((entry) => /^\d+_/.test(entry))
+      .sort();
+
+    const targetIndex = migrationDirs.indexOf(targetMigration);
+    expect(targetIndex).toBeGreaterThan(0);
+
+    const runMigration = (sqlite: DatabaseSync, folder: string) => {
+      const sqlText = readFileSync(
+        join(drizzleDir, folder, "migration.sql"),
+        "utf8",
+      );
+
+      for (const statement of sqlText.split("--> statement-breakpoint")) {
+        const trimmed = statement.trim();
+
+        if (trimmed.length > 0) {
+          sqlite.exec(trimmed);
+        }
+      }
+    };
+
+    const sqlite = new DatabaseSync(":memory:");
+
+    try {
+      sqlite.exec("PRAGMA foreign_keys = ON;");
+
+      for (const folder of migrationDirs.slice(0, targetIndex)) {
+        runMigration(sqlite, folder);
+      }
+
+      const now = Date.now();
+      sqlite
+        .prepare(
+          "INSERT INTO user (id, name, email, email_verified, flag, plan, created_at, updated_at) VALUES (?, ?, ?, 0, 'NONE', 'free', ?, ?)",
+        )
+        .run("user-1", "Ada", "ada@test.sigle.io", now, now);
+
+      sqlite
+        .prepare(
+          "INSERT INTO post (id, draft_id, version, arweave_tx_id, arweave_block_height, metadata_uri, title, content, excerpt, signature, created_at, updated_at, user_id) VALUES (?, ?, '1.0.0', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          "post-draft",
+          "post-draft",
+          "ar-tx-1",
+          1_500_000,
+          "ar://ar-tx-1",
+          "Draft Post",
+          "Body",
+          "Body",
+          "sig-1",
+          now,
+          now,
+          "user-1",
+        );
+
+      sqlite
+        .prepare(
+          "INSERT INTO post (id, draft_id, version, arweave_tx_id, metadata_uri, title, content, excerpt, signature, created_at, updated_at, user_id) VALUES (?, NULL, '1.0.0', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          "post-external",
+          "ar-tx-2",
+          "ar://ar-tx-2",
+          "External Post",
+          "Body",
+          "Body",
+          "sig-2",
+          now,
+          now,
+          "user-1",
+        );
+
+      sqlite
+        .prepare(
+          "INSERT INTO post_ots (post_id, status, content_hash, ots_tx_id, bitcoin_block_height, created_at, updated_at) VALUES (?, 'UPGRADED', ?, 'ots-tx-1', 800000, ?, ?)",
+        )
+        .run("post-draft", "b".repeat(64), now, now);
+
+      runMigration(sqlite, targetMigration);
+
+      const revisions = sqlite
+        .prepare(
+          "SELECT id, post_id, revision, arweave_tx_id, arweave_block_height, signature, content_hash, from_draft FROM post_revision ORDER BY post_id",
+        )
+        .all()
+        .map((row) => ({ ...row }));
+
+      const otsRows = sqlite
+        .prepare(
+          "SELECT revision_id, post_id, status, content_hash, ots_tx_id, bitcoin_block_height FROM post_ots",
+        )
+        .all()
+        .map((row) => ({ ...row }));
+
+      const fkViolations = sqlite.prepare("PRAGMA foreign_key_check").all();
+
+      expect({ revisions, otsRows, fkViolations }).toStrictEqual({
+        revisions: [
+          {
+            id: "post-draft:r1",
+            post_id: "post-draft",
+            revision: 1,
+            arweave_tx_id: "ar-tx-1",
+            arweave_block_height: 1_500_000,
+            signature: "sig-1",
+            content_hash: "b".repeat(64),
+            from_draft: 1,
+          },
+          {
+            id: "post-external:r1",
+            post_id: "post-external",
+            revision: 1,
+            arweave_tx_id: "ar-tx-2",
+            arweave_block_height: null,
+            signature: "sig-2",
+            content_hash: "",
+            from_draft: 0,
+          },
+        ],
+        otsRows: [
+          {
+            revision_id: "post-draft:r1",
+            post_id: "post-draft",
+            status: "UPGRADED",
+            content_hash: "b".repeat(64),
+            ots_tx_id: "ots-tx-1",
+            bitcoin_block_height: 800_000,
+          },
+        ],
+        fkViolations: [],
+      });
+    } finally {
+      sqlite.close();
+    }
   });
 });

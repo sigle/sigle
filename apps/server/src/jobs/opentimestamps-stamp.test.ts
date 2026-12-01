@@ -62,16 +62,17 @@ describe("opentimestamps stamp job", () => {
 
         yield* createTestPost({ id: "post-stamp", userId: user.id });
         yield* createTestPostOts({
+          revisionId: "post-stamp:r1",
           postId: "post-stamp",
           contentHash: "b".repeat(64),
         });
 
-        yield* processOpenTimestampsStampJob({ postId: "post-stamp" });
+        yield* processOpenTimestampsStampJob({ revisionId: "post-stamp:r1" });
 
         const [row] = yield* db
           .select()
           .from(postOts)
-          .where(eq(postOts.postId, "post-stamp"));
+          .where(eq(postOts.revisionId, "post-stamp:r1"));
 
         const upgradeQueue = findUpgradeQueue(yield* admin.getQueueStats);
 
@@ -113,16 +114,17 @@ describe("opentimestamps stamp job", () => {
 
         yield* createTestPost({ id: "post-reuse", userId: user.id });
         yield* createTestPostOts({
+          revisionId: "post-reuse:r1",
           postId: "post-reuse",
           pendingProof: Buffer.from("existing-proof"),
         });
 
-        yield* processOpenTimestampsStampJob({ postId: "post-reuse" });
+        yield* processOpenTimestampsStampJob({ revisionId: "post-reuse:r1" });
 
         const [row] = yield* db
           .select()
           .from(postOts)
-          .where(eq(postOts.postId, "post-reuse"));
+          .where(eq(postOts.revisionId, "post-reuse:r1"));
 
         const upgradeQueue = findUpgradeQueue(yield* admin.getQueueStats);
 
@@ -154,7 +156,7 @@ describe("opentimestamps stamp job", () => {
     Effect.gen(function* () {
       const admin = yield* JobAdminService;
 
-      yield* processOpenTimestampsStampJob({ postId: "post-missing" });
+      yield* processOpenTimestampsStampJob({ revisionId: "post-missing:r1" });
 
       expect(yield* admin.getQueueStats).toStrictEqual([]);
     }).pipe(Effect.provide(makeStampTestLayer())),
@@ -167,13 +169,14 @@ describe("opentimestamps stamp job", () => {
 
       yield* createTestPost({ id: "post-upgraded", userId: user.id });
       yield* createTestPostOts({
+        revisionId: "post-upgraded:r1",
         postId: "post-upgraded",
         status: "UPGRADED",
         otsTxId: "ots-tx",
         pendingProof: null,
       });
 
-      yield* processOpenTimestampsStampJob({ postId: "post-upgraded" });
+      yield* processOpenTimestampsStampJob({ revisionId: "post-upgraded:r1" });
 
       expect(yield* admin.getQueueStats).toStrictEqual([]);
     }).pipe(Effect.provide(makeStampTestLayer())),

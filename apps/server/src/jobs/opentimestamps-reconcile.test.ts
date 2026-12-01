@@ -90,8 +90,8 @@ describe("opentimestamps reconciliation", () => {
       yield* seedStalePendingRow("post-in-flight");
 
       yield* opentimestampsStampJob.offer(
-        { postId: "post-in-flight" },
-        { id: otsStampJobId("post-in-flight") },
+        { revisionId: "post-in-flight:r1" },
+        { id: otsStampJobId("post-in-flight:r1") },
       );
 
       yield* reconcileOpenTimestamps;

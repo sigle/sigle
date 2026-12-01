@@ -23,6 +23,7 @@ import { PostHogService } from "@/services/posthog";
 import {
   createTestPost,
   createTestPostOts,
+  createTestPostRevision,
   createTestUser,
   totalRetryWindow,
 } from "@/test/helpers";
@@ -62,6 +63,8 @@ const makeUpgradeTestLayer = (options: {
   );
 };
 
+const revisionIdFor = (postId: string): string => `${postId}:r1`;
+
 const seedPostWithPendingProof = (options: {
   readonly postId: string;
   readonly arweaveTxId?: string;
@@ -69,22 +72,27 @@ const seedPostWithPendingProof = (options: {
 }) =>
   Effect.gen(function* () {
     const user = yield* createTestUser();
+    const revisionId = revisionIdFor(options.postId);
 
     yield* createTestPost({
       id: options.postId,
+      revisionId,
       userId: user.id,
       arweaveTxId: options.arweaveTxId ?? `ar-${options.postId}`,
     });
 
     yield* createTestPostOts({
+      revisionId,
       postId: options.postId,
       status: options.status ?? "PENDING",
       contentHash: "c".repeat(64),
       pendingProof: PENDING_PROOF,
     });
+
+    return { userId: user.id, revisionId };
   });
 
-const waitForPostOtsStatus = (postId: string, status: string) =>
+const waitForPostOtsStatus = (revisionId: string, status: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
 
@@ -92,7 +100,7 @@ const waitForPostOtsStatus = (postId: string, status: string) =>
       const [row] = yield* db
         .select({ status: postOts.status })
         .from(postOts)
-        .where(eq(postOts.postId, postId))
+        .where(eq(postOts.revisionId, revisionId))
         .limit(1)
         .pipe(Effect.orDie);
 
@@ -104,7 +112,7 @@ const waitForPostOtsStatus = (postId: string, status: string) =>
     }
 
     return yield* Effect.die(
-      new Error(`timed out waiting for post_ots ${postId} to be ${status}`),
+      new Error(`timed out waiting for post_ots ${revisionId} to be ${status}`),
     );
   });
 
@@ -120,14 +128,16 @@ describe("opentimestamps upgrade job", () => {
       return Effect.gen(function* () {
         const db = yield* Database;
 
-        yield* seedPostWithPendingProof({ postId: "post-success" });
+        const { revisionId } = yield* seedPostWithPendingProof({
+          postId: "post-success",
+        });
 
-        yield* processOpenTimestampsUpgradeJob({ postId: "post-success" });
+        yield* processOpenTimestampsUpgradeJob({ revisionId });
 
         const [row] = yield* db
           .select()
           .from(postOts)
-          .where(eq(postOts.postId, "post-success"));
+          .where(eq(postOts.revisionId, revisionId));
 
         expect({
           status: row?.status,
@@ -160,10 +170,12 @@ describe("opentimestamps upgrade job", () => {
     "fails with a retryable error when Bitcoin has not confirmed yet",
     () =>
       Effect.gen(function* () {
-        yield* seedPostWithPendingProof({ postId: "post-pending" });
+        const { revisionId } = yield* seedPostWithPendingProof({
+          postId: "post-pending",
+        });
 
         const exit = yield* Effect.exit(
-          processOpenTimestampsUpgradeJob({ postId: "post-pending" }),
+          processOpenTimestampsUpgradeJob({ revisionId }),
         );
 
         expect(Exit.isFailure(exit)).toBe(true);
@@ -193,10 +205,12 @@ describe("opentimestamps upgrade job", () => {
     "fails fast with a terminal error when the stored proof is invalid",
     () =>
       Effect.gen(function* () {
-        yield* seedPostWithPendingProof({ postId: "post-invalid" });
+        const { revisionId } = yield* seedPostWithPendingProof({
+          postId: "post-invalid",
+        });
 
         const exit = yield* Effect.exit(
-          processOpenTimestampsUpgradeJob({ postId: "post-invalid" }),
+          processOpenTimestampsUpgradeJob({ revisionId }),
         );
 
         expect(Exit.isFailure(exit)).toBe(true);
@@ -238,10 +252,10 @@ describe("opentimestamps upgrade job", () => {
         return Effect.gen(function* () {
           const db = yield* Database;
 
-          yield* seedPostWithPendingProof({ postId });
+          const { revisionId } = yield* seedPostWithPendingProof({ postId });
 
           const exit = yield* Effect.exit(
-            processOpenTimestampsUpgradeJob({ postId }),
+            processOpenTimestampsUpgradeJob({ revisionId }),
           );
 
           const error = Exit.isFailure(exit)
@@ -251,7 +265,7 @@ describe("opentimestamps upgrade job", () => {
           const [row] = yield* db
             .select()
             .from(postOts)
-            .where(eq(postOts.postId, postId));
+            .where(eq(postOts.revisionId, revisionId));
 
           expect({
             errorTag: error?._tag,
@@ -294,15 +308,15 @@ describe("opentimestamps upgrade job", () => {
       return Effect.gen(function* () {
         const admin = yield* JobAdminService;
 
-        yield* seedPostWithPendingProof({
+        const { revisionId } = yield* seedPostWithPendingProof({
           postId: "post-invalid-verification",
         });
         yield* opentimestampsUpgradeJob.offer(
-          { postId: "post-invalid-verification" },
-          { id: "ots-upgrade:post-invalid-verification" },
+          { revisionId },
+          { id: `ots-upgrade:${revisionId}` },
         );
 
-        yield* waitForPostOtsStatus("post-invalid-verification", "FAILED");
+        yield* waitForPostOtsStatus(revisionId, "FAILED");
 
         const upgradeStats = findUpgradeQueue(yield* admin.getQueueStats);
 
@@ -335,13 +349,15 @@ describe("opentimestamps upgrade job", () => {
       return Effect.gen(function* () {
         const admin = yield* JobAdminService;
 
-        yield* seedPostWithPendingProof({ postId: "post-exhausted" });
+        const { revisionId } = yield* seedPostWithPendingProof({
+          postId: "post-exhausted",
+        });
         yield* opentimestampsUpgradeJob.offer(
-          { postId: "post-exhausted" },
-          { id: "ots-upgrade:post-exhausted" },
+          { revisionId },
+          { id: `ots-upgrade:${revisionId}` },
         );
 
-        yield* waitForPostOtsStatus("post-exhausted", "FAILED");
+        yield* waitForPostOtsStatus(revisionId, "FAILED");
 
         const upgradeStats = findUpgradeQueue(yield* admin.getQueueStats);
 
@@ -370,13 +386,15 @@ describe("opentimestamps upgrade job", () => {
     return Effect.gen(function* () {
       const admin = yield* JobAdminService;
 
-      yield* seedPostWithPendingProof({ postId: "post-terminal" });
+      const { revisionId } = yield* seedPostWithPendingProof({
+        postId: "post-terminal",
+      });
       yield* opentimestampsUpgradeJob.offer(
-        { postId: "post-terminal" },
-        { id: "ots-upgrade:post-terminal" },
+        { revisionId },
+        { id: `ots-upgrade:${revisionId}` },
       );
 
-      yield* waitForPostOtsStatus("post-terminal", "FAILED");
+      yield* waitForPostOtsStatus(revisionId, "FAILED");
 
       const upgradeStats = findUpgradeQueue(yield* admin.getQueueStats);
 
@@ -407,22 +425,22 @@ describe("opentimestamps upgrade job", () => {
       const db = yield* Database;
       const admin = yield* JobAdminService;
 
-      yield* seedPostWithPendingProof({
+      const { revisionId } = yield* seedPostWithPendingProof({
         postId: "post-retry",
         status: "FAILED",
       });
 
       yield* opentimestampsUpgradeJob.offer(
-        { postId: "post-retry" },
-        { id: "ots-upgrade:post-retry" },
+        { revisionId },
+        { id: `ots-upgrade:${revisionId}` },
       );
 
-      yield* waitForPostOtsStatus("post-retry", "UPGRADED");
+      yield* waitForPostOtsStatus(revisionId, "UPGRADED");
 
       const [row] = yield* db
         .select({ otsTxId: postOts.otsTxId })
         .from(postOts)
-        .where(eq(postOts.postId, "post-retry"));
+        .where(eq(postOts.revisionId, revisionId));
 
       const upgradeStats = findUpgradeQueue(yield* admin.getQueueStats);
 
@@ -434,5 +452,75 @@ describe("opentimestamps upgrade job", () => {
         completed: 1,
       });
     }).pipe(Effect.provide(makeUpgradeTestLayer({ enableWorkers: true }))),
+  );
+
+  it.effect(
+    "tags the exact revision's Arweave tx even when a newer revision is current",
+    () => {
+      const uploads: Array<ArweaveUploadOptions> = [];
+
+      return Effect.gen(function* () {
+        const db = yield* Database;
+        const user = yield* createTestUser();
+
+        // Revision 2 is current on `post`, while revision 1 is still upgrading.
+        yield* createTestPost({
+          id: "post-edited",
+          currentRevision: 2,
+          revisionId: "post-edited:r2",
+          arweaveTxId: "ar-rev-2",
+          userId: user.id,
+        });
+        yield* createTestPostRevision({
+          id: "post-edited:r1",
+          postId: "post-edited",
+          revision: 1,
+          arweaveTxId: "ar-rev-1",
+          userId: user.id,
+        });
+        yield* createTestPostOts({
+          revisionId: "post-edited:r1",
+          postId: "post-edited",
+          status: "PENDING",
+          contentHash: "1".repeat(64),
+          pendingProof: PENDING_PROOF,
+        });
+        yield* createTestPostOts({
+          revisionId: "post-edited:r2",
+          postId: "post-edited",
+          status: "PENDING",
+          contentHash: "2".repeat(64),
+          pendingProof: PENDING_PROOF,
+        });
+
+        yield* processOpenTimestampsUpgradeJob({
+          revisionId: "post-edited:r1",
+        });
+
+        const [rev1Ots] = yield* db
+          .select({ status: postOts.status, otsTxId: postOts.otsTxId })
+          .from(postOts)
+          .where(eq(postOts.revisionId, "post-edited:r1"));
+
+        const [rev2Ots] = yield* db
+          .select({ status: postOts.status, otsTxId: postOts.otsTxId })
+          .from(postOts)
+          .where(eq(postOts.revisionId, "post-edited:r2"));
+
+        expect({
+          uploadTags: uploads[0]?.tags,
+          rev1Status: rev1Ots?.status,
+          rev2Status: rev2Ots?.status,
+        }).toStrictEqual({
+          uploadTags: [
+            { name: "Original-Tx", value: "ar-rev-1" },
+            { name: "Root-TX", value: "ar-rev-1" },
+            { name: "Type", value: "opentimestamps" },
+          ],
+          rev1Status: "UPGRADED",
+          rev2Status: "PENDING",
+        });
+      }).pipe(Effect.provide(makeUpgradeTestLayer({ uploads })));
+    },
   );
 });

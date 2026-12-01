@@ -160,6 +160,9 @@ export const draft = sqliteTable(
   "draft",
   {
     id: text("id").primaryKey(),
+    // Set when this draft holds in-progress edits for an existing published
+    // post (`draft.id = post.id`), null for an unpublished story.
+    postId: text("post_id").references(() => post.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     content: text("content").notNull(),
     metaTitle: text("meta_title"),
@@ -251,6 +254,9 @@ export const post = sqliteTable(
   {
     id: text("id").primaryKey(),
     draftId: text("draft_id").unique("post_draft_id_key"),
+    // Revision number of the latest published version stored on this row
+    // (`1` for initial publish, incremented on each published edit).
+    currentRevision: integer("current_revision").default(1).notNull(),
     version: text("version").notNull(),
     arweaveTxId: text("arweave_tx_id")
       .notNull()
@@ -291,18 +297,70 @@ export const post = sqliteTable(
 );
 
 // --
+// Post revisions
+// --
+
+// Immutable append-only log of every published version of a post. Each
+// revision corresponds to one uploaded metadata document on Arweave (or
+// future storage backends) and one OpenTimestamps proof.
+export const postRevision = sqliteTable(
+  "post_revision",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => post.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    version: text("version").notNull(),
+    arweaveTxId: text("arweave_tx_id")
+      .notNull()
+      .unique("post_revision_arweave_tx_id_key"),
+    // Null until the bundle is included in an Arweave block; populated by a
+    // later job.
+    arweaveBlockHeight: integer("arweave_block_height"),
+    metadataUri: text("metadata_uri").notNull(),
+    signature: text("signature").unique("post_revision_signature_key"),
+    // Hex SHA-256 of the exact metadata bytes stored on Arweave.
+    contentHash: text("content_hash").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    // True when published via Sigle (counted against daily publish quotas),
+    // false for externally indexed posts.
+    fromDraft: boolean("from_draft").default(true).notNull(),
+    createdAt: timestamp("created_at").$defaultFn(now).notNull(),
+  },
+  (table) => [
+    uniqueIndex("post_revision_post_id_revision_unique").on(
+      table.postId,
+      table.revision,
+    ),
+    index("post_revision_user_id_created_at_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    index("post_revision_arweave_pending_idx")
+      .on(table.createdAt)
+      .where(sql`arweave_block_height is null`),
+  ],
+);
+
+// --
 // OpenTimestamps
 // --
 
 export const postOtsStatuses = ["PENDING", "UPGRADED", "FAILED"] as const;
 
-// One OpenTimestamps proof per published post. The post metadata JSON uploaded
-// to Arweave is the file being anchored, identified by `contentHash`.
+// One OpenTimestamps proof per published post revision. The post metadata JSON
+// uploaded to Arweave is the file being anchored, identified by `contentHash`.
 export const postOts = sqliteTable(
   "post_ots",
   {
-    postId: text("post_id")
+    revisionId: text("revision_id")
       .primaryKey()
+      .references(() => postRevision.id, { onDelete: "cascade" }),
+    postId: text("post_id")
+      .notNull()
       .references(() => post.id, { onDelete: "cascade" }),
     status: text("status", { enum: postOtsStatuses })
       .default("PENDING")
@@ -322,6 +380,7 @@ export const postOts = sqliteTable(
   },
   (table) => [
     oneOf("post_ots_status_check", table.status, postOtsStatuses),
+    index("post_ots_post_id_idx").on(table.postId),
     index("post_ots_status_idx").on(table.status),
   ],
 );

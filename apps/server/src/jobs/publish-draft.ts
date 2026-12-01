@@ -1,10 +1,11 @@
+import { createId } from "@paralleldrive/cuid2";
 import { ArweaveTags } from "@sigle/sdk";
 import { and, eq } from "drizzle-orm";
 import { Data, Effect, Layer, Schedule, Schema } from "effect";
 import type { TerminalJobError } from "@/queue/core";
 import type { ArweaveUploadError } from "@/services/arweave";
 import { Database } from "@/db";
-import { draft, mediaImage, post, postOts } from "@/db/schema";
+import { draft, mediaImage, post, postOts, postRevision } from "@/db/schema";
 import { sha256Hex } from "@/lib/hash";
 import { PostMetadata, postFieldsFromMetadata } from "@/lib/metadata";
 import { defineJob, terminal } from "@/queue/core";
@@ -76,7 +77,12 @@ const publishDraftRetrySchedule: Schedule.Schedule<unknown, number> =
 export const processPublishDraftJob = (
   job: PublishDraftJob,
 ): Effect.Effect<
-  { readonly postId: string; readonly coverImage: string | null } | undefined,
+  | {
+      readonly postId: string;
+      readonly revisionId: string;
+      readonly coverImage: string | null;
+    }
+  | undefined,
   ArweaveUploadError | TerminalJobError,
   Database | ArweaveService | PostHogService
 > =>
@@ -168,6 +174,8 @@ export const processPublishDraftJob = (
     }
 
     const fields = postFieldsFromMetadata(postData);
+    const contentHash = sha256Hex(Buffer.from(job.metadataJson));
+    const revisionId = createId();
 
     // Step 2: Atomically delete the draft and insert the published post.
     const finalized = yield* db
@@ -185,6 +193,7 @@ export const processPublishDraftJob = (
           yield* tx.insert(post).values({
             id: postId,
             draftId: job.draftId,
+            currentRevision: 1,
             version: fields.version,
             arweaveTxId,
             metadataUri: `ar://${arweaveTxId}`,
@@ -201,13 +210,27 @@ export const processPublishDraftJob = (
             userId: job.userId,
           });
 
+          yield* tx.insert(postRevision).values({
+            id: revisionId,
+            postId,
+            revision: 1,
+            version: fields.version,
+            arweaveTxId,
+            metadataUri: `ar://${arweaveTxId}`,
+            signature: job.signature,
+            contentHash,
+            userId: job.userId,
+            fromDraft: true,
+          });
+
           // The exact JSON bytes uploaded above are what OpenTimestamps
           // anchors, so the hash is captured in the same transaction as the
-          // post itself.
+          // post revision itself.
           yield* tx.insert(postOts).values({
+            revisionId,
             postId,
             status: "PENDING",
-            contentHash: sha256Hex(Buffer.from(job.metadataJson)),
+            contentHash,
           });
 
           // Cover image metadata is created alongside the post so readers can
@@ -241,7 +264,7 @@ export const processPublishDraftJob = (
       },
     });
 
-    return { coverImage: fields.coverImage, postId };
+    return { coverImage: fields.coverImage, postId, revisionId };
   });
 
 export const markDraftPublishFailed = (
@@ -307,8 +330,8 @@ export const publishDraftJob = defineJob({
 
       yield* opentimestampsStampJob
         .offer(
-          { postId: published.postId },
-          { id: otsStampJobId(published.postId) },
+          { revisionId: published.revisionId },
+          { id: otsStampJobId(published.revisionId) },
         )
         .pipe(Effect.orDie);
 
