@@ -15,9 +15,9 @@ interface EditorState {
   isCoverUploading: boolean;
   setIsCoverUploading: (isCoverUploading: boolean) => void;
 
-  /** Whether the writer is discarding a working edit draft, suppressing autosave flushes. */
-  isDiscarding: boolean;
-  setIsDiscarding: (isDiscarding: boolean) => void;
+  /** Draft ID currently being discarded, suppressing autosave flushes for it. */
+  discardingDraftId: string | null;
+  setDiscardingDraftId: (discardingDraftId: string | null) => void;
 
   /**
    * The store outlives the editor page, so the page resets it when it leaves
@@ -31,7 +31,7 @@ const initialState = {
   publishOpen: false,
   editor: undefined,
   isCoverUploading: false,
-  isDiscarding: false,
+  discardingDraftId: null,
 } satisfies Partial<EditorState>;
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -45,7 +45,8 @@ export const useEditorStore = create<EditorState>()((set) => ({
 
   setIsCoverUploading: (isCoverUploading) => set(() => ({ isCoverUploading })),
 
-  setIsDiscarding: (isDiscarding) => set(() => ({ isDiscarding })),
+  setDiscardingDraftId: (discardingDraftId) =>
+    set(() => ({ discardingDraftId })),
 
   reset: () => set(initialState),
 }));

@@ -175,7 +175,7 @@ describe("editor save - leave guard", () => {
     });
 
     useEditorStore.getState().editor?.commands.insertContent("Unsaved");
-    useEditorStore.getState().setIsDiscarding(true);
+    useEditorStore.getState().setDiscardingDraftId("test-post-id");
 
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
@@ -201,7 +201,7 @@ describe("editor save - leave guard", () => {
     });
 
     await act(async () => {
-      useEditorStore.getState().setIsDiscarding(true);
+      useEditorStore.getState().setDiscardingDraftId("test-post-id");
     });
 
     // Wait past the 2 s debounce while discard is active to confirm the
@@ -211,9 +211,9 @@ describe("editor save - leave guard", () => {
     });
     expect(mutate).not.toHaveBeenCalled();
 
-    // Discard fails and clears `isDiscarding`: autosave must reschedule.
+    // Discard fails and clears `discardingDraftId`: autosave must reschedule.
     await act(async () => {
-      useEditorStore.getState().setIsDiscarding(false);
+      useEditorStore.getState().setDiscardingDraftId(null);
     });
 
     await waitFor(
@@ -316,8 +316,9 @@ describe("editor save - leave guard", () => {
     });
 
     // Unmounting flushes the debounced callback while save 1 is in flight,
-    // queueing save 2. Hook-level `onSettled` still runs after unmount.
+    // queueing save 2. Discarding a different draft must not block save 2.
     unmount();
+    useEditorStore.getState().setDiscardingDraftId("another-draft-id");
     expect(pending).toHaveLength(1);
 
     hookOptions.current?.onSuccess?.();

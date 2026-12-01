@@ -90,7 +90,7 @@ export const EditorSave = () => {
         if (
           needsResaveRef.current &&
           !discardedRef.current &&
-          !useEditorStore.getState().isDiscarding
+          useEditorStore.getState().discardingDraftId !== postId
         ) {
           needsResaveRef.current = false;
           dispatchSaveRef.current?.();
@@ -100,7 +100,9 @@ export const EditorSave = () => {
   );
 
   const editor = useEditorStore((state) => state.editor);
-  const isDiscarding = useEditorStore((state) => state.isDiscarding);
+  const isDiscarding = useEditorStore(
+    (state) => state.discardingDraftId === postId,
+  );
 
   const onAutoSave = useDebouncedCallback(
     () => {
@@ -108,7 +110,7 @@ export const EditorSave = () => {
         if (
           !editor ||
           discardedRef.current ||
-          useEditorStore.getState().isDiscarding
+          useEditorStore.getState().discardingDraftId === postId
         ) {
           return;
         }
@@ -196,7 +198,7 @@ export const EditorSave = () => {
     }
 
     const subscription = watch(() => {
-      if (useEditorStore.getState().isDiscarding) {
+      if (useEditorStore.getState().discardingDraftId === postId) {
         return;
       }
       changeCountRef.current += 1;
@@ -205,7 +207,7 @@ export const EditorSave = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, editor, onAutoSave]);
+  }, [watch, editor, onAutoSave, postId]);
 
   // Without this, the last 2 seconds of edits would be lost when the tab closes.
   // The guard covers both a pending save and a failed one, whose changes the

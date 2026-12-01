@@ -42,7 +42,9 @@ export const EditorSettings = ({
   const type = watch("type");
   const menuOpen = useEditorStore((state) => state.menuOpen);
   const setMenuOpen = useEditorStore((state) => state.setMenuOpen);
-  const setIsDiscarding = useEditorStore((state) => state.setIsDiscarding);
+  const setDiscardingDraftId = useEditorStore(
+    (state) => state.setDiscardingDraftId,
+  );
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
 
   const { mutateAsync: deleteDraft, isPending: isDeleting } =
@@ -55,7 +57,7 @@ export const EditorSettings = ({
     });
 
   const onDiscard = async () => {
-    setIsDiscarding(true);
+    setDiscardingDraftId(postId);
 
     try {
       await deleteDraft({
@@ -66,7 +68,7 @@ export const EditorSettings = ({
         },
       });
     } catch {
-      setIsDiscarding(false);
+      setDiscardingDraftId(null);
       return;
     }
 
