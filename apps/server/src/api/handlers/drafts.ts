@@ -57,8 +57,13 @@ import {
 } from "@/services/plan";
 import { PostHogService } from "@/services/posthog";
 
-const toDraft = (row: typeof draft.$inferSelect) => ({
+export const toDraft = (
+  row: typeof draft.$inferSelect,
+  postHidden = false,
+) => ({
   id: row.id,
+  postId: row.postId,
+  postHidden,
   title: row.title,
   content: row.content,
   metaTitle: row.metaTitle,
@@ -73,13 +78,35 @@ const toDraft = (row: typeof draft.$inferSelect) => ({
 });
 
 /**
+ * Fails when the user already has `DRAFT_COUNT_LIMIT` drafts. A soft limit:
+ * concurrent creates can each pass the count, the per-minute rate limit keeps
+ * the overshoot to a few drafts.
+ */
+export const checkDraftCountLimit = (userId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const [totals] = yield* db
+      .select({ count: count() })
+      .from(draft)
+      .where(eq(draft.userId, userId))
+      .pipe(Effect.orDie);
+
+    if (totals.count >= DRAFT_COUNT_LIMIT) {
+      return yield* new Forbidden({
+        message: `You can have up to ${DRAFT_COUNT_LIMIT} drafts. Delete a draft to create a new one.`,
+      });
+    }
+  });
+
+/**
  * Fails when writing `content` to the user's draft `draftId` (a new draft
  * when undefined) would take their drafts' content over
  * `DRAFT_CONTENT_TOTAL_MAX_MIB`. A write that doesn't grow the draft's
  * content always passes, so a user over the limit can still shorten their
  * drafts. A soft limit like `DRAFT_COUNT_LIMIT`.
  */
-const checkDraftContentTotal = (options: {
+export const checkDraftContentTotal = (options: {
   readonly userId: string;
   readonly draftId?: string;
   readonly content: string;
@@ -122,19 +149,7 @@ export const createDraft = (payload: typeof CreateDraftPayload.Type) =>
     const db = yield* Database;
     const posthog = yield* PostHogService;
 
-    // A soft limit: concurrent creates can each pass the count, the
-    // per-minute rate limit keeps the overshoot to a few drafts.
-    const [totals] = yield* db
-      .select({ count: count() })
-      .from(draft)
-      .where(eq(draft.userId, user.id))
-      .pipe(Effect.orDie);
-
-    if (totals.count >= DRAFT_COUNT_LIMIT) {
-      return yield* new Forbidden({
-        message: `You can have up to ${DRAFT_COUNT_LIMIT} drafts. Delete a draft to create a new one.`,
-      });
-    }
+    yield* checkDraftCountLimit(user.id);
 
     yield* checkDraftContentTotal({
       userId: user.id,
@@ -191,6 +206,7 @@ export const listDrafts = (query: typeof DraftListQuery.Type) =>
     const drafts = yield* db
       .select({
         id: draft.id,
+        postId: draft.postId,
         title: draft.title,
         metaTitle: draft.metaTitle,
         metaDescription: draft.metaDescription,
@@ -222,6 +238,23 @@ export const listDrafts = (query: typeof DraftListQuery.Type) =>
     };
   });
 
+const isLinkedPostHidden = (postId: string | null) =>
+  Effect.gen(function* () {
+    if (postId === null) {
+      return false;
+    }
+
+    const db = yield* Database;
+    const [linkedPost] = yield* db
+      .select({ hiddenAt: post.hiddenAt })
+      .from(post)
+      .where(eq(post.id, postId))
+      .limit(1)
+      .pipe(Effect.orDie);
+
+    return linkedPost !== undefined && linkedPost.hiddenAt !== null;
+  });
+
 export const getDraft = (draftId: string) =>
   Effect.gen(function* () {
     const user = yield* CurrentUser;
@@ -238,7 +271,9 @@ export const getDraft = (draftId: string) =>
       return yield* new NotFound({ message: "Draft not found" });
     }
 
-    return toDraft(foundDraft);
+    const postHidden = yield* isLinkedPostHidden(foundDraft.postId);
+
+    return toDraft(foundDraft, postHidden);
   });
 
 /**
@@ -302,7 +337,9 @@ export const updateDraft = (
       .pipe(Effect.orDie);
 
     if (updatedDraft) {
-      return toDraft(updatedDraft);
+      const postHidden = yield* isLinkedPostHidden(updatedDraft.postId);
+
+      return toDraft(updatedDraft, postHidden);
     }
 
     const [foundDraft] = yield* db
@@ -549,16 +586,29 @@ export const publishDraft = (
     }
 
     const [existingPostWithId] = yield* db
-      .select({ id: post.id })
+      .select({
+        id: post.id,
+        userId: post.userId,
+        currentRevision: post.currentRevision,
+      })
       .from(post)
       .where(eq(post.id, draftId))
       .limit(1)
       .pipe(Effect.orDie);
 
+    let targetRevision = 1;
+
     if (existingPostWithId) {
-      return yield* new Conflict({
-        message: "A post with this ID has already been published",
-      });
+      if (
+        existingPostWithId.userId !== user.id ||
+        foundDraft.postId !== existingPostWithId.id
+      ) {
+        return yield* new Conflict({
+          message: "A post with this ID has already been published",
+        });
+      }
+
+      targetRevision = existingPostWithId.currentRevision + 1;
     }
 
     // Counting the limits and accepting the publish is one step, see
@@ -691,7 +741,7 @@ export const publishDraft = (
           metadataJson,
           generation,
         },
-        { id: publishDraftJobId(draftId, generation) },
+        { id: publishDraftJobId(draftId, targetRevision, generation) },
       )
       .pipe(Effect.orDie);
 
@@ -706,10 +756,46 @@ export const getDraftPublishStatus = (draftId: string) =>
     const user = yield* CurrentUser;
     const db = yield* Database;
 
+    // Check the draft first: while editing an existing published post, both
+    // `draft` and `post` exist, so an active working draft must report its
+    // in-flight/failed status (or 404 before publish starts) rather than
+    // prematurely returning COMPLETED from the previous revision on `post`.
+    const [foundDraft] = yield* db
+      .select({ txStatus: draft.txStatus, arweaveTxId: draft.arweaveTxId })
+      .from(draft)
+      .where(and(eq(draft.id, draftId), eq(draft.userId, user.id)))
+      .limit(1)
+      .pipe(Effect.orDie);
+
+    if (foundDraft) {
+      if (
+        foundDraft.txStatus === "PENDING" ||
+        foundDraft.txStatus === "PROCESSING" ||
+        foundDraft.txStatus === "FAILED"
+      ) {
+        return {
+          status: foundDraft.txStatus,
+          postId: null,
+          arweaveTxId: foundDraft.arweaveTxId,
+        } as const;
+      }
+
+      // The publish status is a resource of the publish job: a draft that has
+      // not started publishing has none.
+      return yield* new NotFound({
+        message: "Draft publishing has not been started",
+      });
+    }
+
     const [publishedPost] = yield* db
       .select({ id: post.id, arweaveTxId: post.arweaveTxId })
       .from(post)
-      .where(and(eq(post.draftId, draftId), eq(post.userId, user.id)))
+      .where(
+        and(
+          or(eq(post.id, draftId), eq(post.draftId, draftId)),
+          eq(post.userId, user.id),
+        ),
+      )
       .limit(1)
       .pipe(Effect.orDie);
 
@@ -721,34 +807,7 @@ export const getDraftPublishStatus = (draftId: string) =>
       };
     }
 
-    const [foundDraft] = yield* db
-      .select({ txStatus: draft.txStatus, arweaveTxId: draft.arweaveTxId })
-      .from(draft)
-      .where(and(eq(draft.id, draftId), eq(draft.userId, user.id)))
-      .limit(1)
-      .pipe(Effect.orDie);
-
-    if (!foundDraft) {
-      return yield* new NotFound({ message: "Draft not found" });
-    }
-
-    if (
-      foundDraft.txStatus === "PENDING" ||
-      foundDraft.txStatus === "PROCESSING" ||
-      foundDraft.txStatus === "FAILED"
-    ) {
-      return {
-        status: foundDraft.txStatus,
-        postId: null,
-        arweaveTxId: foundDraft.arweaveTxId,
-      } as const;
-    }
-
-    // The publish status is a resource of the publish job: a draft that was
-    // never published has none.
-    return yield* new NotFound({
-      message: "Draft publishing has not been started",
-    });
+    return yield* new NotFound({ message: "Draft not found" });
   });
 
 export const uploadDraftImage = (

@@ -115,6 +115,32 @@ export const PostOpenTimestamps = Schema.Struct({
     "Bitcoin OpenTimestamps proof status and attestation metadata for a published post.",
 });
 
+export const PostRevision = Schema.Struct({
+  revision: NonNegativeInt.annotate({
+    description: "1-based sequential revision number of this version.",
+  }),
+  arweaveTxId: Schema.String.annotate({
+    description:
+      "Arweave transaction ID of this revision's signed post metadata.",
+  }),
+  arweaveBlockHeight: Schema.NullOr(NonNegativeInt).annotate({
+    description:
+      "Arweave block height where this revision was confirmed, or `null` while pending.",
+  }),
+  createdAt: DateTime.pipe(
+    Schema.annotateEncoded({
+      description: "ISO 8601 timestamp when this revision was published.",
+    }),
+  ),
+  opentimestamps: Schema.NullOr(PostOpenTimestamps).annotate({
+    description:
+      "Bitcoin OpenTimestamps proof metadata for this revision, or `null` if not yet available.",
+  }),
+}).annotate({
+  identifier: "PostRevision",
+  description: "A single immutable published revision of a post.",
+});
+
 export const Post = Schema.Struct({
   id: Schema.String.annotate({
     description: "Unique identifier of the post.",
@@ -175,7 +201,10 @@ export const Post = Schema.Struct({
   author: PublicUser,
   opentimestamps: Schema.NullOr(PostOpenTimestamps).annotate({
     description:
-      "Bitcoin OpenTimestamps proof metadata, or `null` if not yet available.",
+      "Bitcoin OpenTimestamps proof metadata for the latest revision, or `null` if not yet available.",
+  }),
+  revisions: Schema.Array(PostRevision).annotate({
+    description: "Published revisions of this post, newest first.",
   }),
 }).annotate({
   identifier: "Post",

@@ -57,6 +57,8 @@ vi.mock(import("../BottomInfo"), () => ({
 
 const defaultPost = {
   id: "test-id",
+  postId: null,
+  postHidden: false,
   title: "",
   content: "",
   metaTitle: null,

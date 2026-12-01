@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
+import { Draft } from "@/api/groups/drafts";
 import {
   POST_LIST_DEFAULT_LIMIT,
   POST_LIST_MAX_LIMIT,
@@ -14,8 +15,10 @@ import {
   DateTime,
   describeResponse,
   documentPaginationQuery,
+  Forbidden,
   NonNegativeInt,
   NotFound,
+  omitBadRequest,
   paginationQueryFields,
 } from "@/api/schemas";
 
@@ -80,6 +83,10 @@ export const MyPostListItem = Schema.Struct({
         "ISO 8601 timestamp when the post was hidden from Sigle, or `null` while publicly visible.",
     }),
   ),
+  hasDraft: Schema.Boolean.annotate({
+    description:
+      "Whether this published post has an in-progress working draft with unpublished edits.",
+  }),
 }).annotate({
   identifier: "MyPostListItem",
   description:
@@ -205,6 +212,26 @@ export const MeGroup = HttpApiGroup.make("me")
       .annotate(
         OpenApi.Transform,
         describeResponse(200, "Post visibility updated."),
+      ),
+    HttpApiEndpoint.post("editPost", "/posts/:postId/edit", {
+      params: {
+        postId: Schema.String.annotate({
+          description: "Unique identifier of the post to edit.",
+        }),
+      },
+      success: Draft,
+      error: [NotFound, Forbidden],
+    })
+      .annotate(OpenApi.Identifier, "account.editPost")
+      .annotate(OpenApi.Summary, "Edit post")
+      .annotate(
+        OpenApi.Description,
+        "Creates a working draft seeded from one of the authenticated user's published posts, or returns the existing working draft if editing is already in progress. Works for both visible and hidden posts. Returns `404` if the post does not exist or belongs to another user, and `403` if a draft quota is exceeded.",
+      )
+      .annotate(OpenApi.Transform, omitBadRequest)
+      .annotate(
+        OpenApi.Transform,
+        describeResponse(200, "Working draft ready for editing."),
       ),
   )
   .prefix("/api/me")

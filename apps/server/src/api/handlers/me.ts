@@ -1,13 +1,19 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
+import { randomInt } from "node:crypto";
 import type { MyPostListQuery, PostVisibilityPayload } from "@/api/groups/me";
 import { SigleApi } from "@/api";
+import {
+  checkDraftContentTotal,
+  checkDraftCountLimit,
+  toDraft,
+} from "@/api/handlers/drafts";
 import { findPostList } from "@/api/handlers/posts";
 import { CurrentUser } from "@/api/middleware/auth-user";
 import { InternalServerError, NotFound } from "@/api/schemas";
 import { Database } from "@/db";
-import { post } from "@/db/schema";
+import { draft, post } from "@/db/schema";
 import {
   findUserPublishUsage,
   PlanService,
@@ -71,8 +77,137 @@ export const refreshPlan = Effect.gen(function* () {
 export const listMyPosts = (query: typeof MyPostListQuery.Type) =>
   Effect.gen(function* () {
     const user = yield* CurrentUser;
+    const db = yield* Database;
 
-    return yield* findPostList(eq(post.userId, user.id), query);
+    const list = yield* findPostList(eq(post.userId, user.id), query);
+    const postIds = list.results.map((item) => item.id);
+
+    const workingDrafts =
+      postIds.length === 0
+        ? []
+        : yield* db
+            .select({ postId: draft.postId })
+            .from(draft)
+            .where(
+              and(eq(draft.userId, user.id), inArray(draft.postId, postIds)),
+            )
+            .pipe(Effect.orDie);
+
+    const draftPostIds = new Set(
+      workingDrafts
+        .map((row) => row.postId)
+        .filter((id): id is string => id !== null),
+    );
+
+    return {
+      ...list,
+      results: list.results.map((item) => ({
+        ...item,
+        hasDraft: draftPostIds.has(item.id),
+      })),
+    };
+  });
+
+export const editPost = (postId: string) =>
+  Effect.gen(function* () {
+    const user = yield* CurrentUser;
+    const db = yield* Database;
+    const posthog = yield* PostHogService;
+
+    const [foundPost] = yield* db
+      .select()
+      .from(post)
+      .where(and(eq(post.id, postId), eq(post.userId, user.id)))
+      .limit(1)
+      .pipe(Effect.orDie);
+
+    if (!foundPost) {
+      return yield* new NotFound({ message: "Post not found" });
+    }
+
+    const postHidden = foundPost.hiddenAt !== null;
+
+    const findWorkingDraft = () =>
+      db
+        .select()
+        .from(draft)
+        .where(and(eq(draft.id, postId), eq(draft.userId, user.id)))
+        .limit(1)
+        .pipe(
+          Effect.orDie,
+          Effect.map((rows) => rows[0]),
+        );
+
+    const existingDraft = yield* findWorkingDraft();
+
+    if (existingDraft) {
+      return toDraft(existingDraft, postHidden);
+    }
+
+    // Re-check for a concurrently created working draft if a quota check fails
+    // (e.g. at 99 drafts when two edit requests race to create the 100th).
+    const quotaError = yield* Effect.gen(function* () {
+      yield* checkDraftCountLimit(user.id);
+      yield* checkDraftContentTotal({
+        userId: user.id,
+        content: foundPost.content,
+      });
+    }).pipe(
+      Effect.as(undefined),
+      Effect.catch((error) => Effect.succeed(error)),
+    );
+
+    if (quotaError !== undefined) {
+      const racedDraft = yield* findWorkingDraft();
+
+      if (racedDraft) {
+        return toDraft(racedDraft, postHidden);
+      }
+
+      return yield* quotaError;
+    }
+
+    const [inserted] = yield* db
+      .insert(draft)
+      .values({
+        id: foundPost.id,
+        postId: foundPost.id,
+        // Seed a fresh random generation space so a recreated working draft
+        // (after discarding a FAILED edit) never collides with a dead-lettered
+        // queue job from the discarded draft.
+        publishGeneration: randomInt(1, 1_000_000_000),
+        title: foundPost.title,
+        content: foundPost.content,
+        metaTitle: foundPost.metaTitle,
+        metaDescription: foundPost.metaDescription,
+        coverImage: foundPost.coverImage,
+        tags: foundPost.tags === null ? [] : [...foundPost.tags],
+        canonicalUri: foundPost.canonicalUri,
+        contentWarning: foundPost.contentWarning,
+        userId: user.id,
+      })
+      .onConflictDoNothing()
+      .returning()
+      .pipe(Effect.orDie);
+
+    if (!inserted) {
+      // A concurrent edit request created the working draft first.
+      const concurrentDraft = yield* findWorkingDraft();
+
+      if (concurrentDraft) {
+        return toDraft(concurrentDraft, postHidden);
+      }
+
+      return yield* new NotFound({ message: "Post not found" });
+    }
+
+    yield* posthog.capture({
+      distinctId: user.id,
+      event: "post edit started",
+      properties: { postId: foundPost.id },
+    });
+
+    return toDraft(inserted, postHidden);
   });
 
 export const updatePostVisibility = (
@@ -121,5 +256,6 @@ export const MeHandlersLayer = HttpApiBuilder.group(
       .handle("listPosts", ({ query }) => listMyPosts(query))
       .handle("updatePostVisibility", ({ params, payload }) =>
         updatePostVisibility(params.postId, payload),
-      ),
+      )
+      .handle("editPost", ({ params }) => editPost(params.postId)),
 );

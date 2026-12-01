@@ -34,13 +34,15 @@ export const PublishDraftJobSchema = Schema.Struct({
 export type PublishDraftJob = typeof PublishDraftJobSchema.Type;
 
 /**
- * One queue job per accepted publish generation. Offering the same generation
- * again (a duplicate request) is deduplicated by the queue.
+ * One queue job per accepted publish generation of a target revision. Offering
+ * the same revision and generation again (a duplicate request) is deduplicated
+ * by the queue, while later edits of the same post get a new revision number.
  */
 export const publishDraftJobId = (
   draftId: string,
+  revision: number,
   generation: number,
-): string => `publish-draft:${draftId}:${generation}`;
+): string => `publish-draft:${draftId}:r${revision}:${generation}`;
 
 /**
  * A publish still PENDING or PROCESSING after this long has no live job: a
@@ -94,17 +96,23 @@ export const processPublishDraftJob = (
     const [foundDraft] = yield* db
       .select({
         id: draft.id,
+        postId: draft.postId,
         arweaveTxId: draft.arweaveTxId,
         publishGeneration: draft.publishGeneration,
+        publishSignature: draft.publishSignature,
       })
       .from(draft)
       .where(and(eq(draft.id, job.draftId), eq(draft.userId, job.userId)))
       .limit(1)
       .pipe(Effect.orDie);
 
-    // Missing draft (already finalized) or a newer publish generation replaced
-    // this one: nothing to do.
-    if (!foundDraft || foundDraft.publishGeneration !== job.generation) {
+    // Missing draft (already finalized), superseded by a newer publish
+    // generation, or replaced by a different signed payload: nothing to do.
+    if (
+      !foundDraft ||
+      foundDraft.publishGeneration !== job.generation ||
+      foundDraft.publishSignature !== job.signature
+    ) {
       return;
     }
 
@@ -119,12 +127,13 @@ export const processPublishDraftJob = (
 
     // Each publish generation has exactly one queue job, and the queue lock
     // keeps a job on a single worker, so no claim on the draft is needed. Every
-    // draft write below is fenced by the generation, so a job replaced by a
-    // newer publish of the draft cannot touch it.
+    // draft write below is fenced by generation and signature, so a superseded
+    // or retried job for a different publish acceptance cannot touch it.
     const forThisGeneration = and(
       eq(draft.id, job.draftId),
       eq(draft.userId, job.userId),
       eq(draft.publishGeneration, job.generation),
+      eq(draft.publishSignature, job.signature),
     );
 
     // Step 1: Upload metadata JSON to Arweave, or reuse the checkpointed txId
@@ -176,8 +185,9 @@ export const processPublishDraftJob = (
     const fields = postFieldsFromMetadata(postData);
     const contentHash = sha256Hex(Buffer.from(job.metadataJson));
     const revisionId = createId();
+    const publishedAt = new Date();
 
-    // Step 2: Atomically delete the draft and insert the published post.
+    // Step 2: Atomically delete the draft and insert or update the published post.
     const finalized = yield* db
       .transaction((tx) =>
         Effect.gen(function* () {
@@ -187,33 +197,84 @@ export const processPublishDraftJob = (
             .returning({ id: draft.id });
 
           if (!deletedDraft) {
-            return false;
+            return undefined;
           }
 
-          yield* tx.insert(post).values({
-            id: postId,
-            draftId: job.draftId,
-            currentRevision: 1,
-            version: fields.version,
-            arweaveTxId,
-            metadataUri: `ar://${arweaveTxId}`,
-            title: fields.title,
-            content: fields.content,
-            excerpt: fields.excerpt,
-            metaTitle: fields.metaTitle,
-            metaDescription: fields.metaDescription,
-            coverImage: fields.coverImage,
-            tags: fields.tags,
-            canonicalUri: fields.canonicalUri,
-            contentWarning: postData.content.contentWarning ?? null,
-            signature: job.signature,
-            userId: job.userId,
-          });
+          let nextRevision = 1;
+          const isEdit = foundDraft.postId !== null;
+
+          if (foundDraft.postId !== null) {
+            const [existingPost] = yield* tx
+              .select({ currentRevision: post.currentRevision })
+              .from(post)
+              .where(
+                and(
+                  eq(post.id, foundDraft.postId),
+                  eq(post.userId, job.userId),
+                ),
+              )
+              .limit(1);
+
+            if (!existingPost) {
+              return undefined;
+            }
+
+            nextRevision = existingPost.currentRevision + 1;
+
+            yield* tx
+              .update(post)
+              .set({
+                currentRevision: nextRevision,
+                version: fields.version,
+                arweaveTxId,
+                arweaveBlockHeight: null,
+                metadataUri: `ar://${arweaveTxId}`,
+                title: fields.title,
+                content: fields.content,
+                excerpt: fields.excerpt,
+                metaTitle: fields.metaTitle,
+                metaDescription: fields.metaDescription,
+                coverImage: fields.coverImage,
+                tags: fields.tags,
+                canonicalUri: fields.canonicalUri,
+                contentWarning: postData.content.contentWarning ?? null,
+                signature: job.signature,
+                updatedAt: publishedAt,
+              })
+              .where(
+                and(
+                  eq(post.id, foundDraft.postId),
+                  eq(post.userId, job.userId),
+                ),
+              );
+          } else {
+            yield* tx.insert(post).values({
+              id: postId,
+              draftId: job.draftId,
+              currentRevision: 1,
+              version: fields.version,
+              arweaveTxId,
+              metadataUri: `ar://${arweaveTxId}`,
+              title: fields.title,
+              content: fields.content,
+              excerpt: fields.excerpt,
+              metaTitle: fields.metaTitle,
+              metaDescription: fields.metaDescription,
+              coverImage: fields.coverImage,
+              tags: fields.tags,
+              canonicalUri: fields.canonicalUri,
+              contentWarning: postData.content.contentWarning ?? null,
+              signature: job.signature,
+              createdAt: publishedAt,
+              updatedAt: publishedAt,
+              userId: job.userId,
+            });
+          }
 
           yield* tx.insert(postRevision).values({
             id: revisionId,
             postId,
-            revision: 1,
+            revision: nextRevision,
             version: fields.version,
             arweaveTxId,
             metadataUri: `ar://${arweaveTxId}`,
@@ -221,6 +282,7 @@ export const processPublishDraftJob = (
             contentHash,
             userId: job.userId,
             fromDraft: true,
+            createdAt: publishedAt,
           });
 
           // The exact JSON bytes uploaded above are what OpenTimestamps
@@ -245,24 +307,36 @@ export const processPublishDraftJob = (
               .onConflictDoNothing();
           }
 
-          return true;
+          return { isEdit, revision: nextRevision };
         }),
       )
       .pipe(Effect.orDie);
 
-    if (!finalized) {
+    if (finalized === undefined) {
       return;
     }
 
-    yield* posthog.capture({
-      distinctId: job.userId,
-      event: "draft published",
-      properties: {
-        draftId: job.draftId,
-        postId,
-        arweaveId: arweaveTxId,
-      },
-    });
+    if (finalized.isEdit) {
+      yield* posthog.capture({
+        distinctId: job.userId,
+        event: "post updated",
+        properties: {
+          postId,
+          arweaveId: arweaveTxId,
+          revision: finalized.revision,
+        },
+      });
+    } else {
+      yield* posthog.capture({
+        distinctId: job.userId,
+        event: "draft published",
+        properties: {
+          draftId: job.draftId,
+          postId,
+          arweaveId: arweaveTxId,
+        },
+      });
+    }
 
     return { coverImage: fields.coverImage, postId, revisionId };
   });
@@ -274,8 +348,8 @@ export const markDraftPublishFailed = (
     const db = yield* Database;
     const posthog = yield* PostHogService;
 
-    // Fenced by generation: a failed job replaced by a newer publish of the
-    // draft must not mark the newer one as failed.
+    // Fenced by generation and signature: a failed job replaced by a newer
+    // publish or a recreated edit draft must not mark it as failed.
     const marked = yield* db
       .update(draft)
       .set({
@@ -287,6 +361,7 @@ export const markDraftPublishFailed = (
           eq(draft.id, job.draftId),
           eq(draft.userId, job.userId),
           eq(draft.publishGeneration, job.generation),
+          eq(draft.publishSignature, job.signature),
         ),
       )
       .returning({ id: draft.id })

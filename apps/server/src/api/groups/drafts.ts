@@ -161,6 +161,14 @@ export const Draft = Schema.Struct({
   id: Schema.String.annotate({
     description: "Unique ID of the draft.",
   }),
+  postId: Schema.NullOr(Schema.String).annotate({
+    description:
+      "ID of the published post this draft is editing, or `null` for an unpublished story.",
+  }),
+  postHidden: Schema.Boolean.annotate({
+    description:
+      "Whether the published post being edited is currently hidden from Sigle (`false` for unpublished drafts).",
+  }),
   title: Schema.String.annotate({
     description: "Title of the draft.",
   }),
@@ -210,6 +218,10 @@ export const Draft = Schema.Struct({
 export const DraftListItem = Schema.Struct({
   id: Schema.String.annotate({
     description: "Unique ID of the draft.",
+  }),
+  postId: Schema.NullOr(Schema.String).annotate({
+    description:
+      "ID of the published post this draft is editing, or `null` for an unpublished story.",
   }),
   title: Schema.String.annotate({
     description: "Title of the draft.",
