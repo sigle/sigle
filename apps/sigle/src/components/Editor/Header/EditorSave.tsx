@@ -36,6 +36,18 @@ export const EditorSave = () => {
   const leavingRef = useRef(false);
   // Tracks whether `isDiscarding` previously cancelled a pending save.
   const wasDiscardingRef = useRef(false);
+  // Serializes PATCH requests per draft so an older slow write cannot commit
+  // after a newer one and overwrite newer content on the server.
+  const inFlightRef = useRef(false);
+  const needsResaveRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const { watch, getValues } = useFormContext<EditorPostFormData>();
 
@@ -49,57 +61,90 @@ export const EditorSave = () => {
 
   const onAutoSave = useDebouncedCallback(
     () => {
-      if (!editor || useEditorStore.getState().isDiscarding) {
-        return;
-      }
-      const saveCount = changeCountRef.current;
-      const values = getValues();
+      const dispatchSave = () => {
+        if (!editor || useEditorStore.getState().isDiscarding) {
+          return;
+        }
 
-      const body = {
-        title: values.title,
-        content: values.content,
-        metaTitle: values.metaTitle || null,
-        metaDescription: values.metaDescription || null,
-        coverImage: values.coverImage || null,
-        tags: values.tags ?? [],
-        canonicalUri: values.canonicalUri || null,
-        contentWarning: values.contentWarning ?? null,
-      };
+        if (inFlightRef.current) {
+          needsResaveRef.current = true;
+          return;
+        }
 
-      const keepalive =
-        leavingRef.current &&
-        new Blob([JSON.stringify(body)]).size <= KEEPALIVE_MAX_BYTES;
+        inFlightRef.current = true;
+        needsResaveRef.current = false;
 
-      updatePost(
-        {
-          params: {
-            path: {
-              draftId: postId,
+        const saveCount = changeCountRef.current;
+        const values = getValues();
+
+        const body = {
+          title: values.title,
+          content: values.content,
+          metaTitle: values.metaTitle || null,
+          metaDescription: values.metaDescription || null,
+          coverImage: values.coverImage || null,
+          tags: values.tags ?? [],
+          canonicalUri: values.canonicalUri || null,
+          contentWarning: values.contentWarning ?? null,
+        };
+
+        const keepalive =
+          (leavingRef.current || document.visibilityState === "hidden") &&
+          new Blob([JSON.stringify(body)]).size <= KEEPALIVE_MAX_BYTES;
+
+        const finishSave = () => {
+          inFlightRef.current = false;
+
+          if (
+            needsResaveRef.current &&
+            !useEditorStore.getState().isDiscarding
+          ) {
+            needsResaveRef.current = false;
+            dispatchSave();
+          }
+        };
+
+        updatePost(
+          {
+            params: {
+              path: {
+                draftId: postId,
+              },
+            },
+            body,
+            keepalive,
+          },
+          {
+            // A newer change has a save queued or in flight, and that save
+            // reports the outcome, so this one must not leave the saving state.
+            onSuccess: () => {
+              if (
+                mountedRef.current &&
+                saveCount === changeCountRef.current &&
+                !needsResaveRef.current
+              ) {
+                setSaveState("saved");
+              }
+              finishSave();
+            },
+            onError: (error) => {
+              if (
+                mountedRef.current &&
+                saveCount === changeCountRef.current &&
+                !needsResaveRef.current
+              ) {
+                // A 409 explains why the draft cannot be saved right now, such as
+                // a publish in progress.
+                setSaveError(error.message);
+                setSaveState("error");
+              }
+              finishSave();
             },
           },
-          body,
-          keepalive,
-        },
-        {
-          // A newer change has a save queued or in flight, and that save
-          // reports the outcome, so this one must not leave the saving state.
-          onSuccess: () => {
-            if (saveCount !== changeCountRef.current) {
-              return;
-            }
-            setSaveState("saved");
-          },
-          onError: (error) => {
-            if (saveCount !== changeCountRef.current) {
-              return;
-            }
-            // A 409 explains why the draft cannot be saved right now, such as
-            // a publish in progress.
-            setSaveError(error.message);
-            setSaveState("error");
-          },
-        },
-      );
+        );
+      };
+
+      dispatchSave();
     },
     2000,
     [editor],
@@ -119,6 +164,7 @@ export const EditorSave = () => {
   useEffect(() => {
     if (isDiscarding) {
       wasDiscardingRef.current = true;
+      needsResaveRef.current = false;
       onAutoSave.cancel();
       return;
     }
