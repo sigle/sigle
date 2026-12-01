@@ -1007,6 +1007,49 @@ describe("drafts", () => {
   );
 
   it.effect(
+    "POST /api/drafts/:draftId/publish returns 409 when a post with the same ID already exists",
+    () =>
+      Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+        const ownerWallet = createTestSiwsCredentials("testnet");
+
+        yield* createTestWalletAddress({
+          userId,
+          address: ownerWallet.address,
+        });
+        yield* createTestDraft({ id: "draft-existing-id", userId });
+        yield* createTestPost({
+          id: "draft-existing-id",
+          arweaveTxId: "existing-arweave-tx",
+          userId,
+          signature: "different-signature",
+        });
+
+        const response = yield* publishDraftRequest(
+          client,
+          "draft-existing-id",
+          {
+            metadata: createSignedTestPostMetadata({
+              draftId: "draft-existing-id",
+              privateKey: ownerWallet.privateKey,
+            }),
+          },
+        );
+
+        const body =
+          yield* HttpClientResponse.schemaBodyJson(ErrorResponse)(response);
+
+        expect({
+          status: response.status,
+          message: body.message,
+        }).toStrictEqual({
+          status: 409,
+          message: "A post with this ID has already been published",
+        });
+      }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+
+  it.effect(
     "POST /api/drafts/:draftId/publish rejects metadata over the draft limits",
     () =>
       Effect.gen(function* () {
@@ -1348,7 +1391,7 @@ describe("drafts", () => {
 
         // Publishing schedules OpenTimestamps stamping and upgrading.
         const postOtsRow = yield* waitForPostOtsStatus(
-          ARWEAVE_TEST_UPLOAD_ID,
+          "draft-pub-1",
           "UPGRADED",
         );
 
@@ -1376,16 +1419,16 @@ describe("drafts", () => {
           },
           currentStatus: {
             status: "COMPLETED",
-            postId: ARWEAVE_TEST_UPLOAD_ID,
+            postId: "draft-pub-1",
             arweaveTxId: ARWEAVE_TEST_UPLOAD_ID,
           },
           completedJson: {
             status: "completed",
-            postId: ARWEAVE_TEST_UPLOAD_ID,
+            postId: "draft-pub-1",
             arweaveTxId: ARWEAVE_TEST_UPLOAD_ID,
           },
           deletedDraft: undefined,
-          createdPostId: ARWEAVE_TEST_UPLOAD_ID,
+          createdPostId: "draft-pub-1",
           createdPostArweaveId: ARWEAVE_TEST_UPLOAD_ID,
           otsStatus: "UPGRADED",
           otsTxId: "arweave-test-upload-id",
@@ -1396,7 +1439,7 @@ describe("drafts", () => {
           event: "draft published",
           properties: {
             draftId: "draft-pub-1",
-            postId: ARWEAVE_TEST_UPLOAD_ID,
+            postId: "draft-pub-1",
             arweaveId: ARWEAVE_TEST_UPLOAD_ID,
           },
         });
@@ -1484,7 +1527,7 @@ describe("drafts", () => {
 
           expect(finalStatus).toStrictEqual({
             status: "COMPLETED",
-            postId: "recovered-arweave-tx",
+            postId: "draft-flaky",
             arweaveTxId: "recovered-arweave-tx",
           });
         }).pipe(Effect.provide(layer));
@@ -1741,7 +1784,7 @@ describe("drafts", () => {
           .where(eq(draft.id, "draft-settling"));
 
         const posts = yield* db
-          .select({ id: post.id })
+          .select({ id: post.id, arweaveTxId: post.arweaveTxId })
           .from(post)
           .where(eq(post.draftId, "draft-settling"));
 
@@ -1752,7 +1795,9 @@ describe("drafts", () => {
         }).toStrictEqual({
           status: "COMPLETED",
           remainingDrafts: [],
-          posts: [{ id: ARWEAVE_TEST_UPLOAD_ID }],
+          posts: [
+            { id: "draft-settling", arweaveTxId: ARWEAVE_TEST_UPLOAD_ID },
+          ],
         });
       }).pipe(Effect.provide(makeTestServerLayer())),
   );

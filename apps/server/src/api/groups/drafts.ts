@@ -513,7 +513,7 @@ export const DraftsGroup = HttpApiGroup.make("drafts")
       .annotate(OpenApi.Summary, "Publish draft")
       .annotate(
         OpenApi.Description,
-        "Validates wallet-signed `PostMetadata` for the draft and queues an asynchronous publish to Arweave. Returns `202 Accepted` with a `Location` header to poll publish status.\n\n- **`403 Forbidden`**: Signed metadata exceeds the current plan's size limit (see `GET /api/me/limits`).\n- **`409 Conflict`**: A publish is already in progress for this draft or the signature was already published.\n- **`429 Too Many Requests`**: Publish quota or rate limit exceeded.",
+        "Validates wallet-signed `PostMetadata` for the draft and queues an asynchronous publish to Arweave. Returns `202 Accepted` with a `Location` header to poll publish status.\n\n- **`403 Forbidden`**: Signed metadata exceeds the current plan's size limit (see `GET /api/me/limits`).\n- **`409 Conflict`**: A publish is already in progress for this draft, a post with this ID already exists, or the signature was already published.\n- **`429 Too Many Requests`**: Publish quota or rate limit exceeded.",
       )
       .annotate(OpenApi.Transform, describeResponse(202, "Publish job queued."))
       .annotate(RateLimitPolicy, "draftPublish"),

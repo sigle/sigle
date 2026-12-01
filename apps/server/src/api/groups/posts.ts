@@ -27,7 +27,7 @@ export const POST_LIST_MAX_LIMIT = 100;
 
 export const PostListItem = Schema.Struct({
   id: Schema.String.annotate({
-    description: "Unique identifier of the post (its Arweave transaction ID).",
+    description: "Unique identifier of the post.",
   }),
   title: Schema.String.annotate({
     description: "Title of the post.",
@@ -117,7 +117,7 @@ export const PostOpenTimestamps = Schema.Struct({
 
 export const Post = Schema.Struct({
   id: Schema.String.annotate({
-    description: "Unique identifier of the post (its Arweave transaction ID).",
+    description: "Unique identifier of the post.",
   }),
   title: Schema.String.annotate({
     description: "Title of the post.",
@@ -239,7 +239,7 @@ export const PostsGroup = HttpApiGroup.make("posts")
     HttpApiEndpoint.get("get", "/:postId", {
       params: {
         postId: Schema.String.annotate({
-          description: "Post ID (its Arweave transaction ID).",
+          description: "Unique identifier of the post.",
         }),
       },
       success: HttpApiSchema.WithHeaders(Post, PublicCacheHeaders),

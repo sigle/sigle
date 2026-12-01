@@ -109,6 +109,7 @@ export const processPublishDraftJob = (
         ),
       ),
     );
+    const postId = postData.content.id;
 
     // Each publish generation has exactly one queue job, and the queue lock
     // keeps a job on a single worker, so no claim on the draft is needed. Every
@@ -145,6 +146,10 @@ export const processPublishDraftJob = (
             name: ArweaveTags.author,
             value: job.authorAddress,
           },
+          {
+            name: ArweaveTags.postId,
+            value: postId,
+          },
         ],
       });
 
@@ -178,7 +183,7 @@ export const processPublishDraftJob = (
           }
 
           yield* tx.insert(post).values({
-            id: arweaveTxId,
+            id: postId,
             draftId: job.draftId,
             version: fields.version,
             arweaveTxId,
@@ -200,7 +205,7 @@ export const processPublishDraftJob = (
           // anchors, so the hash is captured in the same transaction as the
           // post itself.
           yield* tx.insert(postOts).values({
-            postId: arweaveTxId,
+            postId,
             status: "PENDING",
             contentHash: sha256Hex(Buffer.from(job.metadataJson)),
           });
@@ -231,12 +236,12 @@ export const processPublishDraftJob = (
       event: "draft published",
       properties: {
         draftId: job.draftId,
-        postId: arweaveTxId,
+        postId,
         arweaveId: arweaveTxId,
       },
     });
 
-    return { coverImage: fields.coverImage, postId: arweaveTxId };
+    return { coverImage: fields.coverImage, postId };
   });
 
 export const markDraftPublishFailed = (

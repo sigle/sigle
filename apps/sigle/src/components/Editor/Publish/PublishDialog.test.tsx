@@ -136,7 +136,7 @@ describe("PublishDialog", () => {
           message: "Failed to check the publishing status, please try again",
         }),
       )
-      .mockResolvedValueOnce(Result.ok({ postId: "tx1", arweaveTxId: "tx1" }));
+      .mockResolvedValueOnce(Result.ok({ postId: "d1", arweaveTxId: "tx1" }));
 
     renderDialog();
 
@@ -144,7 +144,7 @@ describe("PublishDialog", () => {
     await user.click(await screen.findByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/tx1"));
+      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/d1"));
     }, NAVIGATION_TIMEOUT);
     expect(request).toHaveBeenCalledTimes(1);
     expect(mutateAsync).toHaveBeenCalledTimes(1);
@@ -157,7 +157,7 @@ describe("PublishDialog", () => {
       .mockResolvedValueOnce(
         Result.err({ message: "Failed to publish post", failed: true }),
       )
-      .mockResolvedValueOnce(Result.ok({ postId: "tx1", arweaveTxId: "tx1" }));
+      .mockResolvedValueOnce(Result.ok({ postId: "d1", arweaveTxId: "tx1" }));
 
     renderDialog();
 
@@ -165,7 +165,7 @@ describe("PublishDialog", () => {
     await user.click(await screen.findByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/tx1"));
+      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/d1"));
     }, NAVIGATION_TIMEOUT);
     expect(push).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledTimes(2);
@@ -176,7 +176,7 @@ describe("PublishDialog", () => {
     const user = userEvent.setup();
     mutateAsync.mockRejectedValueOnce(new Error("Server error"));
     waitForCompletion.mockResolvedValue(
-      Result.ok({ postId: "tx1", arweaveTxId: "tx1" }),
+      Result.ok({ postId: "d1", arweaveTxId: "tx1" }),
     );
 
     renderDialog();
@@ -193,7 +193,7 @@ describe("PublishDialog", () => {
   it("resumes a publish in progress when the draft opens", async () => {
     useEditorStore.setState({ publishOpen: false });
     waitForCompletion.mockResolvedValue(
-      Result.ok({ postId: "tx2", arweaveTxId: "tx2" }),
+      Result.ok({ postId: "d1", arweaveTxId: "tx2" }),
     );
 
     renderDialog("processing");
@@ -202,7 +202,7 @@ describe("PublishDialog", () => {
       await screen.findByText("Uploading data to Arweave"),
     ).toBeInTheDocument();
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/tx2"));
+      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/d1"));
     }, NAVIGATION_TIMEOUT);
     expect(request).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
@@ -221,7 +221,7 @@ describe("PublishDialog", () => {
       expect(waitForCompletion).toHaveBeenCalled();
     });
     unmount();
-    resolve(Result.ok({ postId: "tx3", arweaveTxId: "tx3" }));
+    resolve(Result.ok({ postId: "d1", arweaveTxId: "tx3" }));
 
     // Longer than the dialog's 1 s pause before it navigates.
     await new Promise((done) => {
@@ -256,7 +256,7 @@ describe("PublishDialog", () => {
 
   it("shows the progress when the draft starts publishing after mount", async () => {
     waitForCompletion.mockResolvedValue(
-      Result.ok({ postId: "tx3", arweaveTxId: "tx3" }),
+      Result.ok({ postId: "d1", arweaveTxId: "tx3" }),
     );
     const dialog = (publishStatus: "processing" | null) => (
       <EditorFormProvider post={{ ...post, publishStatus }}>
@@ -274,7 +274,7 @@ describe("PublishDialog", () => {
       screen.queryByRole("button", { name: "Publish now" }),
     ).not.toBeInTheDocument();
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/tx3"));
+      expect(push).toHaveBeenCalledWith(expect.stringContaining("/p/d1"));
     }, NAVIGATION_TIMEOUT);
     expect(request).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
