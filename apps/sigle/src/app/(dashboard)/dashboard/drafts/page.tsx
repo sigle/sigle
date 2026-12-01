@@ -236,13 +236,23 @@ const Draft = ({
               }
             />
             {draft.postId !== null ? (
-              <DropdownMenuItem
-                render={
-                  <NextLink href={Routes.post({ postId: draft.postId })}>
-                    View published
-                  </NextLink>
-                }
-              />
+              draft.postHidden ? (
+                <DropdownMenuItem
+                  render={
+                    <NextLink href="/dashboard/published">
+                      View in Published
+                    </NextLink>
+                  }
+                />
+              ) : (
+                <DropdownMenuItem
+                  render={
+                    <NextLink href={Routes.post({ postId: draft.postId })}>
+                      View published
+                    </NextLink>
+                  }
+                />
+              )
             ) : null}
             <DropdownMenuItem
               variant="destructive"

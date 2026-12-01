@@ -58,6 +58,7 @@ export const PostUserActions = ({ post }: PostUserActionsProps) => {
     queryClient.removeQueries({
       queryKey: sigleApiClient.queryOptions("get", "/api/posts/{postId}", {
         params: { path: { postId } },
+        cache: "no-cache",
       }).queryKey,
     });
     router.push("/dashboard/published");

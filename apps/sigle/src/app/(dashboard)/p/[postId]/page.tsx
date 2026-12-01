@@ -63,10 +63,12 @@ export default async function Post(props: Props) {
   }
 
   // Hand the result to the client query, so the browser doesn't fetch it again.
+  // Keep `cache: "no-cache"` aligned with `PostClientPage` so the query keys match.
   const queryClient = new QueryClient();
   queryClient.setQueryData(
     sigleApiClient.queryOptions("get", "/api/posts/{postId}", {
       params: { path: { postId } },
+      cache: "no-cache",
     }).queryKey,
     data,
   );

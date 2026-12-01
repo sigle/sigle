@@ -223,6 +223,10 @@ export const DraftListItem = Schema.Struct({
     description:
       "ID of the published post this draft is editing, or `null` for an unpublished story.",
   }),
+  postHidden: Schema.Boolean.annotate({
+    description:
+      "Whether the published post being edited is currently hidden from Sigle (`false` for unpublished drafts).",
+  }),
   title: Schema.String.annotate({
     description: "Title of the draft.",
   }),

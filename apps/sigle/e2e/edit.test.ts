@@ -186,6 +186,22 @@ test.describe("editing published stories", () => {
     await page.waitForURL(`/p/${postId}/edit`);
 
     await replaceDraft(page, revised);
+
+    // In Drafts, a working draft of a hidden post routes to /dashboard/published
+    // instead of a 404 public post URL.
+    await page.goto("/dashboard/drafts");
+    const hiddenDraftRow = page
+      .getByRole("listitem")
+      .filter({ hasText: revised.title });
+    await hiddenDraftRow.getByRole("button", { name: "Draft actions" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "View published" }),
+    ).toBeHidden();
+    await expect(
+      page.getByRole("menuitem", { name: "View in Published" }),
+    ).toBeVisible();
+
+    await page.goto(`/p/${postId}/edit`);
     await publishUpdate(page, { hidden: true });
 
     const updatedHiddenRow = page

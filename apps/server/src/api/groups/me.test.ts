@@ -339,6 +339,15 @@ describe("pOST /api/me/posts/:postId/edit", () => {
         const hiddenDraft =
           yield* HttpClientResponse.schemaBodyJson(Draft)(hiddenEdit);
 
+        const draftsResponse = yield* author.client.get("/api/drafts");
+        const draftsBody =
+          yield* HttpClientResponse.schemaBodyJson(DraftListResponse)(
+            draftsResponse,
+          );
+        const listedHiddenDraft = draftsBody.results.find(
+          (item) => item.id === "hidden-edit-post",
+        );
+
         // Fill the remaining draft slots so another edit hits DRAFT_COUNT_LIMIT.
         yield* Effect.forEach(
           Array.from({ length: DRAFT_COUNT_LIMIT - 1 }),
@@ -358,10 +367,12 @@ describe("pOST /api/me/posts/:postId/edit", () => {
         expect({
           hiddenStatus: hiddenEdit.status,
           postHidden: hiddenDraft.postHidden,
+          listedPostHidden: listedHiddenDraft?.postHidden,
           overLimitStatus: overLimit.status,
         }).toStrictEqual({
           hiddenStatus: 200,
           postHidden: true,
+          listedPostHidden: true,
           overLimitStatus: 403,
         });
       }).pipe(Effect.provide(makeTestServerLayer())),

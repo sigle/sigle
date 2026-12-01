@@ -153,4 +153,31 @@ describe("editor save - leave guard", () => {
     expect(event.defaultPrevented).toBe(false);
     expect(mutate).not.toHaveBeenCalled();
   });
+
+  it("resumes autosaving when a discard fails while a save was pending", async () => {
+    render(
+      <EditorFormProvider post={{ ...defaultPost, postId: defaultPost.id }}>
+        <EditorTipTap />
+        <EditorSave />
+      </EditorFormProvider>,
+    );
+
+    await waitFor(() => {
+      expect(useEditorStore.getState().editor).toBeDefined();
+    });
+
+    useEditorStore.getState().editor?.commands.insertContent("Unsaved");
+    useEditorStore.getState().setIsDiscarding(true);
+    expect(mutate).not.toHaveBeenCalled();
+
+    // Discard fails and clears `isDiscarding`: autosave must resume.
+    useEditorStore.getState().setIsDiscarding(false);
+
+    await waitFor(
+      () => {
+        expect(mutate).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 3000 },
+    );
+  }, 10_000);
 });

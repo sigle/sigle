@@ -151,6 +151,7 @@ export const PublishDialog = ({
       queryClient.invalidateQueries({
         queryKey: sigleApiClient.queryOptions("get", "/api/posts/{postId}", {
           params: { path: { postId: targetPostId } },
+          cache: "no-cache",
         }).queryKey,
       }),
       queryClient.invalidateQueries({

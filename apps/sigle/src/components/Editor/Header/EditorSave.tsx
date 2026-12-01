@@ -34,6 +34,8 @@ export const EditorSave = () => {
   const changeCountRef = useRef(0);
   // True while the save is dispatched because the writer is leaving the page.
   const leavingRef = useRef(false);
+  // Tracks whether `isDiscarding` previously cancelled a pending save.
+  const wasDiscardingRef = useRef(false);
 
   const { watch, getValues } = useFormContext<EditorPostFormData>();
 
@@ -116,9 +118,20 @@ export const EditorSave = () => {
 
   useEffect(() => {
     if (isDiscarding) {
+      wasDiscardingRef.current = true;
       onAutoSave.cancel();
+      return;
     }
-  }, [isDiscarding, onAutoSave]);
+
+    if (wasDiscardingRef.current) {
+      wasDiscardingRef.current = false;
+      // Discard failed while a save was pending: schedule a save with the
+      // current form values so the draft isn't left stuck in "saving".
+      if (saveState === "saving") {
+        onAutoSave();
+      }
+    }
+  }, [isDiscarding, saveState, onAutoSave]);
 
   // When the form is changing, we start a timer to save the post
   // We wait for the editor to be ready before listening to changes
