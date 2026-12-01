@@ -16,6 +16,8 @@ test.describe("publishing", () => {
     await page.goto("/");
     await signIn();
     await startDraft(page);
+    const draftId = new URL(page.url()).pathname.split("/").at(-2) ?? "";
+    expect(draftId).not.toBe("");
     await writeDraft(page, draft);
     await publishDraft(page);
 
@@ -25,9 +27,10 @@ test.describe("publishing", () => {
 
     await expect(page.getByText(draft.content)).toBeVisible();
 
-    // Written by the wallet of the test, and stored under its Arweave
-    // transaction id, which is the id of the post.
+    // The public URL keeps the post's permanent ID from the draft, independent
+    // of its Arweave transaction ID.
     const postId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    expect(postId).toBe(draftId);
 
     const author = `${wallet.address.slice(0, 6)}...${wallet.address.slice(-4)}`;
 
@@ -37,7 +40,15 @@ test.describe("publishing", () => {
 
     await expect(page.getByText("Stored on Arweave")).toBeVisible();
     await page.getByRole("button", { name: "Verify it yourself" }).click();
-    await expect(page.getByTitle(postId)).toBeVisible();
+
+    const arweaveLink = page.getByRole("link", { name: "View on Arweave" });
+    await expect(arweaveLink).toBeVisible();
+
+    const arweaveHref = (await arweaveLink.getAttribute("href")) ?? "";
+    const arweaveTxId = new URL(arweaveHref).pathname.split("/").at(-1) ?? "";
+    expect(arweaveTxId).not.toBe("");
+    expect(arweaveTxId).not.toBe(postId);
+    await expect(page.getByTitle(arweaveTxId)).toBeVisible();
 
     // The page is public: a visitor without a session reads the same story.
     await context.clearCookies();

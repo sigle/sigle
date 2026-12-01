@@ -294,7 +294,7 @@ export interface paths {
      * @description Validates wallet-signed `PostMetadata` for the draft and queues an asynchronous publish to Arweave. Returns `202 Accepted` with a `Location` header to poll publish status.
      *
      *     - **`403 Forbidden`**: Signed metadata exceeds the current plan's size limit (see `GET /api/me/limits`).
-     *     - **`409 Conflict`**: A publish is already in progress for this draft or the signature was already published.
+     *     - **`409 Conflict`**: A publish is already in progress for this draft, a post with this ID already exists, or the signature was already published.
      *     - **`429 Too Many Requests`**: Publish quota or rate limit exceeded.
      */
     post: operations["drafts.publish"];
@@ -459,7 +459,7 @@ export interface components {
       $schema: "https://json-schemas.sigle.io/posts/1.0.0.json";
       /** @description Post content and metadata signed by the author. */
       content: {
-        /** @description Unique identifier of the post (matches the draft ID when publishing via the API). */
+        /** @description Permanent unique identifier of the post, used in the post URL (matches the draft ID when publishing via the API). */
         id: string;
         /** @description Stacks address of the author, the wallet that signs the post. */
         author: string;
@@ -715,7 +715,7 @@ export interface components {
     };
     /** @description Summary of one of the authenticated user's published posts, including visibility status. */
     MyPostListItem: {
-      /** @description Unique identifier of the post (its Arweave transaction ID). */
+      /** @description Unique identifier of the post. */
       id: string;
       /** @description Title of the post. */
       title: string;
@@ -795,7 +795,7 @@ export interface components {
     };
     /** @description A published post with full Markdown content, author profile, and on-chain proofs. */
     Post: {
-      /** @description Unique identifier of the post (its Arweave transaction ID). */
+      /** @description Unique identifier of the post. */
       id: string;
       /** @description Title of the post. */
       title: string;
@@ -869,7 +869,7 @@ export interface components {
     };
     /** @description Summary of a published post returned in list endpoints. */
     PostListItem: {
-      /** @description Unique identifier of the post (its Arweave transaction ID). */
+      /** @description Unique identifier of the post. */
       id: string;
       /** @description Title of the post. */
       title: string;
@@ -973,7 +973,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description Post ID (its Arweave transaction ID). */
+        /** @description Unique identifier of the post. */
         postId: string;
       };
       cookie?: never;
@@ -1292,7 +1292,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description Post ID (its Arweave transaction ID). */
+        /** @description Unique identifier of the post. */
         postId: string;
       };
       cookie?: never;

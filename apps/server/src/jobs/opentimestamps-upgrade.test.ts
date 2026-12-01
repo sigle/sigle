@@ -64,6 +64,7 @@ const makeUpgradeTestLayer = (options: {
 
 const seedPostWithPendingProof = (options: {
   readonly postId: string;
+  readonly arweaveTxId?: string;
   readonly status?: "PENDING" | "FAILED";
 }) =>
   Effect.gen(function* () {
@@ -72,7 +73,7 @@ const seedPostWithPendingProof = (options: {
     yield* createTestPost({
       id: options.postId,
       userId: user.id,
-      arweaveTxId: options.postId,
+      arweaveTxId: options.arweaveTxId ?? `ar-${options.postId}`,
     });
 
     yield* createTestPostOts({
@@ -146,8 +147,8 @@ describe("opentimestamps upgrade job", () => {
           uploadContentType: "application/vnd.opentimestamps.ots",
           uploadFile: OTS_TEST_UPGRADED_PROOF,
           uploadTags: [
-            { name: "Original-Tx", value: "post-success" },
-            { name: "Root-TX", value: "post-success" },
+            { name: "Original-Tx", value: "ar-post-success" },
+            { name: "Root-TX", value: "ar-post-success" },
             { name: "Type", value: "opentimestamps" },
           ],
         });

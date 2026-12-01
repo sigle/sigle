@@ -548,6 +548,19 @@ export const publishDraft = (
       });
     }
 
+    const [existingPostWithId] = yield* db
+      .select({ id: post.id })
+      .from(post)
+      .where(eq(post.id, draftId))
+      .limit(1)
+      .pipe(Effect.orDie);
+
+    if (existingPostWithId) {
+      return yield* new Conflict({
+        message: "A post with this ID has already been published",
+      });
+    }
+
     // Counting the limits and accepting the publish is one step, see
     // `publishLock`.
     const generation = yield* publishLock.withPermit(

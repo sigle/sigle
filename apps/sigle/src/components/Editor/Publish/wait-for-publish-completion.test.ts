@@ -47,7 +47,7 @@ describe("waitForPublishCompletion", () => {
         status("pending"),
         Response.json({
           status: "completed",
-          postId: "tx1",
+          postId: "d1",
           arweaveTxId: "tx1",
         }),
       ]),
@@ -55,7 +55,7 @@ describe("waitForPublishCompletion", () => {
 
     expect(result.isOk()).toBe(true);
     expect(okValue(result)).toStrictEqual({
-      postId: "tx1",
+      postId: "d1",
       arweaveTxId: "tx1",
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);

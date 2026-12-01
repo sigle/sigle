@@ -189,7 +189,7 @@ export const MeGroup = HttpApiGroup.make("me")
     HttpApiEndpoint.put("updatePostVisibility", "/posts/:postId/visibility", {
       params: {
         postId: Schema.String.annotate({
-          description: "Post ID (its Arweave transaction ID).",
+          description: "Unique identifier of the post.",
         }),
       },
       payload: PostVisibilityPayload,

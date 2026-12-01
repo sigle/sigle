@@ -33,10 +33,19 @@ describe("post Arweave block heights", () => {
     Effect.gen(function* () {
       const user = yield* createTestUser();
 
-      yield* createTestPost({ id: "post-mined", userId: user.id });
-      yield* createTestPost({ id: "post-pending", userId: user.id });
+      yield* createTestPost({
+        id: "post-mined",
+        arweaveTxId: "ar-post-mined",
+        userId: user.id,
+      });
+      yield* createTestPost({
+        id: "post-pending",
+        arweaveTxId: "ar-post-pending",
+        userId: user.id,
+      });
       yield* createTestPost({
         id: "post-recorded",
+        arweaveTxId: "ar-post-recorded",
         userId: user.id,
         arweaveBlockHeight: 1_500_000,
       });
@@ -55,9 +64,9 @@ describe("post Arweave block heights", () => {
       Effect.provide(
         makeTestLayer(
           new Map([
-            ["post-mined", 1_587_342],
+            ["ar-post-mined", 1_587_342],
             // Already recorded posts are not looked up again.
-            ["post-recorded", 1_600_000],
+            ["ar-post-recorded", 1_600_000],
           ]),
         ),
       ),

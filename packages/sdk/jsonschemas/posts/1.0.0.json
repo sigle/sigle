@@ -18,7 +18,7 @@
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^\\S+$",
-          "description": "Unique identifier of the post (matches the draft ID when publishing via the API)."
+          "description": "Permanent unique identifier of the post, used in the post URL (matches the draft ID when publishing via the API)."
         },
         "author": {
           "type": "string",

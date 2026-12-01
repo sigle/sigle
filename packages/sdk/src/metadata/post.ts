@@ -97,7 +97,7 @@ export const PostMetadataDetailsSchema = z
       })
       .meta({
         description:
-          "Unique identifier of the post (matches the draft ID when publishing via the API).",
+          "Permanent unique identifier of the post, used in the post URL (matches the draft ID when publishing via the API).",
       }),
     author: StacksAddressSchema.meta({
       description:

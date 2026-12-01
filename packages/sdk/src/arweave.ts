@@ -4,4 +4,5 @@
 export const ArweaveTags = {
   appName: "App-Name",
   author: "Author",
+  postId: "Post-Id",
 } as const;

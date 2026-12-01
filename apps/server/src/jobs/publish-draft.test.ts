@@ -35,25 +35,28 @@ import { PostHogService } from "@/services/posthog";
 import { createTestDraft, createTestUser } from "@/test/helpers";
 import { TestDatabaseLayer } from "@/test/layer";
 
-const sampleMetadataJson = JSON.stringify({
-  $schema: PostMetadataSchemaId.LATEST,
-  content: {
-    id: "draft-1",
-    author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
-    title: "Post Title",
-    body: "# Hello Sigle",
-    metaTitle: "SEO Title",
-    metaDescription: "SEO Description",
-    canonicalUri: "https://sigle.io/p/1",
-    tags: ["web3", "effect"],
-    contentWarning: "SENSITIVE",
-    coverImage: {
-      url: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+const makeSampleMetadataJson = (id = "draft-1"): string =>
+  JSON.stringify({
+    $schema: PostMetadataSchemaId.LATEST,
+    content: {
+      id,
+      author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+      title: "Post Title",
+      body: "# Hello Sigle",
+      metaTitle: "SEO Title",
+      metaDescription: "SEO Description",
+      canonicalUri: "https://sigle.io/p/1",
+      tags: ["web3", "effect"],
+      contentWarning: "SENSITIVE",
+      coverImage: {
+        url: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+      },
     },
-  },
-  // Jobs carry signed metadata: the publish handler verified the signature.
-  signature: "a".repeat(130),
-});
+    // Jobs carry signed metadata: the publish handler verified the signature.
+    signature: "a".repeat(130),
+  });
+
+const sampleMetadataJson = makeSampleMetadataJson();
 
 const waitForDraftStatus = (draftId: string, status: string) =>
   Effect.gen(function* () {
@@ -138,7 +141,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
           });
 
           expect(published).toStrictEqual({
-            postId: "arweave-tx-001",
+            postId: "draft-1",
             coverImage:
               "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
           });
@@ -153,12 +156,12 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
           const [createdPost] = yield* db
             .select()
             .from(post)
-            .where(eq(post.id, "arweave-tx-001"));
+            .where(eq(post.id, "draft-1"));
 
           const [createdPostOts] = yield* db
             .select()
             .from(postOts)
-            .where(eq(postOts.postId, "arweave-tx-001"));
+            .where(eq(postOts.postId, "draft-1"));
 
           const [createdMediaImage] = yield* db
             .select()
@@ -193,7 +196,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             mediaStatus: createdMediaImage.status,
             mediaMimeType: createdMediaImage.mimeType,
           }).toStrictEqual({
-            id: "arweave-tx-001",
+            id: "draft-1",
             draftId: "draft-1",
             arweaveTxId: "arweave-tx-001",
             arweaveBlockHeight: null,
@@ -228,6 +231,10 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
                 name: "Author",
                 value: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
               },
+              {
+                name: "Post-Id",
+                value: "draft-1",
+              },
             ],
           });
 
@@ -237,7 +244,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
               event: "draft published",
               properties: {
                 draftId: "draft-1",
-                postId: "arweave-tx-001",
+                postId: "draft-1",
                 arweaveId: "arweave-tx-001",
               },
             },
@@ -275,7 +282,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             userId: user.id,
             authorAddress: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
             signature: "sig-checkpointed",
-            metadataJson: sampleMetadataJson,
+            metadataJson: makeSampleMetadataJson("draft-checkpointed"),
             generation: 0,
           });
 
@@ -284,7 +291,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
           const [createdPost] = yield* db
             .select()
             .from(post)
-            .where(eq(post.id, "existing-arweave-tx"));
+            .where(eq(post.id, "draft-checkpointed"));
 
           expect(createdPost.draftId).toBe("draft-checkpointed");
           expect(createdPost.arweaveTxId).toBe("existing-arweave-tx");
@@ -463,7 +470,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             userId: user.id,
             authorAddress: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
             signature: "sig-retaken",
-            metadataJson: sampleMetadataJson,
+            metadataJson: makeSampleMetadataJson("draft-retaken"),
             generation: 0,
           };
 
@@ -478,7 +485,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
           const published = yield* processPublishDraftJob(job);
 
           const posts = yield* db
-            .select({ id: post.id })
+            .select({ id: post.id, arweaveTxId: post.arweaveTxId })
             .from(post)
             .where(eq(post.draftId, "draft-retaken"));
 
@@ -487,8 +494,8 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             posts,
             uploadCalls: calls,
           }).toStrictEqual({
-            published: "retaken-arweave-tx",
-            posts: [{ id: "retaken-arweave-tx" }],
+            published: "draft-retaken",
+            posts: [{ id: "draft-retaken", arweaveTxId: "retaken-arweave-tx" }],
             uploadCalls: 2,
           });
         }).pipe(Effect.provide(layer));
