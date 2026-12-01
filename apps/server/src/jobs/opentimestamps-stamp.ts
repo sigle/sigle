@@ -25,15 +25,16 @@ const stampRetrySchedule: Schedule.Schedule<unknown, number> =
   );
 
 export const OpenTimestampsStampJobSchema = Schema.Struct({
-  postId: Schema.String,
+  revisionId: Schema.String,
 });
 
 export type OpenTimestampsStampJob = typeof OpenTimestampsStampJobSchema.Type;
 
-export const otsStampJobId = (postId: string): string => `ots-stamp:${postId}`;
+export const otsStampJobId = (revisionId: string): string =>
+  `ots-stamp:${revisionId}`;
 
-export const otsUpgradeJobId = (postId: string): string =>
-  `ots-upgrade:${postId}`;
+export const otsUpgradeJobId = (revisionId: string): string =>
+  `ots-upgrade:${revisionId}`;
 
 export const processOpenTimestampsStampJob = (
   job: OpenTimestampsStampJob,
@@ -55,7 +56,7 @@ export const processOpenTimestampsStampJob = (
         pendingProof: postOts.pendingProof,
       })
       .from(postOts)
-      .where(eq(postOts.postId, job.postId))
+      .where(eq(postOts.revisionId, job.revisionId))
       .limit(1)
       .pipe(Effect.orDie);
 
@@ -75,12 +76,15 @@ export const processOpenTimestampsStampJob = (
           pendingProof: proof,
           updatedAt: new Date(),
         })
-        .where(eq(postOts.postId, job.postId))
+        .where(eq(postOts.revisionId, job.revisionId))
         .pipe(Effect.orDie);
     }
 
     yield* opentimestampsUpgradeJob
-      .offer({ postId: job.postId }, { id: otsUpgradeJobId(job.postId) })
+      .offer(
+        { revisionId: job.revisionId },
+        { id: otsUpgradeJobId(job.revisionId) },
+      )
       .pipe(Effect.orDie);
   });
 
@@ -93,7 +97,7 @@ export const markOpenTimestampsStampFailed = (
     yield* db
       .update(postOts)
       .set({ status: "FAILED", updatedAt: new Date() })
-      .where(eq(postOts.postId, job.postId))
+      .where(eq(postOts.revisionId, job.revisionId))
       .pipe(
         Effect.retry({
           schedule: Schedule.exponential("100 millis"),
@@ -101,7 +105,7 @@ export const markOpenTimestampsStampFailed = (
         }),
         Effect.catchCause((cause) =>
           Effect.logError(
-            `Failed to mark post ${job.postId} OpenTimestamps stamp as FAILED`,
+            `Failed to mark revision ${job.revisionId} OpenTimestamps stamp as FAILED`,
             cause,
           ),
         ),
@@ -116,7 +120,7 @@ export const opentimestampsStampJob = defineJob({
   concurrency: 2,
   process: (job) => processOpenTimestampsStampJob(job),
   onFinalFailure: (job) => markOpenTimestampsStampFailed(job),
-  reportPayload: (job) => ({ postId: job.postId }),
+  reportPayload: (job) => ({ revisionId: job.revisionId }),
 });
 
 export const OpenTimestampsStampWorkerLive = opentimestampsStampJob

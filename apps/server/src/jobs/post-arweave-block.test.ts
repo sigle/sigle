@@ -2,9 +2,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { asc } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { Database } from "@/db";
-import { post } from "@/db/schema";
+import { post, postRevision } from "@/db/schema";
 import { ArweaveService, BLOCK_HEIGHTS_MAX_IDS } from "@/services/arweave";
-import { createTestPost, createTestUser } from "@/test/helpers";
+import {
+  createTestPost,
+  createTestPostRevision,
+  createTestUser,
+} from "@/test/helpers";
 import { TestDatabaseLayer } from "@/test/layer";
 import { recordPostArweaveBlocks } from "./post-arweave-block";
 
@@ -104,4 +108,54 @@ describe("post Arweave block heights", () => {
       });
     }).pipe(Effect.provide(makeTestLayer(new Map([[lastPostId, 1_587_400]]))));
   });
+
+  it.effect(
+    "records block heights on all revisions and only syncs the current revision to post",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const user = yield* createTestUser();
+
+        yield* createTestPost({
+          id: "post-edited",
+          currentRevision: 2,
+          revisionId: "post-edited:r2",
+          arweaveTxId: "ar-rev-2",
+          userId: user.id,
+        });
+        yield* createTestPostRevision({
+          id: "post-edited:r1",
+          postId: "post-edited",
+          revision: 1,
+          arweaveTxId: "ar-rev-1",
+          userId: user.id,
+        });
+
+        const result = yield* recordPostArweaveBlocks;
+
+        const revisions = yield* db
+          .select({
+            id: postRevision.id,
+            arweaveBlockHeight: postRevision.arweaveBlockHeight,
+          })
+          .from(postRevision)
+          .orderBy(asc(postRevision.id));
+
+        expect({
+          result,
+          revisions,
+          postBlockHeights: yield* readBlockHeights,
+        }).toStrictEqual({
+          result: { recorded: 1 },
+          revisions: [
+            { id: "post-edited:r1", arweaveBlockHeight: 1_587_100 },
+            { id: "post-edited:r2", arweaveBlockHeight: null },
+          ],
+          // Older revision mining does not overwrite the pending current revision on `post`.
+          postBlockHeights: { "post-edited": null },
+        });
+      }).pipe(
+        Effect.provide(makeTestLayer(new Map([["ar-rev-1", 1_587_100]]))),
+      ),
+  );
 });

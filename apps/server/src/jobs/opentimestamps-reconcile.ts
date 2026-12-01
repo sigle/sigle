@@ -23,7 +23,7 @@ export const reconcileOpenTimestamps = Effect.gen(function* () {
   const cutoff = new Date(Date.now() - OT_RECONCILE_STALE_MILLIS);
 
   const staleRows = yield* db
-    .select({ postId: postOts.postId })
+    .select({ revisionId: postOts.revisionId })
     .from(postOts)
     .where(
       and(
@@ -36,7 +36,7 @@ export const reconcileOpenTimestamps = Effect.gen(function* () {
     .pipe(Effect.orDie);
 
   for (const row of staleRows) {
-    const jobId = otsStampJobId(row.postId);
+    const jobId = otsStampJobId(row.revisionId);
 
     const jobState = yield* admin.getJobState(
       opentimestampsStampJob.name,
@@ -45,11 +45,11 @@ export const reconcileOpenTimestamps = Effect.gen(function* () {
 
     if (jobState === null) {
       yield* opentimestampsStampJob
-        .offer({ postId: row.postId }, { id: jobId })
+        .offer({ revisionId: row.revisionId }, { id: jobId })
         .pipe(Effect.orDie);
 
       yield* Effect.logInfo("Re-offered lost OpenTimestamps stamp job", {
-        postId: row.postId,
+        revisionId: row.revisionId,
       });
     }
   }

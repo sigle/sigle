@@ -9,7 +9,13 @@ import { findExplorerAddresses, findProfiles } from "@/api/handlers/users";
 import { PUBLIC_CACHE_CONTROL } from "@/api/middleware/etag";
 import { NotFound } from "@/api/schemas";
 import { Database } from "@/db";
-import { mediaImage, post, postOts, walletAddress } from "@/db/schema";
+import {
+  mediaImage,
+  post,
+  postOts,
+  postRevision,
+  walletAddress,
+} from "@/db/schema";
 import { parseStacksAddress } from "@/lib/stacks-address";
 import { findPrimaryWalletAddresses } from "@/services/users";
 
@@ -172,7 +178,14 @@ export const getPost = (postId: string) =>
         })
         .from(post)
         .leftJoin(mediaImage, eq(mediaImage.id, post.coverImage))
-        .leftJoin(postOts, eq(postOts.postId, post.id))
+        .leftJoin(
+          postRevision,
+          and(
+            eq(postRevision.postId, post.id),
+            eq(postRevision.revision, post.currentRevision),
+          ),
+        )
+        .leftJoin(postOts, eq(postOts.revisionId, postRevision.id))
         // A hidden post is a 404 for everyone, its author included.
         .where(and(eq(post.id, postId), isNull(post.hiddenAt)))
         .limit(1)

@@ -14,7 +14,7 @@ import type { ArweaveUploadOptions } from "@/services/arweave";
 import type { PostHogEvent } from "@/services/posthog";
 import { AppConfig } from "@/config";
 import { Database } from "@/db";
-import { draft, mediaImage, post, postOts } from "@/db/schema";
+import { draft, mediaImage, post, postOts, postRevision } from "@/db/schema";
 import { makeQueuesTestLayer } from "@/jobs";
 import {
   markDraftPublishFailed,
@@ -142,6 +142,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
 
           expect(published).toStrictEqual({
             postId: "draft-1",
+            revisionId: expect.any(String),
             coverImage:
               "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
           });
@@ -158,10 +159,15 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             .from(post)
             .where(eq(post.id, "draft-1"));
 
+          const [createdRevision] = yield* db
+            .select()
+            .from(postRevision)
+            .where(eq(postRevision.postId, "draft-1"));
+
           const [createdPostOts] = yield* db
             .select()
             .from(postOts)
-            .where(eq(postOts.postId, "draft-1"));
+            .where(eq(postOts.revisionId, createdRevision.id));
 
           const [createdMediaImage] = yield* db
             .select()
@@ -176,6 +182,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
           expect({
             id: createdPost.id,
             draftId: createdPost.draftId,
+            currentRevision: createdPost.currentRevision,
             arweaveTxId: createdPost.arweaveTxId,
             arweaveBlockHeight: createdPost.arweaveBlockHeight,
             version: createdPost.version,
@@ -191,6 +198,12 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             contentWarning: createdPost.contentWarning,
             signature: createdPost.signature,
             userId: createdPost.userId,
+            revisionId: createdRevision.id,
+            revisionNumber: createdRevision.revision,
+            revisionArweaveTxId: createdRevision.arweaveTxId,
+            revisionFromDraft: createdRevision.fromDraft,
+            otsRevisionId: createdPostOts.revisionId,
+            otsPostId: createdPostOts.postId,
             otsStatus: createdPostOts.status,
             otsContentHash: createdPostOts.contentHash,
             mediaStatus: createdMediaImage.status,
@@ -198,6 +211,7 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
           }).toStrictEqual({
             id: "draft-1",
             draftId: "draft-1",
+            currentRevision: 1,
             arweaveTxId: "arweave-tx-001",
             arweaveBlockHeight: null,
             version: "1.0.0",
@@ -215,6 +229,12 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
             contentWarning: "SENSITIVE",
             signature: "sig-001",
             userId: user.id,
+            revisionId: published?.revisionId,
+            revisionNumber: 1,
+            revisionArweaveTxId: "arweave-tx-001",
+            revisionFromDraft: true,
+            otsRevisionId: published?.revisionId,
+            otsPostId: "draft-1",
             otsStatus: "PENDING",
             otsContentHash: sha256Hex(Buffer.from(sampleMetadataJson)),
             mediaStatus: "PENDING",

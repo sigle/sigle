@@ -37,7 +37,7 @@ import {
 } from "@/api/schemas";
 import { AppConfig } from "@/config";
 import { Database } from "@/db";
-import { draft, post } from "@/db/schema";
+import { draft, post, postRevision } from "@/db/schema";
 import {
   PUBLISH_DRAFT_STALE_MILLIS,
   publishDraftJob,
@@ -536,9 +536,9 @@ export const publishDraft = (
     }
 
     const [existingPostWithSignature] = yield* db
-      .select({ id: post.id })
-      .from(post)
-      .where(eq(post.signature, signature))
+      .select({ id: postRevision.id })
+      .from(postRevision)
+      .where(eq(postRevision.signature, signature))
       .limit(1)
       .pipe(Effect.orDie);
 

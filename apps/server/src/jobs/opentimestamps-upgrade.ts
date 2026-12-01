@@ -4,7 +4,7 @@ import type { TerminalJobError } from "@/queue/core";
 import type { ArweaveUploadError } from "@/services/arweave";
 import type { OtsUpgradeFailure } from "@/services/opentimestamps";
 import { Database } from "@/db";
-import { post, postOts } from "@/db/schema";
+import { postOts, postRevision } from "@/db/schema";
 import { defineJob, terminal } from "@/queue/core";
 import { ArweaveService } from "@/services/arweave";
 import { OpenTimestampsService } from "@/services/opentimestamps";
@@ -33,7 +33,7 @@ const upgradeRetrySchedule: Schedule.Schedule<unknown, number> =
   );
 
 export const OpenTimestampsUpgradeJobSchema = Schema.Struct({
-  postId: Schema.String,
+  revisionId: Schema.String,
 });
 
 export type OpenTimestampsUpgradeJob =
@@ -42,13 +42,13 @@ export type OpenTimestampsUpgradeJob =
 export class OtsPendingProofMissingError extends Data.TaggedError(
   "OtsPendingProofMissingError",
 )<{
-  readonly postId: string;
+  readonly revisionId: string;
 }> {}
 
 export class OtsVerificationInvalidError extends Data.TaggedError(
   "OtsVerificationInvalidError",
 )<{
-  readonly postId: string;
+  readonly revisionId: string;
   readonly reason: string;
 }> {}
 
@@ -60,7 +60,7 @@ export class OtsVerificationInvalidError extends Data.TaggedError(
 export class OtsVerificationPendingError extends Data.TaggedError(
   "OtsVerificationPendingError",
 )<{
-  readonly postId: string;
+  readonly revisionId: string;
   readonly status: "pending" | "network_error";
   readonly reason: string;
 }> {}
@@ -80,21 +80,25 @@ export const processOpenTimestampsUpgradeJob = (
     const ots = yield* OpenTimestampsService;
     const arweave = yield* ArweaveService;
 
-    const [foundPost] = yield* db
-      .select({ id: post.id, arweaveTxId: post.arweaveTxId })
-      .from(post)
-      .where(eq(post.id, job.postId))
+    const [foundRevision] = yield* db
+      .select({
+        id: postRevision.id,
+        postId: postRevision.postId,
+        arweaveTxId: postRevision.arweaveTxId,
+      })
+      .from(postRevision)
+      .where(eq(postRevision.id, job.revisionId))
       .limit(1)
       .pipe(Effect.orDie);
 
-    if (!foundPost) {
+    if (!foundRevision) {
       return;
     }
 
     const [postOtsRow] = yield* db
       .select()
       .from(postOts)
-      .where(eq(postOts.postId, job.postId))
+      .where(eq(postOts.revisionId, job.revisionId))
       .limit(1)
       .pipe(Effect.orDie);
 
@@ -104,7 +108,7 @@ export const processOpenTimestampsUpgradeJob = (
 
     if (!postOtsRow.pendingProof) {
       return yield* terminal(
-        new OtsPendingProofMissingError({ postId: job.postId }),
+        new OtsPendingProofMissingError({ revisionId: job.revisionId }),
       );
     }
 
@@ -125,7 +129,7 @@ export const processOpenTimestampsUpgradeJob = (
     if (verification.status === "invalid") {
       return yield* terminal(
         new OtsVerificationInvalidError({
-          postId: job.postId,
+          revisionId: job.revisionId,
           reason: verification.reason,
         }),
       );
@@ -135,7 +139,7 @@ export const processOpenTimestampsUpgradeJob = (
     // otherwise keep the pending proof and retry later.
     if (verification.status !== "verified") {
       return yield* new OtsVerificationPendingError({
-        postId: job.postId,
+        revisionId: job.revisionId,
         status: verification.status,
         reason: verification.reason,
       });
@@ -145,8 +149,8 @@ export const processOpenTimestampsUpgradeJob = (
       file: proof,
       contentType: "application/vnd.opentimestamps.ots",
       tags: [
-        { name: "Original-Tx", value: foundPost.arweaveTxId },
-        { name: "Root-TX", value: foundPost.arweaveTxId },
+        { name: "Original-Tx", value: foundRevision.arweaveTxId },
+        { name: "Root-TX", value: foundRevision.arweaveTxId },
         { name: "Type", value: "opentimestamps" },
       ],
     });
@@ -162,11 +166,12 @@ export const processOpenTimestampsUpgradeJob = (
         bitcoinTimestamp: new Date(verification.blockTime * 1000),
         updatedAt: new Date(),
       })
-      .where(eq(postOts.postId, job.postId))
+      .where(eq(postOts.revisionId, job.revisionId))
       .pipe(Effect.orDie);
 
     yield* Effect.logInfo("OpenTimestamps proof upgraded", {
-      postId: job.postId,
+      postId: foundRevision.postId,
+      revisionId: job.revisionId,
       otsTxId: uploaded.id,
       bitcoinBlockHeight: verification.blockHeight,
     });
@@ -186,7 +191,7 @@ export const markOpenTimestampsFailed = (
     yield* db
       .update(postOts)
       .set({ status: "FAILED", updatedAt: new Date() })
-      .where(eq(postOts.postId, job.postId))
+      .where(eq(postOts.revisionId, job.revisionId))
       .pipe(
         Effect.retry({
           schedule: Schedule.exponential("100 millis"),
@@ -194,7 +199,7 @@ export const markOpenTimestampsFailed = (
         }),
         Effect.catchCause((cause) =>
           Effect.logError(
-            `Failed to mark post ${job.postId} OpenTimestamps proof as FAILED`,
+            `Failed to mark revision ${job.revisionId} OpenTimestamps proof as FAILED`,
             cause,
           ),
         ),
@@ -209,7 +214,7 @@ export const opentimestampsUpgradeJob = defineJob({
   concurrency: 2,
   process: (job) => processOpenTimestampsUpgradeJob(job),
   onFinalFailure: (job) => markOpenTimestampsFailed(job),
-  reportPayload: (job) => ({ postId: job.postId }),
+  reportPayload: (job) => ({ revisionId: job.revisionId }),
 });
 
 export const OpenTimestampsUpgradeWorkerLive = opentimestampsUpgradeJob

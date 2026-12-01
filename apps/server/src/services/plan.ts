@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import { TEG_NFT_ASSET_IDENTIFIER } from "@sigle/sdk";
-import { and, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, ne } from "drizzle-orm";
 import { Context, Data, Effect, Layer, Schema } from "effect";
 import {
   FetchHttpClient,
@@ -11,7 +11,7 @@ import type { DatabaseClient } from "@/db";
 import type { userPlans } from "@/db/schema";
 import { AppConfig } from "@/config";
 import { Database } from "@/db";
-import { draft, post, user, walletAddress } from "@/db/schema";
+import { draft, postRevision, user, walletAddress } from "@/db/schema";
 import { makeStacksApiClient, STACKS_API_TIMEOUT } from "@/services/stacks-api";
 
 export type UserPlan = (typeof userPlans)[number];
@@ -75,30 +75,32 @@ interface PublishUsageOptions {
 
 /**
  * Publishes counted against a daily limit, and when the oldest of them leaves
- * the window (null when none): the posts published from a draft in the last 24
- * hours, and the drafts being published. Posts indexed from Arweave have no
- * draft and do not count, nor do failed publishes. A single statement, so a
- * draft turning into a post meanwhile is counted once.
+ * the window (null when none): post revisions published via Sigle in the last
+ * 24 hours, and the drafts being published. Externally indexed posts have
+ * `fromDraft = false` and do not count, nor do failed publishes. A single
+ * statement, so a draft turning into a post revision meanwhile is counted once.
  *
  * `isCounted` selects whose publishes count from their user ID column, so the
  * per-user and per-plan limits count publishes the same way.
  */
 const findPublishUsage = (
   db: DatabaseClient,
-  isCounted: (userIdColumn: typeof post.userId | typeof draft.userId) => SQL,
+  isCounted: (
+    userIdColumn: typeof postRevision.userId | typeof draft.userId,
+  ) => SQL,
   { now, excludeDraftId }: PublishUsageOptions,
 ) =>
   Effect.gen(function* () {
     const windowStart = new Date(now.getTime() - DAILY_LIMIT_WINDOW_MILLIS);
 
     const publishes = yield* db
-      .select({ at: post.createdAt })
-      .from(post)
+      .select({ at: postRevision.createdAt })
+      .from(postRevision)
       .where(
         and(
-          isCounted(post.userId),
-          isNotNull(post.draftId),
-          gte(post.createdAt, windowStart),
+          isCounted(postRevision.userId),
+          eq(postRevision.fromDraft, true),
+          gte(postRevision.createdAt, windowStart),
         ),
       )
       .unionAll(

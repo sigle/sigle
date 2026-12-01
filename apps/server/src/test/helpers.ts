@@ -17,6 +17,7 @@ import {
   mediaImage,
   post,
   postOts,
+  postRevision,
   profile,
   session,
   user,
@@ -71,6 +72,7 @@ export const createTestWalletAddress = (options: {
 
 export const createTestDraft = (options: {
   readonly id?: string;
+  readonly postId?: string | null;
   readonly userId: string;
   readonly title?: string;
   readonly content?: string;
@@ -88,6 +90,7 @@ export const createTestDraft = (options: {
       .insert(draft)
       .values({
         id: options.id ?? crypto.randomUUID(),
+        postId: options.postId ?? null,
         title: options.title ?? "Test Draft",
         content: options.content ?? "Test content",
         arweaveTxId: options.arweaveTxId ?? null,
@@ -167,6 +170,8 @@ export const createTestMediaImage = (options: {
 export const createTestPost = (options: {
   readonly id?: string;
   readonly draftId?: string | null;
+  readonly currentRevision?: number;
+  readonly revisionId?: string;
   readonly userId: string;
   readonly arweaveTxId?: string;
   readonly version?: string;
@@ -176,6 +181,8 @@ export const createTestPost = (options: {
   readonly content?: string;
   readonly excerpt?: string;
   readonly signature?: string | null;
+  readonly contentHash?: string;
+  readonly fromDraft?: boolean;
   readonly coverImage?: string | null;
   readonly tags?: Array<string> | null;
   readonly contentWarning?: typeof post.$inferInsert.contentWarning;
@@ -185,16 +192,20 @@ export const createTestPost = (options: {
     const db = yield* Database;
     const id = options.id ?? crypto.randomUUID();
     const arweaveTxId = options.arweaveTxId ?? id;
+    const version = options.version ?? "1.0.0";
+    const metadataUri = options.metadataUri ?? `ar://${arweaveTxId}`;
+    const currentRevision = options.currentRevision ?? 1;
 
     const [created] = yield* db
       .insert(post)
       .values({
         id,
         draftId: options.draftId ?? null,
-        version: options.version ?? "1.0.0",
+        currentRevision,
+        version,
         arweaveTxId,
         arweaveBlockHeight: options.arweaveBlockHeight ?? null,
-        metadataUri: options.metadataUri ?? `ar://${arweaveTxId}`,
+        metadataUri,
         title: options.title ?? "Test Post",
         content: options.content ?? "Test post content",
         excerpt: options.excerpt ?? "Test excerpt",
@@ -207,10 +218,66 @@ export const createTestPost = (options: {
       })
       .returning();
 
+    yield* db.insert(postRevision).values({
+      id: options.revisionId ?? `${id}:r${currentRevision}`,
+      postId: id,
+      revision: currentRevision,
+      version,
+      arweaveTxId,
+      arweaveBlockHeight: options.arweaveBlockHeight ?? null,
+      metadataUri,
+      signature: options.signature ?? null,
+      contentHash: options.contentHash ?? "a".repeat(64),
+      userId: options.userId,
+      fromDraft:
+        options.fromDraft ??
+        (options.draftId !== undefined && options.draftId !== null),
+      createdAt: created.createdAt,
+    });
+
+    return created;
+  });
+
+export const createTestPostRevision = (options: {
+  readonly id?: string;
+  readonly postId: string;
+  readonly revision: number;
+  readonly userId: string;
+  readonly arweaveTxId: string;
+  readonly version?: string;
+  readonly arweaveBlockHeight?: number | null;
+  readonly metadataUri?: string;
+  readonly signature?: string | null;
+  readonly contentHash?: string;
+  readonly fromDraft?: boolean;
+  readonly createdAt?: Date;
+}) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const [created] = yield* db
+      .insert(postRevision)
+      .values({
+        id: options.id ?? `${options.postId}:r${options.revision}`,
+        postId: options.postId,
+        revision: options.revision,
+        version: options.version ?? "1.0.0",
+        arweaveTxId: options.arweaveTxId,
+        arweaveBlockHeight: options.arweaveBlockHeight ?? null,
+        metadataUri: options.metadataUri ?? `ar://${options.arweaveTxId}`,
+        signature: options.signature ?? null,
+        contentHash: options.contentHash ?? "a".repeat(64),
+        userId: options.userId,
+        fromDraft: options.fromDraft ?? true,
+        createdAt: options.createdAt,
+      })
+      .returning();
+
     return created;
   });
 
 export const createTestPostOts = (options: {
+  readonly revisionId?: string;
   readonly postId: string;
   readonly status?: "PENDING" | "UPGRADED" | "FAILED";
   readonly contentHash?: string;
@@ -227,6 +294,7 @@ export const createTestPostOts = (options: {
     const [created] = yield* db
       .insert(postOts)
       .values({
+        revisionId: options.revisionId ?? `${options.postId}:r1`,
         postId: options.postId,
         status: options.status ?? "PENDING",
         contentHash: options.contentHash ?? "a".repeat(64),
