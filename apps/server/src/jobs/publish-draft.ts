@@ -99,15 +99,20 @@ export const processPublishDraftJob = (
         postId: draft.postId,
         arweaveTxId: draft.arweaveTxId,
         publishGeneration: draft.publishGeneration,
+        publishSignature: draft.publishSignature,
       })
       .from(draft)
       .where(and(eq(draft.id, job.draftId), eq(draft.userId, job.userId)))
       .limit(1)
       .pipe(Effect.orDie);
 
-    // Missing draft (already finalized) or a newer publish generation replaced
-    // this one: nothing to do.
-    if (!foundDraft || foundDraft.publishGeneration !== job.generation) {
+    // Missing draft (already finalized), superseded by a newer publish
+    // generation, or replaced by a different signed payload: nothing to do.
+    if (
+      !foundDraft ||
+      foundDraft.publishGeneration !== job.generation ||
+      foundDraft.publishSignature !== job.signature
+    ) {
       return;
     }
 
@@ -122,12 +127,13 @@ export const processPublishDraftJob = (
 
     // Each publish generation has exactly one queue job, and the queue lock
     // keeps a job on a single worker, so no claim on the draft is needed. Every
-    // draft write below is fenced by the generation, so a job replaced by a
-    // newer publish of the draft cannot touch it.
+    // draft write below is fenced by generation and signature, so a superseded
+    // or retried job for a different publish acceptance cannot touch it.
     const forThisGeneration = and(
       eq(draft.id, job.draftId),
       eq(draft.userId, job.userId),
       eq(draft.publishGeneration, job.generation),
+      eq(draft.publishSignature, job.signature),
     );
 
     // Step 1: Upload metadata JSON to Arweave, or reuse the checkpointed txId
@@ -342,8 +348,8 @@ export const markDraftPublishFailed = (
     const db = yield* Database;
     const posthog = yield* PostHogService;
 
-    // Fenced by generation: a failed job replaced by a newer publish of the
-    // draft must not mark the newer one as failed.
+    // Fenced by generation and signature: a failed job replaced by a newer
+    // publish or a recreated edit draft must not mark it as failed.
     const marked = yield* db
       .update(draft)
       .set({
@@ -355,6 +361,7 @@ export const markDraftPublishFailed = (
           eq(draft.id, job.draftId),
           eq(draft.userId, job.userId),
           eq(draft.publishGeneration, job.generation),
+          eq(draft.publishSignature, job.signature),
         ),
       )
       .returning({ id: draft.id })

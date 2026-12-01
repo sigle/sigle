@@ -1593,6 +1593,125 @@ describe("drafts", () => {
   );
 
   it.live(
+    "discarding a FAILED edit draft and recreating it publishes cleanly without colliding with the dead-lettered job",
+    () => {
+      let shouldFail = true;
+
+      const layer = makeTestServerLayer({}, [], {
+        arweaveUploadImpl: (options) =>
+          Effect.gen(function* () {
+            if (options.contentType === "application/json" && shouldFail) {
+              return yield* new ArweaveUploadError({
+                cause: new Error("Arweave unavailable"),
+                message: "Arweave unavailable",
+              });
+            }
+
+            return { ...ARWEAVE_TEST_UPLOAD, id: "arweave-recreated-rev2" };
+          }),
+      });
+
+      return Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+        const ownerWallet = createTestSiwsCredentials("testnet");
+
+        yield* createTestWalletAddress({
+          userId,
+          address: ownerWallet.address,
+        });
+        yield* createTestPost({
+          id: "post-failed-edit",
+          draftId: "post-failed-edit",
+          arweaveTxId: "arweave-rev1",
+          userId,
+          title: "Original",
+        });
+
+        // 1. Start edit and fail the publish so a dead-letter job remains in effect_queue.
+        yield* client.post("/api/me/posts/post-failed-edit/edit");
+
+        const failedMetadata = createSignedTestPostMetadata({
+          draftId: "post-failed-edit",
+          privateKey: ownerWallet.privateKey,
+          title: "Failed Edit",
+          content: "First failed edit attempt",
+        });
+
+        const failedPub = yield* publishDraftRequest(
+          client,
+          "post-failed-edit",
+          { metadata: failedMetadata },
+        );
+        expect(failedPub.status).toBe(202);
+
+        yield* waitForPublishStatus(
+          client,
+          "post-failed-edit",
+          (current) => current.status === "FAILED",
+        );
+
+        // 2. Discard the failed working draft and start a brand-new edit.
+        const discardRes = yield* deleteDraftRequest(
+          client,
+          "post-failed-edit",
+        );
+        expect(discardRes.status).toBe(204);
+
+        const recreateRes = yield* client.post(
+          "/api/me/posts/post-failed-edit/edit",
+        );
+        expect(recreateRes.status).toBe(200);
+
+        // 3. Publish new edits after Arweave recovers: must not collide with the dead-letter job.
+        shouldFail = false;
+
+        const newMetadata = createSignedTestPostMetadata({
+          draftId: "post-failed-edit",
+          privateKey: ownerWallet.privateKey,
+          title: "Recreated Edit",
+          content: "Fresh edit after discard",
+        });
+
+        const newPub = yield* publishDraftRequest(client, "post-failed-edit", {
+          metadata: newMetadata,
+        });
+        expect(newPub.status).toBe(202);
+
+        const completed = yield* waitForPublishStatus(
+          client,
+          "post-failed-edit",
+          (current) => current.status === "COMPLETED",
+        );
+
+        const updatedPost = yield* client
+          .get("/api/posts/post-failed-edit")
+          .pipe(
+            Effect.flatMap(
+              HttpClientResponse.schemaBodyJson(
+                Schema.Struct({
+                  title: Schema.String,
+                  arweaveTxId: Schema.String,
+                }),
+              ),
+            ),
+          );
+
+        expect({ completed, updatedPost }).toStrictEqual({
+          completed: {
+            status: "COMPLETED",
+            postId: "post-failed-edit",
+            arweaveTxId: "arweave-recreated-rev2",
+          },
+          updatedPost: {
+            title: "Recreated Edit",
+            arweaveTxId: "arweave-recreated-rev2",
+          },
+        });
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.live(
     "GET /api/drafts/:draftId/publish reports FAILED when upload fails and allows retry via POST",
     () =>
       Effect.gen(function* () {

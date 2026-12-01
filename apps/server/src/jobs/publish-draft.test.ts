@@ -581,6 +581,64 @@ describe("publishDraftQueue & processPublishDraftJob", () => {
   );
 
   it.effect(
+    "does nothing when a job's signature does not match the draft even at the same generation",
+    () =>
+      Effect.gen(function* () {
+        const uploads: Array<ArweaveUploadOptions> = [];
+        const posthogEvents: Array<PostHogEvent> = [];
+
+        const layer = Layer.mergeAll(
+          TestDatabaseLayer,
+          ArweaveService.layerTest(uploads),
+          PostHogService.layerTest(posthogEvents),
+        );
+
+        yield* Effect.gen(function* () {
+          const db = yield* Database;
+          const user = yield* createTestUser();
+          yield* createTestDraft({
+            id: "draft-sig-mismatch",
+            userId: user.id,
+            txStatus: "PENDING",
+            publishSignature: "sig-current",
+            publishGeneration: 1,
+          });
+
+          const staleJob = {
+            draftId: "draft-sig-mismatch",
+            userId: user.id,
+            authorAddress: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
+            signature: "sig-old-discarded",
+            metadataJson: makeSampleMetadataJson("draft-sig-mismatch"),
+            generation: 1,
+          };
+
+          const result = yield* processPublishDraftJob(staleJob);
+          yield* markDraftPublishFailed(staleJob);
+
+          const [preservedDraft] = yield* db
+            .select()
+            .from(draft)
+            .where(eq(draft.id, "draft-sig-mismatch"));
+
+          expect({
+            result,
+            uploads: uploads.length,
+            posthogEvents: posthogEvents.length,
+            txStatus: preservedDraft.txStatus,
+            publishSignature: preservedDraft.publishSignature,
+          }).toStrictEqual({
+            result: undefined,
+            uploads: 0,
+            posthogEvents: 0,
+            txStatus: "PENDING",
+            publishSignature: "sig-current",
+          });
+        }).pipe(Effect.provide(layer));
+      }),
+  );
+
+  it.effect(
     "runs the upload again when a job is retaken after an interruption",
     () =>
       Effect.gen(function* () {

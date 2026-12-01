@@ -162,47 +162,60 @@ export const getPost = (postId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
 
-    const [found] = yield* (
-      db
-        .select({
-          post,
-          coverWidth: mediaImage.width,
-          coverHeight: mediaImage.height,
-          coverThumbhash: mediaImage.thumbhash,
-        })
-        .from(post)
-        .leftJoin(mediaImage, eq(mediaImage.id, post.coverImage))
-        // A hidden post is a 404 for everyone, its author included.
-        .where(and(eq(post.id, postId), isNull(post.hiddenAt)))
-        .limit(1)
-        .pipe(Effect.orDie)
-    );
+    // Read the post row and its revision history in one SQLite transaction so
+    // an edit committing concurrently cannot produce a mixed snapshot.
+    const snapshot = yield* db
+      .transaction((tx) =>
+        Effect.gen(function* () {
+          const [found] = yield* (
+            tx
+              .select({
+                post,
+                coverWidth: mediaImage.width,
+                coverHeight: mediaImage.height,
+                coverThumbhash: mediaImage.thumbhash,
+              })
+              .from(post)
+              .leftJoin(mediaImage, eq(mediaImage.id, post.coverImage))
+              // A hidden post is a 404 for everyone, its author included.
+              .where(and(eq(post.id, postId), isNull(post.hiddenAt)))
+              .limit(1)
+          );
 
-    if (!found) {
+          if (!found) {
+            return undefined;
+          }
+
+          const revisionRows = yield* tx
+            .select({
+              revision: postRevision.revision,
+              arweaveTxId: postRevision.arweaveTxId,
+              arweaveBlockHeight: postRevision.arweaveBlockHeight,
+              createdAt: postRevision.createdAt,
+              otsStatus: postOts.status,
+              otsContentHash: postOts.contentHash,
+              otsTxId: postOts.otsTxId,
+              bitcoinBlockHeight: postOts.bitcoinBlockHeight,
+              bitcoinBlockHash: postOts.bitcoinBlockHash,
+              bitcoinTimestamp: postOts.bitcoinTimestamp,
+            })
+            .from(postRevision)
+            .leftJoin(postOts, eq(postOts.revisionId, postRevision.id))
+            .where(eq(postRevision.postId, found.post.id))
+            .orderBy(desc(postRevision.revision));
+
+          return { found, revisionRows };
+        }),
+      )
+      .pipe(Effect.orDie);
+
+    if (snapshot === undefined) {
       return yield* new NotFound({ message: "Post not found" });
     }
 
+    const { found, revisionRows } = snapshot;
     const foundPost = found.post;
     const [author] = yield* findAuthors([foundPost.userId]);
-
-    const revisionRows = yield* db
-      .select({
-        revision: postRevision.revision,
-        arweaveTxId: postRevision.arweaveTxId,
-        arweaveBlockHeight: postRevision.arweaveBlockHeight,
-        createdAt: postRevision.createdAt,
-        otsStatus: postOts.status,
-        otsContentHash: postOts.contentHash,
-        otsTxId: postOts.otsTxId,
-        bitcoinBlockHeight: postOts.bitcoinBlockHeight,
-        bitcoinBlockHash: postOts.bitcoinBlockHash,
-        bitcoinTimestamp: postOts.bitcoinTimestamp,
-      })
-      .from(postRevision)
-      .leftJoin(postOts, eq(postOts.revisionId, postRevision.id))
-      .where(eq(postRevision.postId, foundPost.id))
-      .orderBy(desc(postRevision.revision))
-      .pipe(Effect.orDie);
 
     const revisions = revisionRows.map((row) => ({
       revision: row.revision,

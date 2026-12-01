@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
+import { randomInt } from "node:crypto";
 import type { MyPostListQuery, PostVisibilityPayload } from "@/api/groups/me";
 import { SigleApi } from "@/api";
 import {
@@ -126,28 +127,55 @@ export const editPost = (postId: string) =>
 
     const postHidden = foundPost.hiddenAt !== null;
 
-    const [existingDraft] = yield* db
-      .select()
-      .from(draft)
-      .where(and(eq(draft.id, postId), eq(draft.userId, user.id)))
-      .limit(1)
-      .pipe(Effect.orDie);
+    const findWorkingDraft = () =>
+      db
+        .select()
+        .from(draft)
+        .where(and(eq(draft.id, postId), eq(draft.userId, user.id)))
+        .limit(1)
+        .pipe(
+          Effect.orDie,
+          Effect.map((rows) => rows[0]),
+        );
+
+    const existingDraft = yield* findWorkingDraft();
 
     if (existingDraft) {
       return toDraft(existingDraft, postHidden);
     }
 
-    yield* checkDraftCountLimit(user.id);
-    yield* checkDraftContentTotal({
-      userId: user.id,
-      content: foundPost.content,
-    });
+    // Re-check for a concurrently created working draft if a quota check fails
+    // (e.g. at 99 drafts when two edit requests race to create the 100th).
+    const quotaError = yield* Effect.gen(function* () {
+      yield* checkDraftCountLimit(user.id);
+      yield* checkDraftContentTotal({
+        userId: user.id,
+        content: foundPost.content,
+      });
+    }).pipe(
+      Effect.as(undefined),
+      Effect.catch((error) => Effect.succeed(error)),
+    );
+
+    if (quotaError !== undefined) {
+      const racedDraft = yield* findWorkingDraft();
+
+      if (racedDraft) {
+        return toDraft(racedDraft, postHidden);
+      }
+
+      return yield* quotaError;
+    }
 
     const [inserted] = yield* db
       .insert(draft)
       .values({
         id: foundPost.id,
         postId: foundPost.id,
+        // Seed a fresh random generation space so a recreated working draft
+        // (after discarding a FAILED edit) never collides with a dead-lettered
+        // queue job from the discarded draft.
+        publishGeneration: randomInt(1, 1_000_000_000),
         title: foundPost.title,
         content: foundPost.content,
         metaTitle: foundPost.metaTitle,
@@ -164,12 +192,7 @@ export const editPost = (postId: string) =>
 
     if (!inserted) {
       // A concurrent edit request created the working draft first.
-      const [concurrentDraft] = yield* db
-        .select()
-        .from(draft)
-        .where(and(eq(draft.id, postId), eq(draft.userId, user.id)))
-        .limit(1)
-        .pipe(Effect.orDie);
+      const concurrentDraft = yield* findWorkingDraft();
 
       if (concurrentDraft) {
         return toDraft(concurrentDraft, postHidden);
