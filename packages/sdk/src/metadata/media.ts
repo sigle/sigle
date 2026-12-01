@@ -9,9 +9,17 @@ export const MediaImageMetadataSchema = z.strictObject({
   ).meta({
     description: "Image URL (`http(s)://`, `ipfs://`, or `ar://`).",
   }),
-  alt: z.string().max(POST_METADATA_LIMITS.alt).optional().meta({
-    description: "Alternative text for accessibility.",
-  }),
+  alt: z
+    .string()
+    .min(1)
+    .max(POST_METADATA_LIMITS.alt)
+    .regex(/\S/, {
+      message: "Expected alt text that is not only whitespace",
+    })
+    .optional()
+    .meta({
+      description: "Alternative text for accessibility.",
+    }),
 });
 
 export type MediaImageMetadata = z.infer<typeof MediaImageMetadataSchema>;

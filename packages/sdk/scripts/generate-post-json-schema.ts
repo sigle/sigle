@@ -10,8 +10,7 @@ export const generatePostJsonSchema = () => {
     $schema,
     $id: PostMetadataSchemaId.V1_0_0,
     title: "Sigle Post Metadata",
-    description:
-      "Schema for wallet-signed Sigle post metadata documents stored on Arweave.",
+    description: "Schema for wallet-signed Sigle post metadata documents.",
     ...rest,
   };
 };
