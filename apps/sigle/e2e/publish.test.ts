@@ -165,4 +165,38 @@ test.describe("publishing", () => {
       page.getByRole("heading", { level: 1, name: draft.title }),
     ).toBeVisible();
   });
+
+  test("publishes a draft again after the wallet refused to sign it", async ({
+    createDraft,
+    page,
+    signInWithApi,
+    wallet,
+  }) => {
+    await signInWithApi();
+    const draftId = await createDraft(draft);
+    await page.goto(`/p/${draftId}/edit`);
+    await expect(titleField(page)).toHaveValue(draft.title);
+
+    const rejected = wallet.rejectNext("stx_signMessage");
+    await startPublish(page);
+    await rejected;
+
+    const dialog = page.getByRole("dialog", { name: "Publishing your story" });
+
+    await expect(
+      dialog.getByText("Wallet signature request was cancelled or failed."),
+    ).toBeVisible();
+
+    // The wallet signs the next request: Retry signs and publishes the draft.
+    await dialog.getByRole("button", { name: "Retry" }).click();
+
+    // The publish job takes a few seconds, beyond the default of 5.
+    await expect(page).toHaveURL(`/p/${draftId}?published=true`, {
+      timeout: 20_000,
+    });
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: draft.title }),
+    ).toBeVisible();
+  });
 });

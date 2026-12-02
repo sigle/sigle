@@ -54,31 +54,33 @@ export const signMessage = (wallet: TestWallet, message: string): string =>
     privateKey: wallet.privateKey,
   });
 
-interface WalletAccount {
-  readonly address: string;
-  readonly name: string;
-  readonly publicKey: string;
-}
+/** Methods of the wallet API the test wallet answers. */
+export type WalletMethod = "getAddresses" | "stx_signMessage";
+
+/**
+ * JSON-RPC error code of a request the user rejected in their wallet, see
+ * `JsonRpcErrorCode.UserRejection` of Stacks Connect.
+ */
+const USER_REJECTION = -32_000;
 
 interface WalletRequestParams {
   readonly message?: string;
 }
 
-type WalletResult =
+/** The answer of the wallet to a request, without its JSON-RPC envelope. */
+type WalletAnswer =
   | {
-      readonly addresses: ReadonlyArray<{
-        readonly address: string;
-        readonly publicKey: string;
-        readonly symbol: string;
-      }>;
+      readonly result:
+        | {
+            readonly addresses: ReadonlyArray<{
+              readonly address: string;
+              readonly publicKey: string;
+              readonly symbol: string;
+            }>;
+          }
+        | { readonly publicKey: string; readonly signature: string };
     }
-  | { readonly publicKey: string; readonly signature: string };
-
-interface WalletResponse {
-  readonly id: string;
-  readonly jsonrpc: "2.0";
-  readonly result: WalletResult;
-}
+  | { readonly error: { readonly code: number; readonly message: string } };
 
 declare global {
   interface Window {
@@ -86,9 +88,13 @@ declare global {
       request: (
         method: string,
         params?: WalletRequestParams,
-      ) => Promise<WalletResponse>;
+      ) => Promise<WalletAnswer & { id: string; jsonrpc: "2.0" }>;
     };
-    sigleE2ESignMessage?: (message: string) => Promise<string>;
+    /** Answers a request in the test process, see `installWallet`. */
+    sigleE2EWalletAnswer: (
+      method: string,
+      params?: WalletRequestParams,
+    ) => Promise<WalletAnswer>;
     wbip_providers?: Array<{ id: string; name: string; icon: string }>;
   }
 }
@@ -100,70 +106,94 @@ declare global {
  *
  * Serialized by Playwright, so it can only use its argument.
  */
-const registerWalletProvider = (account: WalletAccount) => {
+const registerWalletProvider = (name: string) => {
   window.SigleE2EWallet = {
-    request: async (method, params) => {
-      if (method === "getAddresses") {
-        return {
-          id: crypto.randomUUID(),
-          jsonrpc: "2.0",
-          result: {
-            addresses: [
-              {
-                symbol: "STX",
-                address: account.address,
-                publicKey: account.publicKey,
-              },
-            ],
-          },
-        };
-      }
-
-      if (
-        method === "stx_signMessage" &&
-        params?.message !== undefined &&
-        window.sigleE2ESignMessage
-      ) {
-        return {
-          id: crypto.randomUUID(),
-          jsonrpc: "2.0",
-          result: {
-            signature: await window.sigleE2ESignMessage(params.message),
-            publicKey: account.publicKey,
-          },
-        };
-      }
-
-      throw new Error(`The e2e wallet does not support ${method}`);
-    },
+    request: async (method, params) => ({
+      id: crypto.randomUUID(),
+      jsonrpc: "2.0",
+      ...(await window.sigleE2EWalletAnswer(method, params)),
+    }),
   };
 
   window.wbip_providers = [
     {
       // `TEST_WALLET_ID`, which this function cannot read.
       id: "SigleE2EWallet",
-      name: account.name,
+      name,
       icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E",
     },
   ];
 };
 
+export interface InstalledWallet extends TestWallet {
+  /**
+   * Makes the wallet reject its next `method` request, as a user who cancels
+   * it in their wallet. Resolves once the wallet rejected it.
+   */
+  readonly rejectNext: (method: WalletMethod) => Promise<void>;
+}
+
 /**
  * Makes `wallet` the wallet installed in every page of the context. The app
  * talks to it through Stacks Connect like to any wallet, and it approves every
- * request. The private key stays in the test process, which signs for the page.
+ * request but the ones `rejectNext` names. The private key stays in the test
+ * process, which answers for the page.
  */
 export const installWallet = async (
   context: BrowserContext,
   wallet: TestWallet,
-): Promise<void> => {
-  await context.exposeFunction("sigleE2ESignMessage", (message: string) =>
-    signMessage(wallet, message),
-  );
+): Promise<InstalledWallet> => {
+  const rejections = new Map<string, () => void>();
 
-  await context.addInitScript(registerWalletProvider, {
-    address: wallet.address,
-    name: TEST_WALLET_NAME,
-    publicKey: wallet.publicKey,
-  });
+  const answer = (
+    method: string,
+    params?: WalletRequestParams,
+  ): WalletAnswer => {
+    const onRejected = rejections.get(method);
+
+    if (onRejected) {
+      rejections.delete(method);
+      onRejected();
+
+      return {
+        error: { code: USER_REJECTION, message: "User rejected the request" },
+      };
+    }
+
+    if (method === "getAddresses") {
+      return {
+        result: {
+          addresses: [
+            {
+              symbol: "STX",
+              address: wallet.address,
+              publicKey: wallet.publicKey,
+            },
+          ],
+        },
+      };
+    }
+
+    if (method === "stx_signMessage" && params?.message !== undefined) {
+      return {
+        result: {
+          signature: signMessage(wallet, params.message),
+          publicKey: wallet.publicKey,
+        },
+      };
+    }
+
+    throw new Error(`The e2e wallet does not support ${method}`);
+  };
+
+  await context.exposeFunction("sigleE2EWalletAnswer", answer);
+  await context.addInitScript(registerWalletProvider, TEST_WALLET_NAME);
+
+  return {
+    ...wallet,
+    rejectNext: (method) =>
+      new Promise((resolve) => {
+        rejections.set(method, resolve);
+      }),
+  };
 };
