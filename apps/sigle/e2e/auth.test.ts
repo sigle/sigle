@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { connectWallet, expect, test } from "./fixtures";
 import { shortAddress } from "./wallet";
 
 test.describe("authentication", () => {
@@ -38,5 +38,46 @@ test.describe("authentication", () => {
     await expect(
       page.getByRole("button", { name: "Connect wallet", exact: true }),
     ).toBeHidden();
+  });
+
+  test("signs in after the wallet refused to connect", async ({
+    page,
+    signIn,
+    wallet,
+  }) => {
+    await page.goto("/");
+    const rejected = wallet.rejectNext("getAddresses");
+    await connectWallet(page);
+    await rejected;
+
+    // The app stays signed out, and signing in again works.
+    await expect(
+      page.getByRole("button", { name: "Connect wallet", exact: true }),
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole("button", { name: "Account menu" }),
+    ).toBeHidden();
+
+    await signIn();
+  });
+
+  test("signs in after the wallet refused to sign in", async ({
+    page,
+    signIn,
+    wallet,
+  }) => {
+    await page.goto("/");
+    const rejected = wallet.rejectNext("stx_signMessage");
+    await connectWallet(page);
+    await rejected;
+
+    await expect(page.getByText("Failed to login")).toBeVisible();
+
+    await expect(
+      page.getByRole("button", { name: "Account menu" }),
+    ).toBeHidden();
+
+    await signIn();
   });
 });

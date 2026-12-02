@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
 import type { Story } from "./api";
-import type { TestWallet } from "./wallet";
+import type { InstalledWallet } from "./wallet";
 import { createDraft, editStory, publishStory, signInWithApi } from "./api";
 import { createTestWallet, installWallet, TEST_WALLET_NAME } from "./wallet";
 
@@ -38,7 +38,7 @@ interface Fixtures {
    * its own, so its own account on the API: tests share no drafts, posts or
    * limits, and can run in any order.
    */
-  wallet: TestWallet;
+  wallet: InstalledWallet;
   /** Signs in through the UI with the wallet of the test. */
   signIn: () => Promise<void>;
   /**
@@ -112,8 +112,7 @@ export const test = base.extend<Fixtures>({
         testInfo.retry,
       ].join(":");
 
-      const wallet = createTestWallet(seed);
-      await installWallet(context, wallet);
+      const wallet = await installWallet(context, createTestWallet(seed));
 
       // The API limits requests per client IP, and every test connects from
       // this machine: each sends an address of its own, derived from its seed.
@@ -162,10 +161,11 @@ export const test = base.extend<Fixtures>({
 });
 
 /**
- * Signs in from a page showing the header: connects the wallet in the Stacks
- * Connect modal, which then signs the Sign in with Stacks message.
+ * Starts signing in from a page showing the header: picks the test wallet in
+ * the Stacks Connect modal, which the app then asks to sign the Sign in with
+ * Stacks message.
  */
-const signInWithWallet = async (page: Page): Promise<void> => {
+export const connectWallet = async (page: Page): Promise<void> => {
   await page
     .getByRole("button", { name: "Connect wallet", exact: true })
     .click();
@@ -175,6 +175,11 @@ const signInWithWallet = async (page: Page): Promise<void> => {
     .filter({ hasText: TEST_WALLET_NAME })
     .getByRole("button", { name: "Connect" })
     .click();
+};
+
+/** Signs in from a page showing the header, see `connectWallet`. */
+const signInWithWallet = async (page: Page): Promise<void> => {
+  await connectWallet(page);
 
   await expect(page.getByText("You are now logged in")).toBeVisible();
   await expect(
