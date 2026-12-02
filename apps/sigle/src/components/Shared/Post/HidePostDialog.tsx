@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { env } from "@/env";
+import { revalidatePostPages } from "@/lib/revalidate-pages";
 import { sigleApiClient } from "@/lib/sigle";
 
 /** Where a published story is archived on Arweave. */
@@ -31,6 +32,7 @@ interface PostVisibilityOptions {
  */
 export const usePostVisibility = ({ onChange }: PostVisibilityOptions = {}) => {
   const queryClient = useQueryClient();
+  const { data: me } = sigleApiClient.useQuery("get", "/api/me");
 
   const { mutateAsync, isPending } = sigleApiClient.useMutation(
     "put",
@@ -47,6 +49,9 @@ export const usePostVisibility = ({ onChange }: PostVisibilityOptions = {}) => {
   const setHidden = (postId: string, hidden: boolean): Promise<boolean> =>
     mutateAsync({ params: { path: { postId } }, body: { hidden } }).then(
       async () => {
+        // The post's cached page and profile still show it as it was. A
+        // failure leaves them so for a minute at most.
+        await revalidatePostPages(postId, me?.address).catch(() => undefined);
         onChange?.(postId, hidden);
         await queryClient.invalidateQueries({
           queryKey: ["get", "/api/me/posts"],

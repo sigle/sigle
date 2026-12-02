@@ -14,6 +14,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
+import { revalidateProfilePages } from "@/lib/revalidate-pages";
 import { sigleApiClient } from "@/lib/sigle";
 import { getErrorMessage } from "@/lib/utils";
 import { SettingsRow } from "../SettingsRow";
@@ -81,6 +82,9 @@ export const UpdateProfileMetadata = ({
         ? { ...cached, profile: update(cached.profile) }
         : cached,
     );
+    // The cached profile page and post pages still show the old profile. A
+    // failure leaves them so for a minute at most.
+    await revalidateProfilePages(address).catch(() => undefined);
   };
 
   // The avatar and cover upload on their own and can overlap, so an upload
