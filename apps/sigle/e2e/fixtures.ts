@@ -3,7 +3,7 @@ import { test as base, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
 import type { Story } from "./api";
 import type { TestWallet } from "./wallet";
-import { editStory, publishStory, signInWithApi } from "./api";
+import { createDraft, editStory, publishStory, signInWithApi } from "./api";
 import { createTestWallet, installWallet, TEST_WALLET_NAME } from "./wallet";
 
 /**
@@ -47,6 +47,11 @@ interface Fixtures {
    */
   signInWithApi: () => Promise<void>;
   /**
+   * Creates a draft of the signed-in wallet without the editor, faster, see
+   * `createDraft`. Returns its ID.
+   */
+  createDraft: (story: Story) => Promise<string>;
+  /**
    * Publishes a story of the signed-in wallet without the editor, faster, and
    * opens its page, see `publishStory`. Returns its post ID.
    */
@@ -60,13 +65,20 @@ interface Fixtures {
    * Fails the test on an uncaught error or a console error in any of its
    * pages, which its assertions on the UI may not notice.
    */
-  browserErrors: void;
+  browserErrors: {
+    /**
+     * Lets the test pass with the errors matching `pattern`, such as the one
+     * the browser logs for a request the test makes fail.
+     */
+    readonly allow: (pattern: RegExp) => void;
+  };
 }
 
 export const test = base.extend<Fixtures>({
   browserErrors: [
     async ({ context }, provide) => {
       const errors: Array<string> = [];
+      const allowed: Array<RegExp> = [];
 
       context.on("weberror", (error) => {
         errors.push(String(error.error()));
@@ -80,9 +92,14 @@ export const test = base.extend<Fixtures>({
         }
       });
 
-      await provide();
+      await provide({ allow: (pattern) => allowed.push(pattern) });
 
-      expect(errors, "errors in the browser").toStrictEqual([]);
+      expect(
+        errors.filter(
+          (error) => !allowed.some((pattern) => pattern.test(error)),
+        ),
+        "errors in the browser",
+      ).toStrictEqual([]);
     },
     { auto: true },
   ],
@@ -132,6 +149,9 @@ export const test = base.extend<Fixtures>({
   },
   signInWithApi: async ({ context, wallet }, provide) => {
     await provide(() => signInWithApi(context, wallet));
+  },
+  createDraft: async ({ context }, provide) => {
+    await provide((story) => createDraft(context, story));
   },
   publishStory: async ({ page, wallet }, provide) => {
     await provide((story) => publishStory(page, wallet, story));
