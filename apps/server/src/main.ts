@@ -137,7 +137,10 @@ export const HttpServerLayer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* AppConfig;
 
-    return HttpRouter.serve(ApiRoutesLayer).pipe(
+    // No log line per request: it cost about 40% of the CPU of a `/health`
+    // request and 10% of a post list, and Railway's edge already logs every
+    // request. Failed requests are still reported to PostHog error tracking.
+    return HttpRouter.serve(ApiRoutesLayer, { disableLogger: true }).pipe(
       Layer.provide(NodeHttpServer.layer(createServer, { port: config.PORT })),
     );
   }),
