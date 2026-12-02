@@ -78,6 +78,22 @@ export interface Story {
 }
 
 /**
+ * Creates a draft of the signed-in account holding `story`, as the editor
+ * does with its autosave, without its UI. Returns the ID of the draft.
+ */
+export const createDraft = async (
+  context: BrowserContext,
+  story: Story,
+): Promise<string> => {
+  const draft = await send(context, "POST", "/api/drafts", {});
+  const { id } = z.object({ id: z.string() }).parse(await draft.json());
+
+  await send(context, "PATCH", `/api/drafts/${id}`, story);
+
+  return id;
+};
+
+/**
  * Publishes a story of the signed-in `wallet` as the editor does, without its
  * UI: the tests of the UI are in `publish.test.ts`. Opens the public page of
  * the story and returns its post ID.
@@ -88,10 +104,7 @@ export const publishStory = async (
   story: Story,
 ): Promise<string> => {
   const context = page.context();
-  const draft = await send(context, "POST", "/api/drafts", {});
-  const { id } = z.object({ id: z.string() }).parse(await draft.json());
-
-  await send(context, "PATCH", `/api/drafts/${id}`, story);
+  const id = await createDraft(context, story);
 
   const metadata = createPostMetadata({
     $schema: PostMetadataSchemaId.LATEST,

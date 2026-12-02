@@ -69,17 +69,25 @@ export const replaceDraft = async (
 };
 
 /**
- * Publishes the open draft from the publish dialog: the wallet signs the
- * post, the API uploads it, and the app lands on the public page of the post.
- * Returns the ID of the post.
+ * Opens the publish dialog of the open draft and confirms it: the wallet signs
+ * the post, and the dialog follows the publish.
  */
-export const publishDraft = async (page: Page): Promise<string> => {
+export const startPublish = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: "Publish", exact: true }).click();
 
   await page
     .getByRole("dialog", { name: "Ready to publish?" })
     .getByRole("button", { name: "Publish", exact: true })
     .click();
+};
+
+/**
+ * Publishes the open draft from the publish dialog: the wallet signs the
+ * post, the API uploads it, and the app lands on the public page of the post.
+ * Returns the ID of the post.
+ */
+export const publishDraft = async (page: Page): Promise<string> => {
+  await startPublish(page);
 
   await page.waitForURL(/\/p\/[^/]+\?published=true$/);
 
