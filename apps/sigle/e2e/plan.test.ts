@@ -1,29 +1,24 @@
-import type { Page } from "@playwright/test";
-import { publishDraft, startDraft, writeDraft } from "./editor";
+import { startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
 
 /** Posts an account on the Free plan can publish a day, see `PUBLISH_LIMITS`. */
 const FREE_DAILY_PUBLISHES = 3;
 
-const publishStory = async (page: Page, title: string): Promise<void> => {
-  await startDraft(page);
-  await writeDraft(page, { title, content: `The content of ${title}.` });
-  await publishDraft(page);
-};
-
 test.describe("free plan", () => {
   test("offers Pro once the daily publish limit is reached", async ({
     page,
-    signIn,
+    publishStory,
+    signInWithApi,
   }) => {
-    // Three publishes, each waiting on the autosave and the publish job.
-    test.slow();
+    await signInWithApi();
 
-    await page.goto("/");
-    await signIn();
-    await publishStory(page, "First story of the day");
-    await publishStory(page, "Second story of the day");
-    await publishStory(page, "Third story of the day");
+    for (const title of [
+      "First story of the day",
+      "Second story of the day",
+      "Third story of the day",
+    ]) {
+      await publishStory({ title, content: `The content of ${title}.` });
+    }
 
     await startDraft(page);
 
@@ -57,9 +52,9 @@ test.describe("free plan", () => {
     ).toBeVisible();
   });
 
-  test("offers Pro for a cover image", async ({ page, signIn }) => {
+  test("offers Pro for a cover image", async ({ page, signInWithApi }) => {
+    await signInWithApi();
     await page.goto("/");
-    await signIn();
     await startDraft(page);
 
     await page.getByRole("button", { name: "Add cover image" }).click();

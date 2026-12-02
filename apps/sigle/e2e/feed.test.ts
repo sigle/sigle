@@ -1,4 +1,3 @@
-import { publishDraft, startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
 
 const story = {
@@ -10,16 +9,12 @@ test.describe("rss feed", () => {
   test("lists the published stories of a profile", async ({
     baseURL,
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
     wallet,
   }) => {
-    await page.goto("/");
-    await signIn();
-    await startDraft(page);
-    await writeDraft(page, story);
-    await publishDraft(page);
-
-    const postId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    await signInWithApi();
+    const postId = await publishStory(story);
 
     // The profile links to its feed.
     await page.goto(`/u/${wallet.address}`);

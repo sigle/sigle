@@ -18,6 +18,12 @@ export interface TestWallet {
 export const TEST_WALLET_NAME = "E2E Wallet";
 
 /**
+ * ID of the wallet in Stacks Connect: the property of `window` it calls, see
+ * `registerWalletProvider`.
+ */
+export const TEST_WALLET_ID = "SigleE2EWallet";
+
+/**
  * A testnet wallet whose private key is the hash of `seed`: a seed always
  * gives the same wallet, and no test wallet holds anything.
  */
@@ -130,6 +136,7 @@ const registerWalletProvider = (account: WalletAccount) => {
 
   window.wbip_providers = [
     {
+      // `TEST_WALLET_ID`, which this function cannot read.
       id: "SigleE2EWallet",
       name: account.name,
       icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E",

@@ -23,7 +23,8 @@ export const writeDraft = async (
 ): Promise<void> => {
   await titleField(page).fill(draft.title);
   await contentField(page).click();
-  await page.keyboard.type(draft.content);
+  // Inserted at once, as a paste: the editor handles it like typed text.
+  await page.keyboard.insertText(draft.content);
 
   // Every change shows "Saving…" until the debounced save of the last change
   // answers, so "Saved" after it means the server has all of them.
@@ -43,7 +44,8 @@ export const replaceDraft = async (
   await contentField(page).click();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
-  await page.keyboard.type(draft.content);
+  // Inserted at once, as a paste: the editor handles it like typed text.
+  await page.keyboard.insertText(draft.content);
 
   await expect(page.getByText("Saving…")).toBeVisible();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();

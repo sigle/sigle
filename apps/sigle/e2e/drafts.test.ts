@@ -9,10 +9,10 @@ const draft = {
 test.describe("drafts", () => {
   test("autosaves a new draft, which survives a reload", async ({
     page,
-    signIn,
+    signInWithApi,
   }) => {
+    await signInWithApi();
     await page.goto("/");
-    await signIn();
     await startDraft(page);
     await writeDraft(page, draft);
 
@@ -24,10 +24,10 @@ test.describe("drafts", () => {
 
   test("reopens a saved draft from the drafts list", async ({
     page,
-    signIn,
+    signInWithApi,
   }) => {
+    await signInWithApi();
     await page.goto("/");
-    await signIn();
     await startDraft(page);
     await writeDraft(page, draft);
 

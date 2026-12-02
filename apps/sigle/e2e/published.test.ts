@@ -1,19 +1,10 @@
 import type { Page } from "@playwright/test";
-import { publishDraft, startDraft, titleField, writeDraft } from "./editor";
+import { titleField } from "./editor";
 import { expect, test } from "./fixtures";
 
 const story = {
   title: "A story to take down",
   content: "Published first, then hidden by its author.",
-};
-
-/** Publishes `story` and returns the id of the post, with its page open. */
-const publishStory = async (page: Page): Promise<string> => {
-  await startDraft(page);
-  await writeDraft(page, story);
-  await publishDraft(page);
-
-  return new URL(page.url()).pathname.split("/").at(-1) ?? "";
 };
 
 const storyHeading = (page: Page) =>
@@ -25,12 +16,12 @@ const notFoundHeading = (page: Page) =>
 test.describe("published stories", () => {
   test("hides a story from its page, its link and the profile", async ({
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
     wallet,
   }) => {
-    await page.goto("/");
-    await signIn();
-    const postId = await publishStory(page);
+    await signInWithApi();
+    const postId = await publishStory(story);
 
     await page.getByRole("button", { name: "Story actions" }).click();
     await page.getByRole("menuitem", { name: "Hide story" }).click();
@@ -65,11 +56,11 @@ test.describe("published stories", () => {
 
   test("shows a hidden story again from the dashboard", async ({
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
   }) => {
-    await page.goto("/");
-    await signIn();
-    const postId = await publishStory(page);
+    await signInWithApi();
+    const postId = await publishStory(story);
 
     await page.goto("/dashboard/published");
 
@@ -99,12 +90,12 @@ test.describe("published stories", () => {
 
   test("opens a published story in the editor from the profile", async ({
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
     wallet,
   }) => {
-    await page.goto("/");
-    await signIn();
-    const postId = await publishStory(page);
+    await signInWithApi();
+    const postId = await publishStory(story);
 
     await page.goto(`/u/${wallet.address}`);
     await page.getByRole("button", { name: "Post actions" }).click();

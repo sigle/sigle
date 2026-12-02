@@ -35,11 +35,11 @@ const expectImageLoaded = async (image: Locator): Promise<void> => {
 test.describe("profile settings", () => {
   test("edits the profile shown on the blog", async ({
     page,
-    signIn,
+    signInWithApi,
     wallet,
   }) => {
+    await signInWithApi();
     await page.goto("/");
-    await signIn();
     await openSettings(page);
 
     await expect(page.getByText("No name yet")).toBeVisible();
@@ -78,9 +78,9 @@ test.describe("profile settings", () => {
     ).toHaveAttribute("href", profile.website);
   });
 
-  test("uploads a profile picture", async ({ page, signIn, wallet }) => {
+  test("uploads a profile picture", async ({ page, signInWithApi, wallet }) => {
+    await signInWithApi();
     await page.goto("/");
-    await signIn();
     await openSettings(page);
     await page.getByRole("button", { name: "Edit", exact: true }).click();
 
