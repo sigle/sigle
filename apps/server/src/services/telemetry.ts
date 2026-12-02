@@ -1,5 +1,6 @@
 import type { Cause } from "effect";
 import {
+  Config,
   Effect,
   ErrorReporter,
   Layer,
@@ -190,15 +191,87 @@ const withConventionalSpanNames = (tracer: Tracer.Tracer): Tracer.Tracer =>
     },
   });
 
+/**
+ * Whether OpenTelemetry's `traceidratio` sampler keeps a trace at `ratio`. It
+ * decides from the trace ID alone, so the website (`@vercel/otel`, with
+ * `@opentelemetry/sdk-trace` 2.x) and the API keep the same traces: this is
+ * that sampler's computation, which XORs the four 32-bit words of the ID.
+ */
+export const isTraceIdSampled = (traceId: string, ratio: number): boolean => {
+  if (ratio >= 1) {
+    return true;
+  }
+
+  let accumulation = 0;
+
+  for (let index = 0; index < 32; index += 8) {
+    accumulation =
+      (accumulation ^ Number.parseInt(traceId.slice(index, index + 8), 16)) >>>
+      0;
+  }
+
+  return accumulation < Math.floor(Math.max(ratio, 0) * 0xff_ff_ff_ff);
+};
+
+// `OTEL_TRACES_SAMPLER=traceidratio` keeps the share `OTEL_TRACES_SAMPLER_ARG`
+// of the traces. Railway's edge marks every request it forwards as sampled,
+// so a parent-based sampler would keep them all. The first span of the API
+// in a trace decides, from the trace ID when the trace comes from elsewhere,
+// and Effect makes the spans under an unsampled span unsampled too.
+export const withTraceIdRatioSampling = (
+  tracer: Tracer.Tracer,
+  ratio: number,
+): Tracer.Tracer =>
+  Tracer.make({
+    context: tracer.context,
+    span: (options) => {
+      const parent = Option.getOrUndefined(options.parent);
+
+      if (!options.sampled || parent?._tag === "Span") {
+        return tracer.span(options);
+      }
+
+      return tracer.span({
+        ...options,
+        // A trace that starts here has no ID yet, the span draws it.
+        sampled:
+          parent === undefined
+            ? Math.random() < ratio
+            : isTraceIdSampled(parent.traceId, ratio),
+      });
+    },
+  });
+
+const TraceSamplingConfig = Config.all({
+  sampler: Config.Literals(
+    ["always_on", "traceidratio"],
+    "OTEL_TRACES_SAMPLER",
+  ).pipe(Config.withDefault("always_on")),
+  ratio: Config.Finite("OTEL_TRACES_SAMPLER_ARG").pipe(Config.withDefault(1)),
+});
+
 // Exports spans over OTLP/HTTP when `OTEL_TRACES_EXPORTER=otlp` and an OTLP
 // endpoint are set: Railway provides the endpoint, headers and service name
 // on traced services. Otherwise it provides no tracer.
 const OtlpTracingLayer = Layer.unwrap(
-  Effect.map(Effect.service(Tracer.Tracer), (tracer) =>
-    tracer === Tracer.nativeTracer
-      ? Layer.empty
-      : Layer.succeed(Tracer.Tracer, withConventionalSpanNames(tracer)),
-  ),
+  Effect.gen(function* () {
+    const tracer = yield* Effect.service(Tracer.Tracer);
+
+    if (tracer === Tracer.nativeTracer) {
+      return Layer.empty;
+    }
+
+    const { sampler, ratio } = yield* TraceSamplingConfig;
+
+    return Layer.succeed(
+      Tracer.Tracer,
+      withConventionalSpanNames(
+        sampler === "traceidratio"
+          ? withTraceIdRatioSampling(tracer, ratio)
+          : tracer,
+      ),
+    );
+  }).pipe(Effect.orDie),
 ).pipe(
   Layer.provide(OtlpTracer.layerFromConfig()),
   Layer.provide([OtlpSerialization.layerProtobuf, FetchHttpClient.layer]),
