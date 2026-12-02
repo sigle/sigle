@@ -154,6 +154,8 @@ test.describe("editing published stories", () => {
     const publishedRow = page
       .getByRole("listitem")
       .filter({ hasText: original.title });
+    // The row first, else the badge is hidden only because the list is loading.
+    await expect(publishedRow).toBeVisible();
     await expect(
       publishedRow.getByText("Unpublished changes", { exact: true }),
     ).toBeHidden();
@@ -194,12 +196,13 @@ test.describe("editing published stories", () => {
       .getByRole("listitem")
       .filter({ hasText: revised.title });
     await hiddenDraftRow.getByRole("button", { name: "Draft actions" }).click();
-    await expect(
-      page.getByRole("menuitem", { name: "View published" }),
-    ).toBeHidden();
+    // The open menu first, else the item is hidden only because it is closed.
     await expect(
       page.getByRole("menuitem", { name: "View in Published" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "View published" }),
+    ).toBeHidden();
 
     await page.goto(`/p/${postId}/edit`);
     await publishUpdate(page, { hidden: true });
