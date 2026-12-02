@@ -85,11 +85,13 @@ test.describe("profile settings", () => {
     await page.getByRole("button", { name: "Edit", exact: true }).click();
 
     const fileChooser = page.waitForEvent("filechooser");
-    await page.getByText("Upload picture").click();
+    await page.getByRole("button", { name: "Upload picture" }).click();
     await (await fileChooser).setFiles(picturePath);
 
     await expect(page.getByText("Picture updated!")).toBeVisible();
-    await expect(page.getByText("Replace picture")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Replace picture" }),
+    ).toBeVisible();
 
     // The form shows the stored picture itself, the other avatars go through
     // the image optimizer of Next.js.

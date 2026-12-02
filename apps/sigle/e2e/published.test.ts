@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { titleField } from "./editor";
 import { expect, test } from "./fixtures";
+import { hideStory } from "./stories";
 
 const story = {
   title: "A story to take down",
@@ -23,16 +24,10 @@ test.describe("published stories", () => {
     await signInWithApi();
     const postId = await publishStory(story);
 
-    await page.getByRole("button", { name: "Story actions" }).click();
-    await page.getByRole("menuitem", { name: "Hide story" }).click();
-
-    await page
-      .getByRole("dialog", { name: "Hide this story?" })
-      .getByRole("button", { name: "Hide story" })
-      .click();
+    await hideStory(page, page);
 
     // The author lands on their published stories, where it is marked hidden.
-    await page.waitForURL("/dashboard/published");
+    await expect(page).toHaveURL("/dashboard/published");
 
     const row = page.getByRole("listitem").filter({ hasText: story.title });
     await expect(row.getByText("Hidden", { exact: true })).toBeVisible();
@@ -65,13 +60,7 @@ test.describe("published stories", () => {
     await page.goto("/dashboard/published");
 
     const row = page.getByRole("listitem").filter({ hasText: story.title });
-    await row.getByRole("button", { name: "Story actions" }).click();
-    await page.getByRole("menuitem", { name: "Hide story" }).click();
-
-    await page
-      .getByRole("dialog", { name: "Hide this story?" })
-      .getByRole("button", { name: "Hide story" })
-      .click();
+    await hideStory(page, row);
 
     await expect(row.getByText("Hidden", { exact: true })).toBeVisible();
 
@@ -82,7 +71,7 @@ test.describe("published stories", () => {
     await expect(row.getByText("Hidden", { exact: true })).toBeHidden();
 
     await row.getByRole("link", { name: story.title }).click();
-    await page.waitForURL(`/p/${postId}`);
+    await expect(page).toHaveURL(`/p/${postId}`);
 
     await expect(storyHeading(page)).toBeVisible();
     await expect(page.getByText(story.content)).toBeVisible();
@@ -101,7 +90,7 @@ test.describe("published stories", () => {
     await page.getByRole("button", { name: "Post actions" }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
 
-    await page.waitForURL(`/p/${postId}/edit`);
+    await expect(page).toHaveURL(`/p/${postId}/edit`);
     await expect(titleField(page)).toHaveValue(story.title);
   });
 });

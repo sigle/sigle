@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
+import type { Story } from "./api";
 import type { TestWallet } from "./wallet";
-import { publishStory, signInWithApi } from "./api";
+import { editStory, publishStory, signInWithApi } from "./api";
 import { createTestWallet, installWallet, TEST_WALLET_NAME } from "./wallet";
 
 /**
@@ -49,10 +50,12 @@ interface Fixtures {
    * Publishes a story of the signed-in wallet without the editor, faster, and
    * opens its page, see `publishStory`. Returns its post ID.
    */
-  publishStory: (story: {
-    readonly title: string;
-    readonly content: string;
-  }) => Promise<string>;
+  publishStory: (story: Story) => Promise<string>;
+  /**
+   * Changes a published story of the signed-in wallet without the editor,
+   * faster, leaving it with unpublished changes, see `editStory`.
+   */
+  editStory: (postId: string, story: Story) => Promise<void>;
   /**
    * Fails the test on an uncaught error or a console error in any of its
    * pages, which its assertions on the UI may not notice.
@@ -132,6 +135,9 @@ export const test = base.extend<Fixtures>({
   },
   publishStory: async ({ page, wallet }, provide) => {
     await provide((story) => publishStory(page, wallet, story));
+  },
+  editStory: async ({ context }, provide) => {
+    await provide((postId, story) => editStory(context, postId, story));
   },
 });
 

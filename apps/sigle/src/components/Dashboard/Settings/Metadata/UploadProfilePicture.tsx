@@ -87,10 +87,13 @@ export const UploadProfilePicture = ({
 
   return (
     <div
-      {...getRootProps()}
+      // The dropzone opens the file picker on click, Enter and Space, but
+      // gives its root no role but "presentation" by default.
+      {...getRootProps({ role: "button" })}
       className="group flex w-fit cursor-pointer items-center gap-4"
     >
-      <input {...getInputProps()} />
+      {/* The file input the button opens, out of the tab order already. */}
+      <input {...getInputProps()} aria-hidden />
       <div className="relative">
         <Avatar
           className={cn("size-16 border border-border", {

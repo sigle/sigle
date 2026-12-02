@@ -1,17 +1,34 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-/** Opens the editor on a new draft, from any page showing the header. */
-export const startDraft = async (page: Page): Promise<void> => {
+/** The ID in the `/p/<id>` URL of a post or `/p/<id>/edit` of a draft. */
+const postIdFromUrl = (page: Page): string => {
+  const [, id] = /^\/p\/([^/]+)/.exec(new URL(page.url()).pathname) ?? [];
+
+  if (id === undefined) {
+    throw new Error(`No post ID in ${page.url()}`);
+  }
+
+  return id;
+};
+
+/**
+ * Opens the editor on a new draft, from any page showing the header, and
+ * returns the ID of the draft.
+ */
+export const startDraft = async (page: Page): Promise<string> => {
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Write a post" }).click();
   // `/p/new` creates the draft, then redirects to its editor.
   await page.waitForURL(/\/p\/[^/]+\/edit$/);
+
+  return postIdFromUrl(page);
 };
 
 export const titleField = (page: Page) => page.getByPlaceholder("Title");
 
-export const contentField = (page: Page) => page.locator(".tiptap");
+export const contentField = (page: Page) =>
+  page.getByRole("textbox", { name: "Content" });
 
 /**
  * Writes the title and the content of the open draft, and waits for the
@@ -54,8 +71,9 @@ export const replaceDraft = async (
 /**
  * Publishes the open draft from the publish dialog: the wallet signs the
  * post, the API uploads it, and the app lands on the public page of the post.
+ * Returns the ID of the post.
  */
-export const publishDraft = async (page: Page): Promise<void> => {
+export const publishDraft = async (page: Page): Promise<string> => {
   await page.getByRole("button", { name: "Publish", exact: true }).click();
 
   await page
@@ -64,6 +82,8 @@ export const publishDraft = async (page: Page): Promise<void> => {
     .click();
 
   await page.waitForURL(/\/p\/[^/]+\?published=true$/);
+
+  return postIdFromUrl(page);
 };
 
 /**
