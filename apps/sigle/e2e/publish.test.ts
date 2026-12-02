@@ -1,5 +1,7 @@
 import { publishDraft, startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
+import { readArweaveTxId } from "./stories";
+import { shortAddress } from "./wallet";
 
 const draft = {
   title: "A story worth publishing",
@@ -15,11 +17,9 @@ test.describe("publishing", () => {
   }) => {
     await signInWithApi();
     await page.goto("/");
-    await startDraft(page);
-    const draftId = new URL(page.url()).pathname.split("/").at(-2) ?? "";
-    expect(draftId).not.toBe("");
+    const draftId = await startDraft(page);
     await writeDraft(page, draft);
-    await publishDraft(page);
+    const postId = await publishDraft(page);
 
     await expect(
       page.getByRole("heading", { level: 1, name: draft.title }),
@@ -29,24 +29,17 @@ test.describe("publishing", () => {
 
     // The public URL keeps the post's permanent ID from the draft, independent
     // of its Arweave transaction ID.
-    const postId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
     expect(postId).toBe(draftId);
 
-    const author = `${wallet.address.slice(0, 6)}...${wallet.address.slice(-4)}`;
-
     await expect(
-      page.getByRole("link", { name: `More from ${author}` }),
+      page.getByRole("link", {
+        name: `More from ${shortAddress(wallet.address)}`,
+      }),
     ).toBeVisible();
 
     await expect(page.getByText("Stored on Arweave")).toBeVisible();
-    await page.getByRole("button", { name: "Verify it yourself" }).click();
 
-    const arweaveLink = page.getByRole("link", { name: "View on Arweave" });
-    await expect(arweaveLink).toBeVisible();
-
-    const arweaveHref = (await arweaveLink.getAttribute("href")) ?? "";
-    const arweaveTxId = new URL(arweaveHref).pathname.split("/").at(-1) ?? "";
-    expect(arweaveTxId).not.toBe("");
+    const arweaveTxId = await readArweaveTxId(page);
     expect(arweaveTxId).not.toBe(postId);
     await expect(page.getByTitle(arweaveTxId)).toBeVisible();
 

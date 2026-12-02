@@ -23,6 +23,10 @@ export const TEST_WALLET_NAME = "E2E Wallet";
  */
 export const TEST_WALLET_ID = "SigleE2EWallet";
 
+/** The address as the app shows it, see `formatReadableAddress`. */
+export const shortAddress = (address: string): string =>
+  `${address.slice(0, 6)}...${address.slice(-4)}`;
+
 /**
  * A testnet wallet whose private key is the hash of `seed`: a seed always
  * gives the same wallet, and no test wallet holds anything.

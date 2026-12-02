@@ -72,6 +72,11 @@ export const signInWithApi = async (
   );
 };
 
+export interface Story {
+  readonly title: string;
+  readonly content: string;
+}
+
 /**
  * Publishes a story of the signed-in `wallet` as the editor does, without its
  * UI: the tests of the UI are in `publish.test.ts`. Opens the public page of
@@ -80,7 +85,7 @@ export const signInWithApi = async (
 export const publishStory = async (
   page: Page,
   wallet: TestWallet,
-  story: { readonly title: string; readonly content: string },
+  story: Story,
 ): Promise<string> => {
   const context = page.context();
   const draft = await send(context, "POST", "/api/drafts", {});
@@ -119,4 +124,20 @@ export const publishStory = async (
   await page.goto(`/p/${id}`);
 
   return id;
+};
+
+/**
+ * Changes a published story of the signed-in account as the editor does,
+ * without its UI: its working draft gets `story`, and the published story
+ * keeps the version it had until an update is published.
+ */
+export const editStory = async (
+  context: BrowserContext,
+  postId: string,
+  story: Story,
+): Promise<void> => {
+  const draft = await send(context, "POST", `/api/me/posts/${postId}/edit`, {});
+  const { id } = z.object({ id: z.string() }).parse(await draft.json());
+
+  await send(context, "PATCH", `/api/drafts/${id}`, story);
 };

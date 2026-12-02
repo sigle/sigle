@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import {
   contentField,
   publishUpdate,
@@ -6,6 +5,7 @@ import {
   titleField,
 } from "./editor";
 import { expect, test } from "./fixtures";
+import { hideStory, readArweaveTxId } from "./stories";
 
 const original = {
   title: "First published edition",
@@ -17,113 +17,144 @@ const revised = {
   content: "Updated body stored as revision two.",
 };
 
-const readCurrentArweaveTxId = async (page: Page): Promise<string> => {
-  await page.getByRole("button", { name: "Verify it yourself" }).click();
-
-  const arweaveLink = page
-    .locator("dl")
-    .getByRole("link", { name: "View on Arweave" });
-  await expect(arweaveLink).toBeVisible();
-
-  const href = (await arweaveLink.getAttribute("href")) ?? "";
-  return new URL(href).pathname.split("/").at(-1) ?? "";
-};
-
 test.describe("editing published stories", () => {
-  test("edits a published story, shows dashboard badges, publishes an update, and lists the previous version", async ({
+  test("opens a published story in the editor to update it", async ({
     page,
-    signInWithApi,
     publishStory,
+    signInWithApi,
   }) => {
     await signInWithApi();
     const postId = await publishStory(original);
-    const originalTxId = await readCurrentArweaveTxId(page);
-    expect(originalTxId).not.toBe("");
 
     await page.getByRole("button", { name: "Story actions" }).click();
     await page.getByRole("menuitem", { name: "Edit story" }).click();
     await page.waitForURL(`/p/${postId}/edit`);
 
     await expect(titleField(page)).toHaveValue(original.title);
-    await expect(page.getByRole("link", { name: "Published" })).toBeVisible();
+    await expect(contentField(page)).toHaveText(original.content);
+
     await expect(
       page.getByRole("button", { name: "Update", exact: true }),
     ).toBeVisible();
 
-    await replaceDraft(page, revised);
-
-    // Navigating back to Published shows the unpublished changes badge.
+    // The editor links back to the published stories, not to the drafts.
     await page.getByRole("link", { name: "Published" }).click();
     await page.waitForURL("/dashboard/published");
+  });
+
+  test("marks a story with unpublished changes in the dashboard", async ({
+    editStory,
+    page,
+    publishStory,
+    signInWithApi,
+  }) => {
+    await signInWithApi();
+    const postId = await publishStory(original);
+    await editStory(postId, revised);
+
+    // The published story keeps its title, with a badge for the changes.
+    await page.goto("/dashboard/published");
 
     const publishedRow = page
       .getByRole("listitem")
       .filter({ hasText: original.title });
+
     await expect(
       publishedRow.getByText("Unpublished changes", { exact: true }),
     ).toBeVisible();
 
-    // The working draft also appears in Drafts with an Editing badge.
+    // The working draft is listed with the drafts, as an edit of the story.
     await page.goto("/dashboard/drafts");
+
     const draftRow = page
       .getByRole("listitem")
       .filter({ hasText: revised.title });
+
     await expect(draftRow.getByText("Editing", { exact: true })).toBeVisible();
 
     await draftRow.getByRole("button", { name: "Draft actions" }).click();
+
     await expect(
       page.getByRole("menuitem", { name: "View published" }),
     ).toBeVisible();
+
     await expect(
       page.getByRole("menuitem", { name: "Discard changes" }),
     ).toBeVisible();
+  });
 
-    // Resume editing from Published and publish revision 2.
+  test("resumes editing from the published stories", async ({
+    editStory,
+    page,
+    publishStory,
+    signInWithApi,
+  }) => {
+    await signInWithApi();
+    const postId = await publishStory(original);
+    await editStory(postId, revised);
+
     await page.goto("/dashboard/published");
-    await publishedRow.getByRole("button", { name: "Story actions" }).click();
+
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: original.title })
+      .getByRole("button", { name: "Story actions" })
+      .click();
+
     await page.getByRole("menuitem", { name: "Resume editing" }).click();
     await page.waitForURL(`/p/${postId}/edit`);
 
     await expect(titleField(page)).toHaveValue(revised.title);
     await expect(contentField(page)).toHaveText(revised.content);
-
-    await publishUpdate(page);
-
-    expect(new URL(page.url()).pathname).toBe(`/p/${postId}`);
-    await expect(
-      page.getByRole("heading", { level: 1, name: revised.title }),
-    ).toBeVisible();
-    await expect(page.getByText(revised.content)).toBeVisible();
-    await expect(page.getByText(/· Updated /)).toBeVisible();
-
-    const updatedTxId = await readCurrentArweaveTxId(page);
-    expect(updatedTxId).not.toBe("");
-    expect(updatedTxId).not.toBe(originalTxId);
-
-    // Previous version v1 is listed inside "Verify it yourself".
-    await expect(page.getByText("Previous versions")).toBeVisible();
-    const v1Row = page.getByRole("listitem").filter({ hasText: "v1" });
-    await expect(v1Row).toBeVisible();
-    const v1Link = v1Row.getByRole("link", { name: "View on Arweave" });
-    await expect(v1Link).toHaveAttribute(
-      "href",
-      new RegExp(`/${originalTxId}$`),
-    );
   });
 
-  test("discards unpublished changes without affecting the published story", async ({
+  test("publishes an update and lists the previous version", async ({
+    editStory,
     page,
-    signInWithApi,
     publishStory,
+    signInWithApi,
   }) => {
     await signInWithApi();
     const postId = await publishStory(original);
+    const originalTxId = await readArweaveTxId(page);
+    await editStory(postId, revised);
 
-    await page.getByRole("button", { name: "Story actions" }).click();
-    await page.getByRole("menuitem", { name: "Edit story" }).click();
-    await page.waitForURL(`/p/${postId}/edit`);
+    await page.goto(`/p/${postId}/edit`);
+    await publishUpdate(page);
 
-    await replaceDraft(page, revised);
+    expect(new URL(page.url()).pathname).toBe(`/p/${postId}`);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: revised.title }),
+    ).toBeVisible();
+
+    await expect(page.getByText(revised.content)).toBeVisible();
+    await expect(page.getByText(/· Updated /)).toBeVisible();
+
+    // The update is a new upload, and the first one stays listed as v1.
+    expect(await readArweaveTxId(page)).not.toBe(originalTxId);
+    await expect(page.getByText("Previous versions")).toBeVisible();
+
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: "v1" })
+        .getByRole("link", { name: "View on Arweave" }),
+    ).toHaveAttribute("href", new RegExp(`/${originalTxId}$`));
+  });
+
+  test("discards unpublished changes without affecting the published story", async ({
+    editStory,
+    page,
+    publishStory,
+    signInWithApi,
+  }) => {
+    await signInWithApi();
+    const postId = await publishStory(original);
+    await editStory(postId, revised);
+
+    await page.goto(`/p/${postId}/edit`);
+    await expect(titleField(page)).toHaveValue(revised.title);
 
     await page.getByRole("button", { name: "Post settings" }).click();
     await page.getByRole("button", { name: "Discard changes" }).click();
@@ -152,19 +183,12 @@ test.describe("editing published stories", () => {
 
   test("edits a hidden story and returns to /dashboard/published", async ({
     page,
-    signInWithApi,
     publishStory,
+    signInWithApi,
   }) => {
     await signInWithApi();
     const postId = await publishStory(original);
-
-    await page.getByRole("button", { name: "Story actions" }).click();
-    await page.getByRole("menuitem", { name: "Hide story" }).click();
-    await page
-      .getByRole("dialog", { name: "Hide this story?" })
-      .getByRole("button", { name: "Hide story" })
-      .click();
-
+    await hideStory(page, page);
     await page.waitForURL("/dashboard/published");
 
     const hiddenRow = page

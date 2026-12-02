@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { shortAddress } from "./wallet";
 
 test.describe("authentication", () => {
   test("signs in with a wallet and signs out", async ({
@@ -12,11 +13,7 @@ test.describe("authentication", () => {
     // The session belongs to the wallet that signed the message.
     await page.getByRole("button", { name: "Account menu" }).click();
 
-    await expect(
-      page.getByText(
-        `${wallet.address.slice(0, 6)}...${wallet.address.slice(-4)}`,
-      ),
-    ).toBeVisible();
+    await expect(page.getByText(shortAddress(wallet.address))).toBeVisible();
 
     await page.getByRole("menuitem", { name: "Log out" }).click();
 
