@@ -1,7 +1,8 @@
-import type { ConsoleMessage, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
 import type { TestWallet } from "./wallet";
+import { publishStory, signInWithApi } from "./api";
 import { createTestWallet, installWallet, TEST_WALLET_NAME } from "./wallet";
 
 /**
@@ -11,10 +12,12 @@ import { createTestWallet, installWallet, TEST_WALLET_NAME } from "./wallet";
 const CLIENT_IP_HEADER = "x-e2e-client-ip";
 
 /**
- * Hosts the app calls from the browser that the tests leave unreachable: the
- * default avatars come from DiceBear.
+ * Host of the default avatars, which the app loads from the browser. The tests
+ * answer its requests with `AVATAR_SVG`.
  */
-const KNOWN_OUTSIDE_HOSTS = new Set(["api.dicebear.com"]);
+const AVATAR_HOST = "api.dicebear.com";
+
+const AVATAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#9ca3af"/></svg>`;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
@@ -24,17 +27,9 @@ const isOutsideRequest = (url: string): boolean => {
   return (
     (protocol === "http:" || protocol === "https:") &&
     !LOCAL_HOSTS.has(hostname) &&
-    !KNOWN_OUTSIDE_HOSTS.has(hostname)
+    hostname !== AVATAR_HOST
   );
 };
-
-/**
- * The browser logs the failed request of a known outside host, whose URL is
- * the location of the message.
- */
-const isKnownOutsideRequestError = (message: ConsoleMessage): boolean =>
-  URL.canParse(message.location().url) &&
-  KNOWN_OUTSIDE_HOSTS.has(new URL(message.location().url).hostname);
 
 interface Fixtures {
   /**
@@ -45,6 +40,19 @@ interface Fixtures {
   wallet: TestWallet;
   /** Signs in through the UI with the wallet of the test. */
   signIn: () => Promise<void>;
+  /**
+   * Signs in with the wallet of the test without the UI, faster, see
+   * `signInWithApi`.
+   */
+  signInWithApi: () => Promise<void>;
+  /**
+   * Publishes a story of the signed-in wallet without the editor, faster, and
+   * opens its page, see `publishStory`. Returns its post ID.
+   */
+  publishStory: (story: {
+    readonly title: string;
+    readonly content: string;
+  }) => Promise<string>;
   /**
    * Fails the test on an uncaught error or a console error in any of its
    * pages, which its assertions on the UI may not notice.
@@ -62,10 +70,7 @@ export const test = base.extend<Fixtures>({
       });
 
       context.on("console", (message) => {
-        if (
-          message.type() === "error" &&
-          !isKnownOutsideRequestError(message)
-        ) {
+        if (message.type() === "error") {
           // The location names the resource of a failed request, which the
           // text leaves out.
           errors.push(`${message.text()} (${message.location().url})`);
@@ -98,6 +103,10 @@ export const test = base.extend<Fixtures>({
         [CLIENT_IP_HEADER]: `10.${a}.${b}.${c}`,
       });
 
+      await context.route(`https://${AVATAR_HOST}/**`, (route) =>
+        route.fulfill({ contentType: "image/svg+xml", body: AVATAR_SVG }),
+      );
+
       // The browser resolves no outside host (see `playwright.config.ts`), so
       // these requests fail. They still show that the app, or the test,
       // depends on an outside service.
@@ -117,6 +126,12 @@ export const test = base.extend<Fixtures>({
   ],
   signIn: async ({ page }, provide) => {
     await provide(() => signInWithWallet(page));
+  },
+  signInWithApi: async ({ context, wallet }, provide) => {
+    await provide(() => signInWithApi(context, wallet));
+  },
+  publishStory: async ({ page, wallet }, provide) => {
+    await provide((story) => publishStory(page, wallet, story));
   },
 });
 

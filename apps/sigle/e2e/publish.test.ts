@@ -10,11 +10,11 @@ test.describe("publishing", () => {
   test("publishes a draft to its public page", async ({
     context,
     page,
-    signIn,
+    signInWithApi,
     wallet,
   }) => {
+    await signInWithApi();
     await page.goto("/");
-    await signIn();
     await startDraft(page);
     const draftId = new URL(page.url()).pathname.split("/").at(-2) ?? "";
     expect(draftId).not.toBe("");

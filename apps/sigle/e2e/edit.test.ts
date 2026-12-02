@@ -1,12 +1,9 @@
 import type { Page } from "@playwright/test";
 import {
   contentField,
-  publishDraft,
   publishUpdate,
   replaceDraft,
-  startDraft,
   titleField,
-  writeDraft,
 } from "./editor";
 import { expect, test } from "./fixtures";
 
@@ -18,14 +15,6 @@ const original = {
 const revised = {
   title: "Revised published edition",
   content: "Updated body stored as revision two.",
-};
-
-const publishOriginal = async (page: Page): Promise<string> => {
-  await startDraft(page);
-  await writeDraft(page, original);
-  await publishDraft(page);
-
-  return new URL(page.url()).pathname.split("/").at(-1) ?? "";
 };
 
 const readCurrentArweaveTxId = async (page: Page): Promise<string> => {
@@ -43,11 +32,11 @@ const readCurrentArweaveTxId = async (page: Page): Promise<string> => {
 test.describe("editing published stories", () => {
   test("edits a published story, shows dashboard badges, publishes an update, and lists the previous version", async ({
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
   }) => {
-    await page.goto("/");
-    await signIn();
-    const postId = await publishOriginal(page);
+    await signInWithApi();
+    const postId = await publishStory(original);
     const originalTxId = await readCurrentArweaveTxId(page);
     expect(originalTxId).not.toBe("");
 
@@ -124,11 +113,11 @@ test.describe("editing published stories", () => {
 
   test("discards unpublished changes without affecting the published story", async ({
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
   }) => {
-    await page.goto("/");
-    await signIn();
-    const postId = await publishOriginal(page);
+    await signInWithApi();
+    const postId = await publishStory(original);
 
     await page.getByRole("button", { name: "Story actions" }).click();
     await page.getByRole("menuitem", { name: "Edit story" }).click();
@@ -163,11 +152,11 @@ test.describe("editing published stories", () => {
 
   test("edits a hidden story and returns to /dashboard/published", async ({
     page,
-    signIn,
+    signInWithApi,
+    publishStory,
   }) => {
-    await page.goto("/");
-    await signIn();
-    const postId = await publishOriginal(page);
+    await signInWithApi();
+    const postId = await publishStory(original);
 
     await page.getByRole("button", { name: "Story actions" }).click();
     await page.getByRole("menuitem", { name: "Hide story" }).click();
