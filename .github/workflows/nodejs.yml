@@ -217,3 +217,9 @@ jobs:
 
           docker logs smoke
           exit 1
+
+      # File tracing doesn't follow the fonts the open graph image of posts
+      # reads at runtime (outputFileTracingIncludes in next.config.ts).
+      - name: Check the open graph image fonts are in the image
+        if: ${{ steps.changes.outputs.build == 'true' && matrix.service == 'web' }}
+        run: docker run --rm --entrypoint ls smoke apps/sigle/assets/fonts/Inter-Regular.ttf apps/sigle/assets/fonts/Inter-Medium.ttf apps/sigle/assets/fonts/Newsreader-Medium.ttf
