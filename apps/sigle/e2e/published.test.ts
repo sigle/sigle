@@ -27,7 +27,7 @@ test.describe("published stories", () => {
     await hideStory(page, page);
 
     // The author lands on their published stories, where it is marked hidden.
-    await page.waitForURL("/dashboard/published");
+    await expect(page).toHaveURL("/dashboard/published");
 
     const row = page.getByRole("listitem").filter({ hasText: story.title });
     await expect(row.getByText("Hidden", { exact: true })).toBeVisible();
@@ -71,7 +71,7 @@ test.describe("published stories", () => {
     await expect(row.getByText("Hidden", { exact: true })).toBeHidden();
 
     await row.getByRole("link", { name: story.title }).click();
-    await page.waitForURL(`/p/${postId}`);
+    await expect(page).toHaveURL(`/p/${postId}`);
 
     await expect(storyHeading(page)).toBeVisible();
     await expect(page.getByText(story.content)).toBeVisible();
@@ -90,7 +90,7 @@ test.describe("published stories", () => {
     await page.getByRole("button", { name: "Post actions" }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
 
-    await page.waitForURL(`/p/${postId}/edit`);
+    await expect(page).toHaveURL(`/p/${postId}/edit`);
     await expect(titleField(page)).toHaveValue(story.title);
   });
 });

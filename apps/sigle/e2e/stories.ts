@@ -20,15 +20,14 @@ export const hideStory = async (
 
 /**
  * Opens "Verify it yourself" on the page of a story and returns the Arweave
- * transaction ID of its current version, which the card lists above its
- * previous versions.
+ * transaction ID of its current version.
  */
 export const readArweaveTxId = async (page: Page): Promise<string> => {
   await page.getByRole("button", { name: "Verify it yourself" }).click();
 
-  const link = page
-    .locator("dl")
-    .getByRole("link", { name: "View on Arweave" });
+  // The first of the links of the card, which lists the previous versions
+  // below the current one.
+  const link = page.getByRole("link", { name: "View on Arweave" }).first();
   await expect(link).toBeVisible();
 
   const href = await link.getAttribute("href");

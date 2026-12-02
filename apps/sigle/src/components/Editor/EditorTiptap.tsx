@@ -73,6 +73,9 @@ export const EditorTipTap = ({
 
   const editor = useEditor({
     immediatelyRender: true,
+    // Tiptap makes the editor a textbox, and its placeholders are not a name:
+    // assistive technologies announce it as "Content", next to the "Title".
+    editorProps: { attributes: { "aria-label": "Content" } },
     extensions: [
       TipTapCharacterCount,
       // Nodes

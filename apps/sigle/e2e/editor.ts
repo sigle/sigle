@@ -27,7 +27,8 @@ export const startDraft = async (page: Page): Promise<string> => {
 
 export const titleField = (page: Page) => page.getByPlaceholder("Title");
 
-export const contentField = (page: Page) => page.locator(".tiptap");
+export const contentField = (page: Page) =>
+  page.getByRole("textbox", { name: "Content" });
 
 /**
  * Writes the title and the content of the open draft, and waits for the

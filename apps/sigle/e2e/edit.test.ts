@@ -28,7 +28,7 @@ test.describe("editing published stories", () => {
 
     await page.getByRole("button", { name: "Story actions" }).click();
     await page.getByRole("menuitem", { name: "Edit story" }).click();
-    await page.waitForURL(`/p/${postId}/edit`);
+    await expect(page).toHaveURL(`/p/${postId}/edit`);
 
     await expect(titleField(page)).toHaveValue(original.title);
     await expect(contentField(page)).toHaveText(original.content);
@@ -39,7 +39,7 @@ test.describe("editing published stories", () => {
 
     // The editor links back to the published stories, not to the drafts.
     await page.getByRole("link", { name: "Published" }).click();
-    await page.waitForURL("/dashboard/published");
+    await expect(page).toHaveURL("/dashboard/published");
   });
 
   test("marks a story with unpublished changes in the dashboard", async ({
@@ -102,7 +102,7 @@ test.describe("editing published stories", () => {
       .click();
 
     await page.getByRole("menuitem", { name: "Resume editing" }).click();
-    await page.waitForURL(`/p/${postId}/edit`);
+    await expect(page).toHaveURL(`/p/${postId}/edit`);
 
     await expect(titleField(page)).toHaveValue(revised.title);
     await expect(contentField(page)).toHaveText(revised.content);
@@ -122,7 +122,7 @@ test.describe("editing published stories", () => {
     await page.goto(`/p/${postId}/edit`);
     await publishUpdate(page);
 
-    expect(new URL(page.url()).pathname).toBe(`/p/${postId}`);
+    await expect(page).toHaveURL(`/p/${postId}?updated=true`);
 
     await expect(
       page.getByRole("heading", { level: 1, name: revised.title }),
@@ -164,7 +164,7 @@ test.describe("editing published stories", () => {
       .getByRole("button", { name: "Discard changes" })
       .click();
 
-    await page.waitForURL(`/p/${postId}`);
+    await expect(page).toHaveURL(`/p/${postId}`);
     await expect(
       page.getByRole("heading", { level: 1, name: original.title }),
     ).toBeVisible();
@@ -189,7 +189,7 @@ test.describe("editing published stories", () => {
     await signInWithApi();
     const postId = await publishStory(original);
     await hideStory(page, page);
-    await page.waitForURL("/dashboard/published");
+    await expect(page).toHaveURL("/dashboard/published");
 
     const hiddenRow = page
       .getByRole("listitem")
@@ -198,7 +198,7 @@ test.describe("editing published stories", () => {
 
     await hiddenRow.getByRole("button", { name: "Story actions" }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
-    await page.waitForURL(`/p/${postId}/edit`);
+    await expect(page).toHaveURL(`/p/${postId}/edit`);
 
     await replaceDraft(page, revised);
 
