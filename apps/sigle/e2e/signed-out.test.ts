@@ -32,6 +32,23 @@ test.describe("signed-out visitors", () => {
     });
   }
 
+  // The tests above expect each heading hidden: this one shows that a member
+  // sees it, so they fail if the heading changes instead of passing anyway.
+  test("are shown the dashboard once signed in", async ({ page, signIn }) => {
+    await page.goto("/");
+    await signIn();
+
+    for (const { path, heading } of dashboardPages) {
+      await page.goto(path);
+
+      await expect(
+        page.getByRole("heading", { level: 2, name: heading }),
+      ).toBeVisible();
+
+      await expect(authenticationRequired(page)).toBeHidden();
+    }
+  });
+
   test("are kept out of the editor", async ({ page }) => {
     await page.goto("/p/new");
 

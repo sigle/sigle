@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { ConsoleMessage, Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
 import type { TestWallet } from "./wallet";
@@ -28,6 +28,14 @@ const isOutsideRequest = (url: string): boolean => {
   );
 };
 
+/**
+ * The browser logs the failed request of a known outside host, whose URL is
+ * the location of the message.
+ */
+const isKnownOutsideRequestError = (message: ConsoleMessage): boolean =>
+  URL.canParse(message.location().url) &&
+  KNOWN_OUTSIDE_HOSTS.has(new URL(message.location().url).hostname);
+
 interface Fixtures {
   /**
    * The wallet installed in the browser, see `installWallet`. Each test has
@@ -37,9 +45,39 @@ interface Fixtures {
   wallet: TestWallet;
   /** Signs in through the UI with the wallet of the test. */
   signIn: () => Promise<void>;
+  /**
+   * Fails the test on an uncaught error or a console error in any of its
+   * pages, which its assertions on the UI may not notice.
+   */
+  browserErrors: void;
 }
 
 export const test = base.extend<Fixtures>({
+  browserErrors: [
+    async ({ context }, provide) => {
+      const errors: Array<string> = [];
+
+      context.on("weberror", (error) => {
+        errors.push(String(error.error()));
+      });
+
+      context.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          !isKnownOutsideRequestError(message)
+        ) {
+          // The location names the resource of a failed request, which the
+          // text leaves out.
+          errors.push(`${message.text()} (${message.location().url})`);
+        }
+      });
+
+      await provide();
+
+      expect(errors, "errors in the browser").toStrictEqual([]);
+    },
+    { auto: true },
+  ],
   wallet: [
     async ({ context }, provide, testInfo) => {
       // A retry or a repeat starts from a new account too.
