@@ -290,6 +290,12 @@ export const post = sqliteTable(
     // backward scan, so a feed page reads the first rows of the index instead
     // of sorting every post.
     index("post_created_at_id_idx").on(table.createdAt, table.id),
+    // The same for the public list, which leaves hidden posts out. Its count
+    // reads this index instead of scanning every row, whose `hidden_at`
+    // follows the content in the row's overflow pages.
+    index("post_visible_created_at_id_idx")
+      .on(table.createdAt, table.id)
+      .where(sql`hidden_at is null`),
     index("post_arweave_pending_idx")
       .on(table.createdAt)
       .where(sql`arweave_block_height is null`),
