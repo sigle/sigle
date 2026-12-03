@@ -9,6 +9,7 @@ import {
 import { ThemeProvider } from "next-themes";
 import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
+import { ConnectWalletDialog } from "@/components/Auth/ConnectWalletDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogInit, SuspendedPostHogPageView } from "./PostHog";
@@ -52,6 +53,7 @@ export const Providers = ({ children }: { children: React.ReactNode }) => {
             <PostHogInit />
             <SuspendedPostHogPageView />
             <Toaster closeButton />
+            <ConnectWalletDialog />
             <TooltipProvider>{children}</TooltipProvider>
           </PostHogProvider>
         </AuthQueryProvider>
