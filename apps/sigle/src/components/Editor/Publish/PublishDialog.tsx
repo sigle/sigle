@@ -298,6 +298,13 @@ export const PublishDialog = ({
           // Imported on publish, so the editor's server render and first
           // load skip the wallet SDK.
           const { request } = await import("@stacks/connect");
+
+          // The user may leave the editor while the SDK downloads, and the
+          // wallet must not open on the page they went to.
+          if (!mountedRef.current) {
+            return;
+          }
+
           const response = await request("stx_signMessage", {
             message,
           });
