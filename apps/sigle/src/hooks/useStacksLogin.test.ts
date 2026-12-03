@@ -1,6 +1,13 @@
 import { renderHook } from "@testing-library/react";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { signOut } from "@/lib/auth-client";
 import { useStacksLogin } from "./useStacksLogin";
 
@@ -37,6 +44,10 @@ describe("useStacksLogin when the wallet SDK fails to load", () => {
     vi.stubGlobal("location", { reload: vi.fn() });
   });
 
+  afterEach(() => {
+    delete window.LeatherProvider;
+  });
+
   it("still signs out of Sigle", async () => {
     const { result } = renderHook(() => useStacksLogin());
 
@@ -47,6 +58,7 @@ describe("useStacksLogin when the wallet SDK fails to load", () => {
   });
 
   it("tells the user signing in failed", async () => {
+    window.LeatherProvider = {};
     const { result } = renderHook(() => useStacksLogin());
 
     await result.current.login();
