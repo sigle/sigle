@@ -2,7 +2,6 @@
 
 import type { paths } from "@sigle/sdk";
 import { canonicalizeJson, serializeMetadataForSigning } from "@sigle/sdk";
-import { request } from "@stacks/connect";
 import { publicKeyToAddress } from "@stacks/transactions";
 import { IconArrowLeft, IconRefresh } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -296,6 +295,9 @@ export const PublishDialog = ({
         try {
           const message = serializeMetadataForSigning(metadata);
 
+          // Imported on publish, so the editor's server render and first
+          // load skip the wallet SDK.
+          const { request } = await import("@stacks/connect");
           const response = await request("stx_signMessage", {
             message,
           });
