@@ -12,8 +12,9 @@ export default defineConfig({
     starlight({
       title: "Sigle",
       description:
-        "Documentation for Sigle, an open-source writing platform for web3 content creators.",
+        "Documentation for Sigle, an open-source writing platform where published stories are signed with Stacks, archived permanently on Arweave, and timestamped on Bitcoin.",
       favicon: "/favicon.ico",
+      lastUpdated: true,
       social: [
         {
           icon: "github",
@@ -25,6 +26,11 @@ export default defineConfig({
           label: "Discord",
           href: "https://www.sigle.io/discord",
         },
+        {
+          icon: "x.com",
+          label: "X",
+          href: "https://www.sigle.io/twitter",
+        },
       ],
       editLink: {
         baseUrl: "https://github.com/sigle/sigle/edit/main/apps/docs/",
@@ -35,19 +41,27 @@ export default defineConfig({
       },
       sidebar: [
         { slug: "index", label: "Overview" },
-        { slug: "platform" },
-        { slug: "getting-started/how-to-get-explorer" },
         {
-          label: "Build on Sigle",
+          label: "Writing on Sigle",
           items: [
-            { slug: "build-on-sigle/intro" },
-            { slug: "build-on-sigle/sdk" },
-            { slug: "build-on-sigle/api" },
-            { slug: "build-on-sigle/testnet" },
+            { slug: "writing/rss-feeds" },
+            { slug: "writing/buy-an-explorer-nft" },
           ],
         },
-        { slug: "architecture" },
-        { slug: "links" },
+        {
+          label: "Developers",
+          items: [
+            { slug: "developers/overview" },
+            { slug: "developers/sdk" },
+            { slug: "developers/api" },
+            { slug: "developers/testnet" },
+            { slug: "developers/architecture" },
+          ],
+        },
+        {
+          label: "Resources",
+          items: [{ slug: "resources/links" }],
+        },
       ],
     }),
     sitemap(),
