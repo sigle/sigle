@@ -242,12 +242,25 @@ export const withTraceIdRatioSampling = (
     },
   });
 
-const TraceSamplingConfig = Config.all({
-  sampler: Config.Literals(
-    ["always_on", "traceidratio"],
-    "OTEL_TRACES_SAMPLER",
-  ).pipe(Config.withDefault("always_on")),
-  ratio: Config.Finite("OTEL_TRACES_SAMPLER_ARG").pipe(Config.withDefault(1)),
+// OpenTelemetry ignores an unsupported sampler or an invalid argument, so a
+// mistake in these variables keeps every trace instead of stopping the API.
+const withSamplingFallback = <A>(config: Config.Config<A>, fallback: A) =>
+  config.pipe(
+    Config.withDefault(fallback),
+    Effect.catch((error) =>
+      Effect.as(
+        Effect.logWarning("Invalid trace sampling setting, ignored", error),
+        fallback,
+      ),
+    ),
+  );
+
+const TraceSamplingConfig = Effect.all({
+  sampler: withSamplingFallback(
+    Config.Literals(["always_on", "traceidratio"], "OTEL_TRACES_SAMPLER"),
+    "always_on",
+  ),
+  ratio: withSamplingFallback(Config.Finite("OTEL_TRACES_SAMPLER_ARG"), 1),
 });
 
 // Exports spans over OTLP/HTTP when `OTEL_TRACES_EXPORTER=otlp` and an OTLP
@@ -271,7 +284,7 @@ const OtlpTracingLayer = Layer.unwrap(
           : tracer,
       ),
     );
-  }).pipe(Effect.orDie),
+  }),
 ).pipe(
   Layer.provide(OtlpTracer.layerFromConfig()),
   Layer.provide([OtlpSerialization.layerProtobuf, FetchHttpClient.layer]),

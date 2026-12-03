@@ -193,6 +193,23 @@ describe("telemetry service", () => {
       });
 
       expect(otlpTracer).not.toBe(Tracer.Tracer.defaultValue());
+
+      // A sampling setting it doesn't support is ignored, the API still starts.
+      const invalidSamplings: Array<Record<string, string>> = [
+        { OTEL_TRACES_SAMPLER: "always_off" },
+        { OTEL_TRACES_SAMPLER: "traceidratio", OTEL_TRACES_SAMPLER_ARG: "x" },
+      ];
+
+      for (const sampling of invalidSamplings) {
+        expect(
+          yield* tracerWith({
+            OTEL_TRACES_EXPORTER: "otlp",
+            OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:4318",
+            OTEL_SERVICE_NAME: "server",
+            ...sampling,
+          }),
+        ).not.toBe(Tracer.Tracer.defaultValue());
+      }
     }),
   );
 
