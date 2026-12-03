@@ -31,6 +31,9 @@ test.describe("published stories", () => {
 
     await hideStory(page, page);
 
+    // The toast shows once the story's page and profile are expired.
+    await expect(page.getByText("Story hidden")).toBeVisible();
+
     // The author lands on their published stories, where it is marked hidden.
     await expect(page).toHaveURL("/dashboard/published");
 
