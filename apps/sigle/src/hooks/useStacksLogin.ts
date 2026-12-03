@@ -27,7 +27,7 @@ export const useStacksLogin = () => {
       const { openSigning, openCancelled, close } =
         useConnectWalletStore.getState();
 
-      openSigning(address);
+      const attempt = openSigning(address);
       posthog.capture("user_login_sign_message");
 
       let nonce: string | undefined;
@@ -36,14 +36,14 @@ export const useStacksLogin = () => {
         const nonceData = await authClient.siws.nonce();
         nonce = nonceData.data?.nonce;
       } catch {
-        openCancelled(address, "error");
+        openCancelled(address, "error", attempt);
         toast.error("Failed to login");
 
         return;
       }
 
       if (!nonce) {
-        openCancelled(address, "error");
+        openCancelled(address, "error", attempt);
         toast.error("Nonce not found");
 
         return;
@@ -70,7 +70,7 @@ export const useStacksLogin = () => {
         signature = response.signature;
       } catch {
         posthog.capture("user_login_sign_message_error");
-        openCancelled(address, "rejected");
+        openCancelled(address, "rejected", attempt);
 
         return;
       }
@@ -86,14 +86,14 @@ export const useStacksLogin = () => {
             code: signInResult.error.code,
             error: signInResult.error.message,
           });
-          openCancelled(address, "error");
+          openCancelled(address, "error", attempt);
           toast.error("Failed to login");
 
           return;
         }
       } catch {
         posthog.capture("user_login_sign_message_error");
-        openCancelled(address, "error");
+        openCancelled(address, "error", attempt);
         toast.error("Failed to login");
 
         return;

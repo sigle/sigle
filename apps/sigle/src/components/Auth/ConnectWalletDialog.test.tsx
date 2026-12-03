@@ -326,4 +326,103 @@ describe("ConnectWalletDialog", () => {
     });
     expect(connect).toHaveBeenCalledTimes(2);
   });
+
+  it("does not reopen cancelled view after the user dismisses the signing dialog", async () => {
+    window.LeatherProvider = {};
+
+    let rejectSign!: (reason: Error) => void;
+    request.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectSign = reject;
+        }),
+    );
+
+    const user = userEvent.setup();
+    render(<LoginHarness />);
+
+    await user.click(screen.getByRole("button", { name: "Connect wallet" }));
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Approve sign-in in your wallet",
+      }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(
+      screen.queryByRole("heading", {
+        name: "Approve sign-in in your wallet",
+      }),
+    ).not.toBeInTheDocument();
+
+    rejectSign(new Error("User rejected"));
+
+    await waitFor(() => {
+      expect(capture).toHaveBeenCalledWith("user_login_sign_message_error");
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Signature wasn't completed" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not let a superseded signing attempt overwrite a newer signing attempt", async () => {
+    window.LeatherProvider = {};
+
+    let rejectFirstSign!: (reason: Error) => void;
+    let resolveSecondSign!: (value: { signature: string }) => void;
+
+    request
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirstSign = reject;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecondSign = resolve;
+          }),
+      );
+
+    const user = userEvent.setup();
+    render(<LoginHarness />);
+
+    await user.click(screen.getByRole("button", { name: "Connect wallet" }));
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    // User closes the dialog and starts a second sign-in attempt for the same address.
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Connect wallet" }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    // The stale first attempt fails; the active second attempt stays in the signing state.
+    rejectFirstSign(new Error("User rejected"));
+
+    await waitFor(() => {
+      expect(capture).toHaveBeenCalledWith("user_login_sign_message_error");
+    });
+    expect(
+      screen.getByRole("heading", { name: "Approve sign-in in your wallet" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Signature wasn't completed" }),
+    ).not.toBeInTheDocument();
+
+    resolveSecondSign({ signature: "0xsig" });
+
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith("You are now logged in");
+    });
+  });
 });

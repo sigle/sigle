@@ -6,7 +6,11 @@ export type ConnectWalletView =
   | { readonly step: "closed" }
   | { readonly step: "intro" }
   | { readonly step: "install" }
-  | { readonly step: "signing"; readonly address: string }
+  | {
+      readonly step: "signing";
+      readonly address: string;
+      readonly attempt: number;
+    }
   | {
       readonly step: "cancelled";
       readonly address: string;
@@ -14,23 +18,45 @@ export type ConnectWalletView =
     };
 
 interface ConnectWalletStore {
+  nextAttempt: number;
   view: ConnectWalletView;
   openIntro: () => void;
   openInstall: () => void;
-  openSigning: (address: string) => void;
-  openCancelled: (address: string, reason: "rejected" | "error") => void;
+  openSigning: (address: string) => number;
+  openCancelled: (
+    address: string,
+    reason: "rejected" | "error",
+    attempt: number,
+  ) => void;
   close: () => void;
 }
 
-export const useConnectWalletStore = create<ConnectWalletStore>()((set) => ({
-  view: { step: "closed" },
-  openIntro: () => set({ view: { step: "intro" } }),
-  openInstall: () => set({ view: { step: "install" } }),
-  openSigning: (address) => set({ view: { step: "signing", address } }),
-  openCancelled: (address, reason) =>
-    set({ view: { step: "cancelled", address, reason } }),
-  close: () => set({ view: { step: "closed" } }),
-}));
+export const useConnectWalletStore = create<ConnectWalletStore>()(
+  (set, get) => ({
+    nextAttempt: 0,
+    view: { step: "closed" },
+    openIntro: () => set({ view: { step: "intro" } }),
+    openInstall: () => set({ view: { step: "install" } }),
+    openSigning: (address) => {
+      const attempt = get().nextAttempt + 1;
+      set({
+        nextAttempt: attempt,
+        view: { step: "signing", address, attempt },
+      });
+
+      return attempt;
+    },
+    openCancelled: (address, reason, attempt) =>
+      set((state) => {
+        if (state.view.step !== "signing" || state.view.attempt !== attempt) {
+          return state;
+        }
+
+        return { view: { step: "cancelled", address, reason } };
+      }),
+    close: () => set({ view: { step: "closed" } }),
+  }),
+);
 
 interface InjectedStacksProvider {
   readonly request?: () => Promise<void>;
