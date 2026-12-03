@@ -1,0 +1,51 @@
+---
+title: Getting Started
+description: Connect a Stacks wallet, sign in without passwords or fees, and publish your first story on Sigle.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Sigle uses a Stacks wallet as your identity instead of an email and password. Signing in and publishing only ask your wallet to sign a message — you do not need any STX tokens or a `.btc` name to start writing.
+
+## Start writing in minutes
+
+<Steps>
+
+1. **Install a Stacks wallet**
+
+   Install a Stacks-compatible wallet such as [Leather](https://leather.io/) (browser extension) or [Xverse](https://www.xverse.app/) (browser extension and mobile app), then create a wallet and back up your secret recovery phrase safely offline.
+
+   <Aside type="tip">
+     If you do not have a wallet installed yet, clicking **Connect wallet to
+     start writing** on [www.sigle.io](https://www.sigle.io/) will guide you
+     through installing one.
+   </Aside>
+
+2. **Sign in to Sigle**
+
+   Go to [www.sigle.io](https://www.sigle.io/) and click **Connect wallet to start writing**. Select your wallet, approve the connection request, and sign the `Sign in to Sigle.` message in your wallet popup.
+
+   Because this is an off-chain message signature (Sign-in-with-Stacks), it is free and instant.
+
+3. **Set up your profile (optional)**
+
+   Open **Dashboard → Settings** to add a display name, bio, avatar, cover image, and links — or import existing profile fields from your BNS name. See [Profile & BNS](/writing/profile-and-bns/) for details.
+
+4. **Write and publish your first story**
+
+   From your dashboard, click **Start writing** to open a new draft in the editor. Add a title and write your post using Markdown or `/` slash commands. Your draft saves automatically as you write.
+
+   When you are ready, click **Publish**, review your story details, and sign the post metadata in your wallet.
+
+</Steps>
+
+## What happens when you publish
+
+Once your wallet signs the post metadata, Sigle archives your story permanently on Arweave and begins anchoring a Bitcoin OpenTimestamps (`.ots`) proof in the background. You can view the Arweave transaction ID and Bitcoin timestamp status directly from the provenance section on your published post page.
+
+## Next steps
+
+- Learn all editor shortcuts, post settings, and how editing or hiding works in [Editor & publishing](/writing/editor-and-publishing/).
+- Customize your public blog page in [Profile & BNS](/writing/profile-and-bns/).
+- Subscribe to blogs with [RSS feeds](/writing/rss-feeds/).
+- Unlock Sigle Pro features with [Buy an Explorer NFT](/writing/buy-an-explorer-nft/).

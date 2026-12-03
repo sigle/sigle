@@ -44,6 +44,9 @@ export default defineConfig({
         {
           label: "Writing on Sigle",
           items: [
+            { slug: "writing/getting-started" },
+            { slug: "writing/editor-and-publishing" },
+            { slug: "writing/profile-and-bns" },
             { slug: "writing/rss-feeds" },
             { slug: "writing/buy-an-explorer-nft" },
           ],
