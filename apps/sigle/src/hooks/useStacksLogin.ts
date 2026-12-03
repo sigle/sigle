@@ -1,6 +1,5 @@
 "use client";
 
-import { connect, disconnect, request } from "@stacks/connect";
 import { usePostHog } from "posthog-js/react";
 import { createSiwsMessage } from "sign-in-with-stacks";
 import { toast } from "sonner";
@@ -9,6 +8,11 @@ import { authClient, signOut } from "@/lib/auth-client";
 import { useSession } from "@/lib/auth-hooks";
 import { stacksNetwork } from "@/lib/stacks";
 
+// The wallet SDK is imported when a user clicks, not with the module: the
+// header renders this hook on every page, and importing the SDK costs the
+// server ~90 ms and ~27 MB, and the browser its download, for every visitor.
+const importStacksConnect = () => import("@stacks/connect");
+
 export const useStacksLogin = () => {
   const posthog = usePostHog();
   const { refetch: refetchSession } = useSession();
@@ -16,8 +20,19 @@ export const useStacksLogin = () => {
   const login = async () => {
     posthog.capture("user_login_start");
 
+    // A failed download of the SDK, such as after a deploy replaced its
+    // chunk, is not the user closing their wallet: tell them.
+    const stacksConnect = await importStacksConnect().catch(() => undefined);
+
+    if (!stacksConnect) {
+      posthog.capture("user_login_sdk_load_error");
+      toast.error("Failed to open your wallet, please try again");
+
+      return;
+    }
+
     try {
-      const response = await connect({
+      const response = await stacksConnect.connect({
         forceWalletSelect: true,
         // TODO network is not working in xverse, it throws an error
         // see https://github.com/hirosystems/connect/issues/460
@@ -67,6 +82,7 @@ export const useStacksLogin = () => {
     let signature: string;
 
     try {
+      const { request } = await importStacksConnect();
       const response = await request("stx_signMessage", {
         message,
       });
@@ -104,7 +120,12 @@ export const useStacksLogin = () => {
     // Forget the user, otherwise the next visitor of this browser is
     // tracked as them.
     posthog.reset();
-    disconnect();
+    // Signing out of Sigle must not depend on the SDK loading: the session is
+    // what the user asked to end.
+    await importStacksConnect().then(
+      ({ disconnect }) => disconnect(),
+      () => undefined,
+    );
     await signOut();
     // Force reload to clear session
     window.location.reload();
