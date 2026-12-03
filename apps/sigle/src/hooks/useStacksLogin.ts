@@ -24,7 +24,7 @@ export const useStacksLogin = () => {
 
   const signMessage = useCallback(
     async (address: string) => {
-      const { openSigning, openCancelled, close } =
+      const { openSigning, openCancelled, isSigningAttempt, completeSigning } =
         useConnectWalletStore.getState();
 
       const attempt = openSigning(address);
@@ -75,6 +75,10 @@ export const useStacksLogin = () => {
         return;
       }
 
+      if (!isSigningAttempt(attempt)) {
+        return;
+      }
+
       try {
         const signInResult = await authClient.siws.verify({
           message,
@@ -99,7 +103,10 @@ export const useStacksLogin = () => {
         return;
       }
 
-      close();
+      if (!completeSigning(attempt)) {
+        return;
+      }
+
       void refetchSession();
       posthog.capture("user_login_sign_message_success");
       toast.success("You are now logged in");

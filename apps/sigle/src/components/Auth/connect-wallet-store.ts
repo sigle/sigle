@@ -23,6 +23,8 @@ interface ConnectWalletStore {
   openIntro: () => void;
   openInstall: () => void;
   openSigning: (address: string) => number;
+  isSigningAttempt: (attempt: number) => boolean;
+  completeSigning: (attempt: number) => boolean;
   openCancelled: (
     address: string,
     reason: "rejected" | "error",
@@ -45,6 +47,20 @@ export const useConnectWalletStore = create<ConnectWalletStore>()(
       });
 
       return attempt;
+    },
+    isSigningAttempt: (attempt) => {
+      const { view } = get();
+
+      return view.step === "signing" && view.attempt === attempt;
+    },
+    completeSigning: (attempt) => {
+      if (!get().isSigningAttempt(attempt)) {
+        return false;
+      }
+
+      set({ view: { step: "closed" } });
+
+      return true;
     },
     openCancelled: (address, reason, attempt) =>
       set((state) => {

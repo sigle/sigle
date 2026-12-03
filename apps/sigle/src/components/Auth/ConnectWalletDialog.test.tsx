@@ -425,4 +425,59 @@ describe("ConnectWalletDialog", () => {
       expect(toastSuccess).toHaveBeenCalledWith("You are now logged in");
     });
   });
+
+  it("does not let a superseded signing success close a newer attempt", async () => {
+    window.LeatherProvider = {};
+
+    let resolveFirstVerify!: (value: { data: { ok: boolean } }) => void;
+    let rejectSecondSign!: (reason: Error) => void;
+
+    request
+      .mockResolvedValueOnce({ signature: "0xfirst-sig" })
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectSecondSign = reject;
+          }),
+      );
+    siwsVerify.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirstVerify = resolve;
+        }),
+    );
+
+    const user = userEvent.setup();
+    render(<LoginHarness />);
+
+    await user.click(screen.getByRole("button", { name: "Connect wallet" }));
+    await waitFor(() => {
+      expect(siwsVerify).toHaveBeenCalledTimes(1);
+    });
+
+    // User closes attempt A while verification is in flight and starts attempt B.
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Connect wallet" }));
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    // Attempt A finishes verifying, but must not close B or show success.
+    resolveFirstVerify({ data: { ok: true } });
+    await Promise.resolve();
+
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(refetchSession).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: "Approve sign-in in your wallet" }),
+    ).toBeInTheDocument();
+
+    // When attempt B rejects, its retry view still opens cleanly.
+    rejectSecondSign(new Error("User rejected"));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Signature wasn't completed",
+      }),
+    ).toBeInTheDocument();
+  });
 });
