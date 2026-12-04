@@ -1,7 +1,9 @@
 import type { VerificationResult, VerificationSuccess } from "@otskit/client";
 import {
+  DetachedTimestampFile,
   OpenTimestampsClient as OtsClient,
   StampError,
+  Timestamp,
   UpgradeError,
   ValidationError,
 } from "@otskit/client";
@@ -43,8 +45,9 @@ export interface OpenTimestampsOperations {
   readonly stamp: (contentHash: string) => Effect.Effect<Buffer, OtsStampError>;
   /**
    * Queries the calendars embedded in the pending proof for a Bitcoin
-   * attestation. `OtsNotAnchoredError` means the timestamp is still pending
-   * and the call should be retried later.
+   * attestation and returns the proof pruned to its earliest one, see
+   * `pruneToEarliestBitcoinAttestation`. `OtsNotAnchoredError` means the
+   * timestamp is still pending and the call should be retried later.
    */
   readonly upgrade: (
     pendingProof: Uint8Array,
@@ -69,6 +72,60 @@ interface OtsClientLike {
   ) => Promise<VerificationResult>;
 }
 
+interface BitcoinPath {
+  readonly height: number;
+  readonly stamp: Timestamp;
+}
+
+/** The path from `node` to its earliest Bitcoin attestation, as a new tree. */
+const earliestBitcoinPath = (node: Timestamp): BitcoinPath | undefined => {
+  let earliest: BitcoinPath | undefined;
+
+  for (const attestation of node.attestations) {
+    if (
+      attestation.kind === "bitcoin" &&
+      (earliest === undefined || attestation.height < earliest.height)
+    ) {
+      const stamp = new Timestamp(node.msg);
+      stamp.addAttestation(attestation);
+      earliest = { height: attestation.height, stamp };
+    }
+  }
+
+  for (const branch of node.branches) {
+    const path = earliestBitcoinPath(branch.stamp);
+
+    if (
+      path !== undefined &&
+      (earliest === undefined || path.height < earliest.height)
+    ) {
+      const stamp = new Timestamp(node.msg);
+      stamp.addExisting(branch.op, path.stamp);
+      earliest = { height: path.height, stamp };
+    }
+  }
+
+  return earliest;
+};
+
+/**
+ * Keeps only the path from the file digest to its earliest Bitcoin
+ * attestation. Each calendar adds its own path to Bitcoin, and any one of
+ * them proves the timestamp, so an upgraded proof from the four default
+ * calendars shrinks from about 5 KB to about 1.2 KB, which is what Arweave
+ * charges for. A proof without a Bitcoin attestation is returned unchanged.
+ */
+export const pruneToEarliestBitcoinAttestation = (
+  proof: Uint8Array,
+): Uint8Array => {
+  const file = DetachedTimestampFile.deserialize(proof);
+  const path = earliestBitcoinPath(file.timestamp);
+
+  return path === undefined
+    ? proof
+    : new DetachedTimestampFile(file.fileHashOp, path.stamp).serializeToBytes();
+};
+
 export const makeOpenTimestampsService = (
   client: OtsClientLike,
 ): OpenTimestampsOperations => ({
@@ -86,7 +143,12 @@ export const makeOpenTimestampsService = (
     }),
   upgrade: (pendingProof) =>
     Effect.tryPromise({
-      try: () => client.upgrade(Buffer.from(pendingProof)),
+      try: async () =>
+        Buffer.from(
+          pruneToEarliestBitcoinAttestation(
+            await client.upgrade(Buffer.from(pendingProof)),
+          ),
+        ),
       catch: (cause) => {
         if (cause instanceof UpgradeError) {
           return new OtsNotAnchoredError({

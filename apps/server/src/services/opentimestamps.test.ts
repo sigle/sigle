@@ -1,7 +1,13 @@
 import type { VerificationResult } from "@otskit/client";
 import { describe, expect, it } from "@effect/vitest";
-import { StampError, UpgradeError, ValidationError } from "@otskit/client";
+import {
+  DetachedTimestampFile,
+  StampError,
+  UpgradeError,
+  ValidationError,
+} from "@otskit/client";
 import { Effect } from "effect";
+import { readFileSync } from "node:fs";
 import {
   makeOpenTimestampsService,
   OtsInvalidProofError,
@@ -18,6 +24,19 @@ interface FakeClient {
     originalDataHash?: Buffer | string,
   ) => Promise<VerificationResult>;
 }
+
+// A proof upgraded by the four default calendars, archived on Arweave as
+// fylc4YWPWJft7OD1MwkjIq_PhSOXqvENtnvLU-bIDaw. Two calendars reached Bitcoin
+// in block 977669, the others in blocks 977673 and 977703.
+const UPGRADED_PROOF = readFileSync(
+  new URL("fixtures/opentimestamps-upgraded.ots", import.meta.url),
+);
+
+// Raw header of Bitcoin block 977669.
+const BLOCK_977669_HEADER = Buffer.from(
+  "00e0002078ed79d848817eb7e256c37f213ec206adaeea4b4c760000000000000000000032691cf3f3b179fea5913226dbfcbc38862a2a8cfdbdfa73bf8891d209650b23fd0c086b731602178c5de79f",
+  "hex",
+);
 
 const makeFakeClient = (overrides: Partial<FakeClient>): FakeClient => ({
   stamp: async () => Buffer.from("pending"),
@@ -76,6 +95,48 @@ describe("opentimestamps service", () => {
         "Insufficient successful submissions (0/2 required)",
       );
     }),
+  );
+
+  it.effect(
+    "prunes the upgraded proof to its earliest Bitcoin attestation",
+    () =>
+      Effect.gen(function* () {
+        const service = makeOpenTimestampsService(
+          makeFakeClient({ upgrade: async () => UPGRADED_PROOF }),
+        );
+
+        const proof = yield* service.upgrade(Buffer.from("pending"));
+
+        const original = DetachedTimestampFile.deserialize(UPGRADED_PROOF);
+        const pruned = DetachedTimestampFile.deserialize(proof);
+        const blockTime = yield* Effect.promise(() =>
+          pruned.timestamp.verifyBitcoin({
+            getBlockHeader: async (height) => {
+              expect(height).toBe(977_669);
+
+              return BLOCK_977669_HEADER;
+            },
+          }),
+        );
+
+        expect({
+          bytes: proof.length,
+          fileDigest: Buffer.from(pruned.fileDigest()).toString("hex"),
+          attestations: pruned.timestamp
+            .getAttestations()
+            .map((attestation) =>
+              attestation.kind === "bitcoin"
+                ? `bitcoin:${attestation.height}`
+                : attestation.kind,
+            ),
+          blockTime,
+        }).toStrictEqual({
+          bytes: 1236,
+          fileDigest: Buffer.from(original.fileDigest()).toString("hex"),
+          attestations: ["bitcoin:977669"],
+          blockTime: BLOCK_977669_HEADER.readUInt32LE(68),
+        });
+      }),
   );
 
   it.effect("maps UpgradeError to OtsNotAnchoredError", () =>

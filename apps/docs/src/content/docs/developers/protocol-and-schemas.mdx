@@ -97,7 +97,7 @@ When an author edits a published post, a new signed transaction is uploaded to A
 
 ### OpenTimestamps proof transactions
 
-Once a post's SHA-256 digest is anchored in a Bitcoin block, Sigle archives the upgraded `.ots` proof on Arweave with:
+Once a post's SHA-256 digest is anchored in a Bitcoin block, Sigle archives the upgraded `.ots` proof on Arweave. The proof is pruned to the calendar path that reached Bitcoin first, so it holds a single Bitcoin attestation and no pending ones. It is tagged with:
 
 | Tag            | Value                                           |
 | -------------- | ----------------------------------------------- |
