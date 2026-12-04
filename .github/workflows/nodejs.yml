@@ -36,6 +36,11 @@ jobs:
       - name: Build the SDK
         run: pnpm build --filter=@sigle/sdk
 
+      # Generate Astro content collection types (`apps/docs/.astro/types.d.ts`)
+      # so type-aware lint resolves `astro:content` cleanly.
+      - name: Sync docs types
+        run: pnpm --filter @sigle/docs exec astro sync
+
       - name: Check formatting, linting and type checks
         run: pnpm vp check --deny-warnings
 
