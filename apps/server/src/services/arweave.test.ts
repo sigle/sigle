@@ -47,9 +47,6 @@ const makeGatewayLayer = (
 
 const TEST_FILE = Buffer.from(JSON.stringify({ hello: "world" }));
 
-const TEST_FILE_CID =
-  "bafkreietui4xdkiu4xvmx4fi2jivjtndbhb4drzpxomrjvd4mdz4w2avra";
-
 const makeTestArweaveLayer = (
   uploader: ArweaveUploader,
   gateway: Layer.Layer<HttpClient.HttpClient> = makeGatewayLayer({}),
@@ -126,7 +123,7 @@ describe("arweave service", () => {
         const result = yield* arweave.uploadFile({
           file: TEST_FILE,
           contentType: "application/json",
-          tags: [{ name: "Root-TX", value: "root-tx-1" }],
+          tags: [{ name: "Original-Tx", value: "post-tx-1" }],
         });
 
         const upload = uploads[0];
@@ -139,7 +136,6 @@ describe("arweave service", () => {
         }).toStrictEqual({
           result: {
             id: "arweave-tx-1",
-            cid: TEST_FILE_CID,
             uri: "ar://arweave-tx-1",
             gatewayUrl: "https://turbo-gateway.test/arweave-tx-1",
           },
@@ -147,8 +143,7 @@ describe("arweave service", () => {
           tags: [
             { name: "Content-Type", value: "application/json" },
             { name: "App-Name", value: "Sigle-Test" },
-            { name: "IPFS-CID", value: TEST_FILE_CID },
-            { name: "Root-TX", value: "root-tx-1" },
+            { name: "Original-Tx", value: "post-tx-1" },
           ],
           file: TEST_FILE,
         });

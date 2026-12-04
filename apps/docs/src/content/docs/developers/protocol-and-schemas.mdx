@@ -86,13 +86,12 @@ The resulting UTF-8 string is signed with Stacks message signing (`stx_signMessa
 
 When Sigle uploads a signed post to Arweave, it attaches the following transaction tags (tag name constants are exported as `ArweaveTags` in `@sigle/sdk`):
 
-| Tag            | Value                                              |
-| -------------- | -------------------------------------------------- |
-| `Content-Type` | `application/json`                                 |
-| `App-Name`     | `Sigle` on mainnet (`Sigle-Testnet` on testnet)    |
-| `Author`       | Author's Stacks address                            |
-| `Post-Id`      | The post's permanent `content.id`                  |
-| `IPFS-CID`     | Content-addressed CIDv1 of the uploaded JSON bytes |
+| Tag            | Value                                           |
+| -------------- | ----------------------------------------------- |
+| `Content-Type` | `application/json`                              |
+| `App-Name`     | `Sigle` on mainnet (`Sigle-Testnet` on testnet) |
+| `Author`       | Author's Stacks address                         |
+| `Post-Id`      | The post's permanent `content.id`               |
 
 When an author edits a published post, a new signed transaction is uploaded to Arweave with the same `Author` and `Post-Id` tags, preserving every revision permanently.
 
@@ -105,9 +104,7 @@ Once a post's SHA-256 digest is anchored in a Bitcoin block, Sigle archives the 
 | `Content-Type` | `application/vnd.opentimestamps.ots`            |
 | `App-Name`     | `Sigle` on mainnet (`Sigle-Testnet` on testnet) |
 | `Original-Tx`  | Arweave transaction ID of the post JSON         |
-| `Root-TX`      | Arweave transaction ID of the post JSON         |
 | `Type`         | `opentimestamps`                                |
-| `IPFS-CID`     | CIDv1 of the `.ots` proof bytes                 |
 
 ## Reading posts directly from Arweave
 

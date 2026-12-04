@@ -150,7 +150,6 @@ export const processOpenTimestampsUpgradeJob = (
       contentType: "application/vnd.opentimestamps.ots",
       tags: [
         { name: "Original-Tx", value: foundRevision.arweaveTxId },
-        { name: "Root-TX", value: foundRevision.arweaveTxId },
         { name: "Type", value: "opentimestamps" },
       ],
     });
