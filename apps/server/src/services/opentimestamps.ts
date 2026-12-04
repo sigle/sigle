@@ -1,4 +1,8 @@
-import type { VerificationResult, VerificationSuccess } from "@otskit/client";
+import type {
+  VerificationInvalid,
+  VerificationResult,
+  VerificationSuccess,
+} from "@otskit/client";
 import {
   DetachedTimestampFile,
   OpenTimestampsClient as OtsClient,
@@ -37,6 +41,13 @@ export type OtsUpgradeFailure =
   | OtsInvalidProofError
   | OtsUpgradeError;
 
+/** A verified proof, pruned to the Bitcoin attestation it verified. */
+export type VerifiedProof = VerificationSuccess & { readonly proof: Buffer };
+
+export type ProofVerification =
+  | VerifiedProof
+  | Exclude<VerificationResult, VerificationSuccess>;
+
 export interface OpenTimestampsOperations {
   /**
    * Submits a SHA-256 hash (64 hex chars) to the calendars and returns the
@@ -45,22 +56,25 @@ export interface OpenTimestampsOperations {
   readonly stamp: (contentHash: string) => Effect.Effect<Buffer, OtsStampError>;
   /**
    * Queries the calendars embedded in the pending proof for a Bitcoin
-   * attestation and returns the proof pruned to its earliest one, see
-   * `pruneToEarliestBitcoinAttestation`. `OtsNotAnchoredError` means the
-   * timestamp is still pending and the call should be retried later.
+   * attestation. `OtsNotAnchoredError` means the timestamp is still pending
+   * and the call should be retried later.
    */
   readonly upgrade: (
     pendingProof: Uint8Array,
   ) => Effect.Effect<Buffer, OtsUpgradeFailure>;
   /**
-   * Best-effort verification against the Bitcoin chain. Failures (including
-   * an unreachable Esplora endpoint) are returned as a `network_error`
-   * status instead of failing the caller.
+   * Best-effort verification against the Bitcoin chain. Checks each Bitcoin
+   * attestation of the proof, earliest block first, and returns the first
+   * that verifies with the proof pruned to its path, so one faulty calendar
+   * cannot fail a timestamp another calendar proves. Failures (including an
+   * unreachable Esplora endpoint) are returned as a `network_error` status
+   * instead of failing the caller, and stop the search, so a later block is
+   * never kept over an earlier one that could not be checked.
    */
   readonly verify: (
     proof: Uint8Array,
     contentHash: string,
-  ) => Effect.Effect<VerificationResult>;
+  ) => Effect.Effect<ProofVerification>;
 }
 
 interface OtsClientLike {
@@ -77,53 +91,44 @@ interface BitcoinPath {
   readonly stamp: Timestamp;
 }
 
-/** The path from `node` to its earliest Bitcoin attestation, as a new tree. */
-const earliestBitcoinPath = (node: Timestamp): BitcoinPath | undefined => {
-  let earliest: BitcoinPath | undefined;
-
-  for (const attestation of node.attestations) {
-    if (
-      attestation.kind === "bitcoin" &&
-      (earliest === undefined || attestation.height < earliest.height)
-    ) {
-      const stamp = new Timestamp(node.msg);
-      stamp.addAttestation(attestation);
-      earliest = { height: attestation.height, stamp };
+/** Every path from `node` to one of its Bitcoin attestations, each as a new tree. */
+const bitcoinPaths = (node: Timestamp): Array<BitcoinPath> => [
+  ...node.attestations.flatMap((attestation) => {
+    if (attestation.kind !== "bitcoin") {
+      return [];
     }
-  }
 
-  for (const branch of node.branches) {
-    const path = earliestBitcoinPath(branch.stamp);
+    const stamp = new Timestamp(node.msg);
+    stamp.addAttestation(attestation);
 
-    if (
-      path !== undefined &&
-      (earliest === undefined || path.height < earliest.height)
-    ) {
+    return [{ height: attestation.height, stamp }];
+  }),
+  ...node.branches.flatMap((branch) =>
+    bitcoinPaths(branch.stamp).map((path) => {
       const stamp = new Timestamp(node.msg);
       stamp.addExisting(branch.op, path.stamp);
-      earliest = { height: path.height, stamp };
-    }
-  }
 
-  return earliest;
-};
+      return { height: path.height, stamp };
+    }),
+  ),
+];
 
 /**
- * Keeps only the path from the file digest to its earliest Bitcoin
- * attestation. Each calendar adds its own path to Bitcoin, and any one of
- * them proves the timestamp, so an upgraded proof from the four default
- * calendars shrinks from about 5 KB to about 1.2 KB. A proof without a
- * Bitcoin attestation is returned unchanged.
+ * The proof pruned to each of its Bitcoin attestations, earliest block first.
+ * Each calendar adds its own path to Bitcoin and any one of them proves the
+ * timestamp, so a proof upgraded by the four default calendars shrinks from
+ * about 5 KB to about 1.2 KB.
  */
-export const pruneToEarliestBitcoinAttestation = (
-  proof: Uint8Array,
-): Uint8Array => {
+const prunedBitcoinProofs = (proof: Uint8Array): Array<Buffer> => {
   const file = DetachedTimestampFile.deserialize(proof);
-  const path = earliestBitcoinPath(file.timestamp);
 
-  return path === undefined
-    ? proof
-    : new DetachedTimestampFile(file.fileHashOp, path.stamp).serializeToBytes();
+  return bitcoinPaths(file.timestamp)
+    .toSorted((a, b) => a.height - b.height)
+    .map(({ stamp }) =>
+      Buffer.from(
+        new DetachedTimestampFile(file.fileHashOp, stamp).serializeToBytes(),
+      ),
+    );
 };
 
 export const makeOpenTimestampsService = (
@@ -143,12 +148,7 @@ export const makeOpenTimestampsService = (
     }),
   upgrade: (pendingProof) =>
     Effect.tryPromise({
-      try: async () =>
-        Buffer.from(
-          pruneToEarliestBitcoinAttestation(
-            await client.upgrade(Buffer.from(pendingProof)),
-          ),
-        ),
+      try: () => client.upgrade(Buffer.from(pendingProof)),
       catch: (cause) => {
         if (cause instanceof UpgradeError) {
           return new OtsNotAnchoredError({
@@ -173,9 +173,30 @@ export const makeOpenTimestampsService = (
       },
     }),
   verify: (proof, contentHash) =>
-    Effect.promise(async () => {
+    Effect.promise(async (): Promise<ProofVerification> => {
       try {
-        return await client.verify(Buffer.from(proof), contentHash);
+        let invalid: VerificationInvalid | undefined;
+
+        for (const candidate of prunedBitcoinProofs(proof)) {
+          const result = await client.verify(candidate, contentHash);
+
+          if (result.status === "verified") {
+            return { ...result, proof: candidate };
+          }
+
+          if (result.status !== "invalid") {
+            return result;
+          }
+
+          invalid = result;
+        }
+
+        return (
+          invalid ?? {
+            status: "pending",
+            reason: "No Bitcoin attestation found yet",
+          }
+        );
       } catch (error) {
         return {
           status: "network_error" as const,
@@ -189,10 +210,13 @@ export const OTS_TEST_PENDING_PROOF = Buffer.from("ots-test-pending-proof");
 
 export const OTS_TEST_UPGRADED_PROOF = Buffer.from("ots-test-upgraded-proof");
 
-export const OTS_TEST_VERIFICATION: VerificationSuccess = {
+export const OTS_TEST_VERIFIED_PROOF = Buffer.from("ots-test-verified-proof");
+
+export const OTS_TEST_VERIFICATION: VerifiedProof = {
   status: "verified",
   blockHeight: 800_000,
   blockTime: 1_700_000_000,
+  proof: OTS_TEST_VERIFIED_PROOF,
 };
 
 export class OpenTimestampsService extends Context.Service<

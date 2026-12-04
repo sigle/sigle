@@ -146,7 +146,7 @@ export const processOpenTimestampsUpgradeJob = (
     }
 
     const uploaded = yield* arweave.uploadFile({
-      file: proof,
+      file: verification.proof,
       contentType: "application/vnd.opentimestamps.ots",
       tags: [
         { name: "Original-Tx", value: foundRevision.arweaveTxId },
