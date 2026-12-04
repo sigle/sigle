@@ -112,8 +112,8 @@ const earliestBitcoinPath = (node: Timestamp): BitcoinPath | undefined => {
  * Keeps only the path from the file digest to its earliest Bitcoin
  * attestation. Each calendar adds its own path to Bitcoin, and any one of
  * them proves the timestamp, so an upgraded proof from the four default
- * calendars shrinks from about 5 KB to about 1.2 KB, which is what Arweave
- * charges for. A proof without a Bitcoin attestation is returned unchanged.
+ * calendars shrinks from about 5 KB to about 1.2 KB. A proof without a
+ * Bitcoin attestation is returned unchanged.
  */
 export const pruneToEarliestBitcoinAttestation = (
   proof: Uint8Array,

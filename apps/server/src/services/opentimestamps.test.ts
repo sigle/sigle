@@ -25,9 +25,8 @@ interface FakeClient {
   ) => Promise<VerificationResult>;
 }
 
-// A proof upgraded by the four default calendars, archived on Arweave as
-// fylc4YWPWJft7OD1MwkjIq_PhSOXqvENtnvLU-bIDaw. Two calendars reached Bitcoin
-// in block 977669, the others in blocks 977673 and 977703.
+// A real proof upgraded by the four default calendars. Two calendars reached
+// Bitcoin in block 977669, the others in blocks 977673 and 977703.
 const UPGRADED_PROOF = readFileSync(
   new URL("fixtures/opentimestamps-upgraded.ots", import.meta.url),
 );
