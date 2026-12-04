@@ -114,16 +114,24 @@ const bitcoinPaths = (node: Timestamp): Array<BitcoinPath> => [
 ];
 
 /**
- * The proof pruned to each of its Bitcoin attestations, earliest block first.
- * Each calendar adds its own path to Bitcoin and any one of them proves the
- * timestamp, so a proof upgraded by the four default calendars shrinks from
- * about 5 KB to about 1.2 KB.
+ * Bitcoin paths `verify` checks per proof, each costing two block explorer
+ * requests: the bound `@otskit/client` applies within one proof. Each
+ * calendar adds one path, so only a faulty calendar reaches it.
+ */
+const MAX_BITCOIN_PATHS = 10;
+
+/**
+ * The proof pruned to each of its Bitcoin attestations, earliest block first,
+ * up to `MAX_BITCOIN_PATHS`. Each calendar adds its own path to Bitcoin and
+ * any one of them proves the timestamp, so a proof upgraded by the four
+ * default calendars shrinks from about 5 KB to about 1.2 KB.
  */
 const prunedBitcoinProofs = (proof: Uint8Array): Array<Buffer> => {
   const file = DetachedTimestampFile.deserialize(proof);
 
   return bitcoinPaths(file.timestamp)
     .toSorted((a, b) => a.height - b.height)
+    .slice(0, MAX_BITCOIN_PATHS)
     .map(({ stamp }) =>
       Buffer.from(
         new DetachedTimestampFile(file.fileHashOp, stamp).serializeToBytes(),
