@@ -158,7 +158,6 @@ describe("opentimestamps upgrade job", () => {
           uploadFile: OTS_TEST_UPGRADED_PROOF,
           uploadTags: [
             { name: "Original-Tx", value: "ar-post-success" },
-            { name: "Root-TX", value: "ar-post-success" },
             { name: "Type", value: "opentimestamps" },
           ],
         });
@@ -514,7 +513,6 @@ describe("opentimestamps upgrade job", () => {
         }).toStrictEqual({
           uploadTags: [
             { name: "Original-Tx", value: "ar-rev-1" },
-            { name: "Root-TX", value: "ar-rev-1" },
             { name: "Type", value: "opentimestamps" },
           ],
           rev1Status: "UPGRADED",

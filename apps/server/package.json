@@ -30,7 +30,6 @@
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm": "3.1.0",
     "micromark-extension-gfm": "3.0.0",
-    "multiformats": "14.0.8",
     "posthog-node": "6.2.0",
     "sharp": "0.35.6",
     "sign-in-with-stacks": "0.4.3",
