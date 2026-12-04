@@ -1,7 +1,9 @@
 ---
 title: "@sigle/sdk"
-description: Install and use the @sigle/sdk to create and verify post metadata.
+description: Install and use @sigle/sdk to create, canonicalize, and verify Sigle post metadata and call the API with full TypeScript types.
 ---
+
+`@sigle/sdk` provides Zod schemas, RFC 8785 (JCS) canonical signing and verification helpers, protocol constants, bundled JSON Schemas, and generated OpenAPI TypeScript types for the Sigle API.
 
 ## Installation
 
@@ -9,9 +11,15 @@ description: Install and use the @sigle/sdk to create and verify post metadata.
 npm install @sigle/sdk
 ```
 
+`@sigle/sdk` requires the following peer dependencies:
+
+```bash
+npm install @stacks/common @stacks/encryption @stacks/network @stacks/transactions zod@^4
+```
+
 ## Sign post metadata
 
-Post metadata is signed over its **RFC 8785 (JCS)** canonical JSON representation without the `signature` field (object keys recursively sorted by UTF-16 code unit order, no insignificant whitespace). Use `serializeMetadataForSigning` to produce the exact message string to pass to the Stacks wallet:
+Post metadata is signed over its **RFC 8785 (JCS)** canonical JSON representation without the `signature` field (object keys recursively sorted by UTF-16 code unit order, no insignificant whitespace). Use `createPostMetadata` to validate your payload and `serializeMetadataForSigning` to produce the exact message string to pass to the Stacks wallet:
 
 ```tsx
 import {
@@ -34,6 +42,8 @@ const metadata = createPostMetadata({
 const message = serializeMetadataForSigning(metadata);
 // Sign `message` with a Stacks wallet (`stx_signMessage`), then attach `signature`.
 ```
+
+`createPostMetadata` throws a `ValidationError` if the payload does not match `PostMetadataSchema`. If you prefer non-throwing validation, use `PostMetadataSchema.safeParse(...)`, `UnsignedPostMetadataSchema`, or `SignedPostMetadataSchema` directly.
 
 ## Verify metadata signature
 
@@ -75,3 +85,19 @@ The published Draft 2020-12 JSON Schema for post metadata is bundled with the pa
 ```tsx
 import postSchema from "@sigle/sdk/jsonschemas/posts/1.0.0.json" with { type: "json" };
 ```
+
+## OpenAPI types
+
+`@sigle/sdk` exports `paths`, `components`, and `operations` generated from the Sigle API OpenAPI specification. See the [REST API guide](/developers/api/#typed-client-with-siglesdk) for an example using `openapi-fetch`.
+
+## Other exports
+
+| Export                                              | Description                                                                       |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `PostMetadataSchemaId`                              | Schema URI enum (`PostMetadataSchemaId.LATEST`).                                  |
+| `POST_METADATA_LIMITS`                              | Field length and collection limits for post metadata.                             |
+| `ContentWarning`                                    | Supported content warning values (`NSFW`, `SENSITIVE`, `SPOILER`).                |
+| `ArweaveTags`                                       | Arweave tag names used on Sigle transactions (`App-Name`, `Author`, `Post-Id`).   |
+| `TEG_NFT_ASSET_IDENTIFIER`                          | Stacks mainnet asset identifier for The Explorer Guild NFT collection.            |
+| `canonicalizeJson`                                  | General RFC 8785 (JCS) JSON canonicalizer.                                        |
+| `parseSTX` / `formatSTX` / `parseBTC` / `formatBTC` | Unit conversion helpers between human-readable strings and base units (`bigint`). |

@@ -1,14 +1,78 @@
 ---
 title: API
-description: Explore the Sigle REST API and OpenAPI specification.
+description: Authenticate with Sign-in-with-Stacks, query posts and profiles, and publish drafts through the Sigle REST API.
 ---
 
-Explore the Sigle REST API on mainnet:
+The Sigle REST API exposes public endpoints for reading published posts and profiles, alongside authenticated endpoints for managing drafts, profiles, and publishing.
 
-- Interactive documentation: https://api.sigle.io/_scalar
-- OpenAPI specification: https://api.sigle.io/_openapi.json
+## Interactive reference & OpenAPI spec
 
-For testing on [testnet](/developers/testnet/), the testnet API is available at:
+- **Mainnet (`https://api.sigle.io`)**
+  - Interactive documentation (Scalar): https://api.sigle.io/_scalar
+  - OpenAPI specification: https://api.sigle.io/_openapi.json
+- **Testnet (`https://testnet-api.sigle.io`)**
+  - Interactive documentation (Scalar): https://testnet-api.sigle.io/_scalar
+  - OpenAPI specification: https://testnet-api.sigle.io/_openapi.json
 
-- Interactive documentation: https://testnet-api.sigle.io/_scalar
-- OpenAPI specification: https://testnet-api.sigle.io/_openapi.json
+## Authentication
+
+Public endpoints (`Posts`, `Users`, and `Health`) require no authentication. Authenticated endpoints (`Account`, `Profile`, and `Drafts`) require a valid session cookie (`__Secure-sigle.session_token` over HTTPS) and return `401 Unauthorized` when missing or expired.
+
+Sessions are established using **Sign in with Stacks (SIWS)** through the `/api/auth` routes (which sit outside the OpenAPI document):
+
+1. `POST /api/auth/siws/nonce` — Issue a one-time nonce to include in a SIWS message.
+2. Sign the SIWS message with the user's Stacks wallet (`stx_signMessage`).
+3. `POST /api/auth/siws/verify` — Submit `{ message, signature }` to verify the signature and receive the session cookie.
+4. `GET /api/auth/get-session` — Inspect the active session.
+5. `POST /api/auth/sign-out` — End the active session.
+
+## Endpoint groups
+
+See the [Scalar reference](https://api.sigle.io/_scalar) for full request/response schemas.
+
+| Group       | Prefix            | Auth    | Summary                                                                                                                                                                                                                  |
+| ----------- | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Posts**   | `/api/posts`      | Public  | List publicly visible posts (optionally filtered by `author` Stacks address) and fetch a post with its Markdown body, author profile, OpenTimestamps proof, and revision history.                                        |
+| **Users**   | `/api/users`      | Public  | Fetch a public user profile and Explorer Guild Pro status by Stacks address.                                                                                                                                             |
+| **Account** | `/api/me`         | Session | Read the signed-in user, check current quotas (`/limits`), refresh Pro plan eligibility (`/plan/refresh`), list own posts (including hidden), toggle post visibility, and open a working draft to edit a published post. |
+| **Profile** | `/api/me/profile` | Session | Update profile text fields, upload avatar or cover images, and read profile fields from the user's primary BNS V2 name (`/bns`).                                                                                         |
+| **Drafts**  | `/api/drafts`     | Session | Create, list, read, partially update (JSON Merge Patch), and delete drafts; upload draft images; publish signed post metadata to Arweave and poll publish status.                                                        |
+| **Health**  | `/api/health`     | Public  | Service health check.                                                                                                                                                                                                    |
+
+## Asynchronous publishing flow
+
+Publishing a draft to Arweave is asynchronous:
+
+1. Build and validate the post metadata with [`@sigle/sdk`](/developers/sdk/), canonicalize it with `serializeMetadataForSigning`, and sign it with the author's Stacks wallet.
+2. Submit `{ metadata }` to `POST /api/drafts/{draftId}/publish`.
+3. On success, the API returns `202 Accepted` with `{ draftId, status: "pending" }` and a `Location` header pointing to `GET /api/drafts/{draftId}/publish`.
+4. Poll `GET /api/drafts/{draftId}/publish` until `status` reaches `completed` (returning `postId` and `arweaveTxId`) or `failed`.
+
+While a publish job is `pending` or `processing`, modifying or deleting the draft returns `409 Conflict`.
+
+## Typed client with `@sigle/sdk`
+
+`@sigle/sdk` exports generated OpenAPI TypeScript types (`paths` and `components`) that pair directly with [`openapi-fetch`](https://openapi-ts.dev/openapi-fetch/):
+
+```ts
+import type { paths } from "@sigle/sdk";
+import createClient from "openapi-fetch";
+
+const client = createClient<paths>({
+  baseUrl: "https://api.sigle.io",
+});
+
+const { data, error } = await client.GET("/api/posts", {
+  params: {
+    query: {
+      author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
+    },
+  },
+});
+
+if (error) {
+  console.error(error.message);
+} else {
+  console.log(data.results);
+}
+```
