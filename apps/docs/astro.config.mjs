@@ -55,10 +55,12 @@ export default defineConfig({
           label: "Developers",
           items: [
             { slug: "developers/overview" },
-            { slug: "developers/sdk" },
+            { slug: "developers/protocol-and-schemas" },
             { slug: "developers/api" },
+            { slug: "developers/sdk" },
             { slug: "developers/testnet" },
             { slug: "developers/architecture" },
+            { slug: "developers/contributing" },
           ],
         },
         {

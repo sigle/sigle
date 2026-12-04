@@ -1,24 +1,49 @@
 ---
 title: Testnet
-description: How to set up your wallet to interact with Sigle on testnet.
+description: Set up your Stacks wallet and test integrations against Sigle on testnet.
 ---
 
-You can find the testnet at [testnet.sigle.io](https://testnet.sigle.io).
+import { Aside, Steps } from "@astrojs/starlight/components";
 
-### Setting up your wallet to interact with testnet
+Sigle runs a public testnet environment for testing wallet flows, API integrations, and post publishing without touching mainnet:
 
-Before logging in, you will need to switch your network to testnet in Leather or Xverse.
+- **Web app**: [testnet.sigle.io](https://testnet.sigle.io)
+- **API (Scalar)**: https://testnet-api.sigle.io/_scalar
+- **OpenAPI spec**: https://testnet-api.sigle.io/_openapi.json
 
-For Leather:
+## Switch your wallet to Testnet4
 
-- open leather extension
-- click top right corner menu
-- click "change network"
-- select "Testnet4"
+Before signing in on testnet, switch your Stacks wallet network to **Testnet4**:
 
-For Xverse:
+### Leather
 
-- open xverse extension
-- click bottom right settings menu
-- click "Network"
-- select "Testnet4"
+<Steps>
+
+1. Open the Leather browser extension.
+2. Click the menu in the top-right corner.
+3. Select **Change network**.
+4. Choose **Testnet4**.
+
+</Steps>
+
+### Xverse
+
+<Steps>
+
+1. Open the Xverse extension or app.
+2. Open the **Settings** menu in the bottom-right corner.
+3. Select **Network**.
+4. Choose **Testnet4**.
+
+</Steps>
+
+## Differences from mainnet
+
+- **Addresses**: Testnet uses testnet Stacks addresses (`ST...`). When calling `verifyMetadataSignature` in `@sigle/sdk`, pass `{ network: "testnet" }` or omit `network` to infer it from `content.author`.
+- **Arweave tag**: Posts published through the testnet API are tagged with `App-Name: Sigle-Testnet` so they stay separate from mainnet posts.
+- **Explorer Guild NFTs**: The Explorer Guild contract only exists on Stacks mainnet, so NFT-gated Pro checks do not apply to testnet wallets.
+
+<Aside type="note">
+  Testnet data may be reset as the protocol evolves. Do not rely on testnet for
+  production content.
+</Aside>
