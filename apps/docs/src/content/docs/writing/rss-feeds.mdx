@@ -1,12 +1,32 @@
 ---
 title: RSS Feeds
-description: Subscribe to a Sigle blog using its RSS feed URL.
+description: Subscribe to any Sigle blog using its RSS 2.0 feed.
 ---
 
-Sigle provides an RSS feed for your published posts. You can subscribe to a feed by adding the following URL to your RSS reader:
+Every Sigle blog includes a standard RSS 2.0 feed so readers can follow your writing in any RSS reader.
 
-```
-https://www.sigle.io/api/feed/{username}
+## Feed URL
+
+Subscribe to an author's feed using their Stacks address:
+
+```text
+https://www.sigle.io/api/feed/{address}
 ```
 
-Replace `{username}` with your username or Stacks address.
+Replace `{address}` with the author's Stacks address (starting with `SP...`). You can also click or copy the **RSS** link directly from any author's profile header on Sigle.
+
+## What is included
+
+Each feed includes the author's display name and bio alongside their published posts, with each item containing:
+
+- Post title and link to the story on Sigle
+- Publication date
+- Summary excerpt
+- Cover image (when present)
+
+## Content warnings and hidden posts
+
+- **Content warnings**: Because RSS readers cannot place an interactive warning screen in front of a story, posts marked with a content warning (`Sensitive`, `NSFW`, or `Spoiler`) replace their excerpt and cover image in the feed with a content warning notice.
+- **Hidden posts**: Stories hidden from your Sigle blog are automatically excluded from your RSS feed.
+
+Feeds are cached briefly for feed readers, so newly published or hidden posts may take a few moments to reflect in your reader.

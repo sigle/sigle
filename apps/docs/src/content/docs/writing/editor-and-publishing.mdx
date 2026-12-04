@@ -1,0 +1,53 @@
+---
+title: Editor & Publishing
+description: Write with Markdown and slash commands, configure SEO and content warnings, and manage drafts and published stories.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+Sigle's editor is designed to stay out of the way while you write. Drafts save automatically as you work and can be accessed anytime from **Dashboard → Drafts**.
+
+## Writing and formatting
+
+You can write using standard Markdown syntax, select text to open the inline formatting bar (bold, italic, strikethrough, inline code, and links), or type `/` on a new line on desktop to open the **slash command menu**:
+
+- **Text & structure**: Plain Text, Big Heading (`H2`), Small Heading (`H3`), Bulleted list, Numbered list, Quote, and Divider.
+- **Code**: Syntax-highlighted code blocks.
+- **Images**: Embed an image from a link (`Image from URL`), or upload directly from your computer (`Image`).
+- **Embeds**: Embed X (Twitter) posts and videos (such as YouTube).
+
+## Images and cover images
+
+- **Inline images**: Embed external images using **Image from URL** in the slash menu, or upload images directly from your computer via `/Image` or by dragging and dropping files into the editor.
+- **Cover images**: Click **Add cover image** (or drag and drop a JPG or PNG) above the post title to display a header image on your story and social previews.
+
+## Post settings
+
+Click the **Post settings** icon in the top-right corner of the editor to configure metadata before publishing:
+
+- **Tags**: Add and drag to reorder tags displayed above your post title.
+- **Content warning**: Optionally mark a post as **Sensitive**, **NSFW**, or **Spoiler**. Readers will see a warning before viewing the post, and RSS feeds will hide the excerpt and cover image behind the warning notice.
+- **Search and social preview**: Customize the SEO title, description, and **Canonical link** (useful when cross-posting an article originally published elsewhere), with a live preview of how your post appears in search results.
+
+## Drafts
+
+Drafts are private to your account and saved automatically in **Dashboard → Drafts** until you publish them.
+
+## Publishing, updating, and hiding posts
+
+When you click **Publish**, Sigle checks that your post is ready and asks your Stacks wallet to sign the post metadata. After you sign, Sigle uploads your post to Arweave and starts Bitcoin timestamping automatically.
+
+### Updating a published post
+
+To make changes after publishing, open **Dashboard → Published**, open the story actions menu (`⋯`), and select **Edit** (or **Resume editing** if you already have unpublished changes). When you publish your edits, Sigle publishes a fresh revision while previous versions remain in the Arweave archive.
+
+### Hiding a post
+
+If you want to take a post off your Sigle blog, select **Hide story** from the story actions menu in **Dashboard → Published**. Hidden posts are removed from your profile, post lists, and RSS feed, and their Sigle URL returns a 404. You can restore a hidden post at any time with **Show on blog**.
+
+<Aside type="caution" title="Arweave is permanent">
+  Updating or hiding a post changes what appears on Sigle, but because Arweave
+  is a permanent archive, any version you previously published remains readable
+  on the Arweave network. Only publish when you are ready for a post to be
+  public.
+</Aside>
