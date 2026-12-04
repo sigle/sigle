@@ -3,8 +3,6 @@ title: Testnet
 description: Set up your Stacks wallet and test integrations against Sigle on testnet.
 ---
 
-import { Aside, Steps } from "@astrojs/starlight/components";
-
 Sigle runs a public testnet environment for testing wallet flows, API integrations, and post publishing without touching mainnet:
 
 - **Web app**: [testnet.sigle.io](https://testnet.sigle.io)
@@ -17,25 +15,17 @@ Before signing in on testnet, switch your Stacks wallet network to **Testnet4**:
 
 ### Leather
 
-<Steps>
-
 1. Open the Leather browser extension.
 2. Click the menu in the top-right corner.
 3. Select **Change network**.
 4. Choose **Testnet4**.
 
-</Steps>
-
 ### Xverse
-
-<Steps>
 
 1. Open the Xverse extension or app.
 2. Open the **Settings** menu in the bottom-right corner.
 3. Select **Network**.
 4. Choose **Testnet4**.
-
-</Steps>
 
 ## Differences from mainnet
 
@@ -43,7 +33,7 @@ Before signing in on testnet, switch your Stacks wallet network to **Testnet4**:
 - **Arweave tag**: Posts published through the testnet API are tagged with `App-Name: Sigle-Testnet` so they stay separate from mainnet posts.
 - **Explorer Guild NFTs**: The Explorer Guild contract only exists on Stacks mainnet, so NFT-gated Pro checks do not apply to testnet wallets.
 
-<Aside type="note">
+<Callout>
   Testnet data may be reset as the protocol evolves. Do not rely on testnet for
   production content.
-</Aside>
+</Callout>

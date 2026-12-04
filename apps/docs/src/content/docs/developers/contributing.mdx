@@ -3,8 +3,6 @@ title: Contributing
 description: Set up the Sigle monorepo locally, run tests and checks, and open pull requests.
 ---
 
-import { Steps } from "@astrojs/starlight/components";
-
 Sigle is open-source (MIT) and welcomes bug reports, feature ideas, documentation improvements, and pull requests. For larger changes, open an issue on [GitHub](https://www.sigle.io/github) or chat with the team on [Discord](https://www.sigle.io/discord) first.
 
 ## Requirements
@@ -16,27 +14,35 @@ Sigle is open-source (MIT) and welcomes bug reports, feature ideas, documentatio
 
 <Steps>
 
-1. **Fork and clone the repository**
+<Step>
 
-   Fork [sigle/sigle](https://www.sigle.io/github) on GitHub, then clone your fork and install dependencies:
+**Fork and clone the repository**
 
-   ```bash
-   git clone git@github.com:<your-username>/sigle.git
-   cd sigle
-   pnpm install
-   ```
+Fork [sigle/sigle](https://www.sigle.io/github) on GitHub, then clone your fork and install dependencies:
 
-2. **Start the development servers**
+```bash
+git clone git@github.com:<your-username>/sigle.git
+cd sigle
+pnpm install
+```
 
-   Run the API server (`http://localhost:3001`), the web app (`http://localhost:3000`), and SDK watch mode together from the repository root:
+</Step>
 
-   ```bash
-   pnpm dev
-   ```
+<Step>
 
-   You can also start individual apps in separate terminals (`cd apps/server && pnpm dev`, `cd apps/sigle && pnpm dev`, or `cd apps/docs && pnpm dev`).
+**Start the development servers**
 
-   The API server stores data in a local SQLite database at `apps/server/.data/sigle.db` and applies migrations automatically on startup. To reset local data, stop the server, remove `apps/server/.data`, and start it again.
+Run the API server (`http://localhost:3001`), the web app (`http://localhost:3000`), and SDK watch mode together from the repository root:
+
+```bash
+pnpm dev
+```
+
+You can also start individual apps in separate terminals (`cd apps/server && pnpm dev`, `cd apps/sigle && pnpm dev`, or `cd apps/docs && pnpm dev`).
+
+The API server stores data in a local SQLite database at `apps/server/.data/sigle.db` and applies migrations automatically on startup. To reset local data, stop the server, remove `apps/server/.data`, and start it again.
+
+</Step>
 
 </Steps>
 
