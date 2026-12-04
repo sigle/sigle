@@ -116,13 +116,15 @@ const bitcoinPaths = (node: Timestamp): Array<BitcoinPath> => [
 /**
  * Bitcoin paths `verify` checks per proof, each costing two block explorer
  * requests: the bound `@otskit/client` applies within one proof. Each
- * calendar adds one path, so only a faulty calendar reaches it.
+ * calendar adds one path, so only a faulty calendar reaches it, and a proof
+ * with paths left unchecked is reported as pending: the next upgrade asks the
+ * calendars again.
  */
 const MAX_BITCOIN_PATHS = 10;
 
 /**
- * The proof pruned to each of its Bitcoin attestations, earliest block first,
- * up to `MAX_BITCOIN_PATHS`. Each calendar adds its own path to Bitcoin and
+ * The proof pruned to each of its Bitcoin attestations, earliest block first.
+ * Each calendar adds its own path to Bitcoin and
  * any one of them proves the timestamp, so a proof upgraded by the four
  * default calendars shrinks from about 5 KB to about 1.2 KB.
  */
@@ -131,7 +133,6 @@ const prunedBitcoinProofs = (proof: Uint8Array): Array<Buffer> => {
 
   return bitcoinPaths(file.timestamp)
     .toSorted((a, b) => a.height - b.height)
-    .slice(0, MAX_BITCOIN_PATHS)
     .map(({ stamp }) =>
       Buffer.from(
         new DetachedTimestampFile(file.fileHashOp, stamp).serializeToBytes(),
@@ -183,9 +184,10 @@ export const makeOpenTimestampsService = (
   verify: (proof, contentHash) =>
     Effect.promise(async (): Promise<ProofVerification> => {
       try {
+        const candidates = prunedBitcoinProofs(proof);
         let invalid: VerificationInvalid | undefined;
 
-        for (const candidate of prunedBitcoinProofs(proof)) {
+        for (const candidate of candidates.slice(0, MAX_BITCOIN_PATHS)) {
           const result = await client.verify(candidate, contentHash);
 
           if (result.status === "verified") {
@@ -197,6 +199,13 @@ export const makeOpenTimestampsService = (
           }
 
           invalid = result;
+        }
+
+        if (candidates.length > MAX_BITCOIN_PATHS) {
+          return {
+            status: "pending",
+            reason: `None of the ${MAX_BITCOIN_PATHS} earliest Bitcoin attestations verify, ${candidates.length - MAX_BITCOIN_PATHS} more were not checked`,
+          };
         }
 
         return (

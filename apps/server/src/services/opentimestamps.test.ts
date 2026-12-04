@@ -3,6 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   DetachedTimestampFile,
   StampError,
+  Timestamp,
   UpgradeError,
   ValidationError,
 } from "@otskit/client";
@@ -212,6 +213,69 @@ describe("opentimestamps service", () => {
           attestations: ["bitcoin:977669"],
         });
       }),
+  );
+
+  it.effect("reports invalid only when every Bitcoin path was checked", () =>
+    Effect.gen(function* () {
+      // A faulty calendar's proof: 12 Bitcoin attestations, 2 more than
+      // verify checks.
+      const original = DetachedTimestampFile.deserialize(UPGRADED_PROOF);
+      const bitcoin = original.timestamp
+        .getAttestations()
+        .find((attestation) => attestation.kind === "bitcoin");
+
+      if (bitcoin?.kind !== "bitcoin") {
+        throw new Error("The fixture has no Bitcoin attestation");
+      }
+
+      const root = new Timestamp(original.fileDigest());
+
+      for (let height = 900_011; height >= 900_000; height--) {
+        root.addAttestation({ ...bitcoin, height });
+      }
+
+      const manyPaths = Buffer.from(
+        new DetachedTimestampFile(original.fileHashOp, root).serializeToBytes(),
+      );
+
+      const checked: Array<Array<string>> = [];
+      const service = makeOpenTimestampsService(
+        makeFakeClient({
+          verify: async (proof) => {
+            checked.push(attestationsOf(proof));
+
+            return { status: "invalid", reason: "Merkle root mismatch" };
+          },
+        }),
+      );
+
+      const allChecked = yield* service.verify(UPGRADED_PROOF, CONTENT_HASH);
+      const checkedOfAll = checked.splice(0);
+      const someUnchecked = yield* service.verify(manyPaths, CONTENT_HASH);
+
+      expect({
+        allChecked,
+        checkedOfAll,
+        someUnchecked,
+        checkedOfSome: checked,
+      }).toStrictEqual({
+        allChecked: { status: "invalid", reason: "Merkle root mismatch" },
+        checkedOfAll: [
+          ["bitcoin:977669"],
+          ["bitcoin:977669"],
+          ["bitcoin:977673"],
+          ["bitcoin:977703"],
+        ],
+        someUnchecked: {
+          status: "pending",
+          reason:
+            "None of the 10 earliest Bitcoin attestations verify, 2 more were not checked",
+        },
+        checkedOfSome: Array.from({ length: 10 }, (_, index) => [
+          `bitcoin:${900_000 + index}`,
+        ]),
+      });
+    }),
   );
 
   it.effect("skips a Bitcoin attestation that does not verify", () =>
