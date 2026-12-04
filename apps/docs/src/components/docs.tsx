@@ -72,6 +72,8 @@ export function Docs({
                 Last updated:{" "}
                 {new Date(lastModified).toLocaleDateString("en-US", {
                   dateStyle: "medium",
+                  // The build and the browser must render the same date.
+                  timeZone: "UTC",
                 })}
               </p>
             ) : null}
