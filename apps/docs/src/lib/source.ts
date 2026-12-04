@@ -1,6 +1,6 @@
 import { toFumadocsSource } from "@fumadocs/astro/source";
 import { getCollection } from "astro:content";
-import { loader } from "fumadocs-core/source";
+import { llms, loader } from "fumadocs-core/source";
 
 export const source = loader({
   source: toFumadocsSource(
@@ -26,4 +26,11 @@ export const source = loader({
       },
     },
   ],
+});
+
+/** The Markdown of pages, served as `<page>.md` for the page actions */
+export const docsLlms = llms(source, {
+  renderPage: async (page) => `# ${page.data.title} (${page.url})
+
+${await page.data.getText("processed")}`,
 });

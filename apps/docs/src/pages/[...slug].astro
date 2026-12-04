@@ -18,6 +18,7 @@ const { page } = Astro.props as Props;
 const { body: Content, toc } = await page.data.load();
 const pageTree = await source.serializePageTree(source.getPageTree());
 const lastModified = page.data.lastModified?.toISOString();
+const contentPath = `apps/docs/src/content/docs/${page.path}`;
 ---
 
 <Layout
@@ -34,7 +35,9 @@ const lastModified = page.data.lastModified?.toISOString();
     title={page.data.title}
     description={page.data.description}
     toc={toc}
-    editUrl={`https://github.com/sigle/sigle/edit/main/apps/docs/src/content/docs/${page.path}`}
+    editUrl={`https://github.com/sigle/sigle/edit/main/${contentPath}`}
+    markdownUrl={page.url === "/" ? "/index.md" : `${page.url}.md`}
+    githubUrl={`https://github.com/sigle/sigle/blob/main/${contentPath}`}
     lastModified={lastModified}
   >
     <Content />

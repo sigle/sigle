@@ -6,6 +6,8 @@ import {
   DocsDescription,
   DocsPage,
   DocsTitle,
+  MarkdownCopyButton,
+  ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import type { ProviderProps } from "@/components/provider";
 import { Provider } from "@/components/provider";
@@ -17,6 +19,8 @@ export interface DocsProps extends ProviderProps {
   description?: string;
   toc: Array<TOCItemType>;
   editUrl: string;
+  markdownUrl: string;
+  githubUrl: string;
   /** ISO date of the page's last commit */
   lastModified?: string;
 }
@@ -32,6 +36,8 @@ export function Docs({
   description,
   toc,
   editUrl,
+  markdownUrl,
+  githubUrl,
   lastModified,
   children,
   ...props
@@ -44,6 +50,13 @@ export function Docs({
         <DocsPage toc={toc}>
           <DocsTitle>{title}</DocsTitle>
           <DocsDescription>{description}</DocsDescription>
+          <div className="-mt-4 flex flex-row items-center gap-2 border-b pb-6">
+            <MarkdownCopyButton markdownUrl={markdownUrl} />
+            <ViewOptionsPopover
+              markdownUrl={markdownUrl}
+              githubUrl={githubUrl}
+            />
+          </div>
           {children}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-x-12 gap-y-3 text-sm text-fd-muted-foreground">
             <a

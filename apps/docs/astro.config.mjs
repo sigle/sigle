@@ -12,6 +12,7 @@ export default defineConfig({
     fumadocs({
       components: "./src/components/mdx.tsx",
       collections: { docs: { dir: "src/content/docs" } },
+      includeProcessedMarkdown: true,
       lastModified: true,
       mdastPlugins: [remarkMdxMermaid()],
     }),
