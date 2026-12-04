@@ -1,12 +1,47 @@
 ---
 title: Overview
-description: Tools and resources to build on top of the Sigle protocol.
+description: Tools, schemas, and APIs for building on top of the Sigle protocol.
 ---
 
-Sigle provides open schemas, a TypeScript SDK, and a REST API for developers building on top of the Sigle protocol.
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-Use [`@sigle/sdk`](/developers/sdk/) and the [REST API](/developers/api/) to integrate Sigle into your application — read published posts and profiles, verify cryptographic signatures, or publish posts programmatically.
+Sigle is built on open, independently verifiable standards. Published posts are wallet-signed JSON documents archived on Arweave and timestamped on Bitcoin, so third-party apps can read, verify, or publish content using the protocol directly or through Sigle's API.
+
+## Developer resources
+
+<CardGrid>
+  <LinkCard
+    title="Post metadata & Arweave format"
+    description="Explore the v1.0.0 JSON Schema, RFC 8785 signing rules, and Arweave transaction tags."
+    href="/developers/protocol-and-schemas/"
+  />
+  <LinkCard
+    title="REST API"
+    description="Authenticate with Sign-in-with-Stacks, read posts and profiles, and publish drafts."
+    href="/developers/api/"
+  />
+  <LinkCard
+    title="@sigle/sdk"
+    description="Create, canonicalize, and verify post metadata signatures with typed OpenAPI definitions."
+    href="/developers/sdk/"
+  />
+  <LinkCard
+    title="Testnet"
+    description="Switch your Stacks wallet to Testnet4 and test integrations against testnet.sigle.io."
+    href="/developers/testnet/"
+  />
+  <LinkCard
+    title="Technical architecture"
+    description="Understand Sigle's monorepo, publishing pipeline, and storage layers."
+    href="/developers/architecture/"
+  />
+  <LinkCard
+    title="Contributing"
+    description="Set up the monorepo locally, run tests and checks, and submit pull requests."
+    href="/developers/contributing/"
+  />
+</CardGrid>
 
 ## Support
 
-Join our [Discord](https://www.sigle.io/discord) to connect with other builders and get help from the team. We're excited to see what you create with Sigle.
+Join our [Discord](https://www.sigle.io/discord) to connect with other builders and get help from the team, or browse the source code on [GitHub](https://www.sigle.io/github).
