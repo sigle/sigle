@@ -1,0 +1,13 @@
+{
+  "title": "Developers",
+  "defaultOpen": true,
+  "pages": [
+    "overview",
+    "protocol-and-schemas",
+    "api",
+    "sdk",
+    "testnet",
+    "architecture",
+    "contributing"
+  ]
+}

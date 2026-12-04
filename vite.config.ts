@@ -140,6 +140,11 @@ export default defineConfig({
         },
       },
       {
+        // Astro injects `Astro` into the frontmatter of components.
+        files: ["**/*.astro"],
+        globals: { Astro: "readonly" },
+      },
+      {
         // Test helpers stay next to the one test that uses them.
         files: ["**/*.test.ts", "**/*.test.tsx"],
         rules: {

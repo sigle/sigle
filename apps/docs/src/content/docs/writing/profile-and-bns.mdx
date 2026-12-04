@@ -3,8 +3,6 @@ title: Profile & BNS
 description: Customize your Sigle blog profile and import details from your BNS V2 name.
 ---
 
-import { Aside } from "@astrojs/starlight/components";
-
 Your public Sigle blog is available at `https://www.sigle.io/u/{address}` (using your Stacks address). It displays your profile details, your published posts, a link to your RSS feed, and your verified Explorer Guild badge if you are on Sigle Pro.
 
 ## Editing your profile
@@ -31,7 +29,7 @@ If your wallet address owns a primary **BNS V2** name with a JSON zonefile, you 
 3. Sigle looks up your address's primary BNS V2 name and fills in any matching profile fields (`Name`, `Bio`, `Website`, and `X`) from its zonefile.
 4. Review the imported fields and click **Save changes**.
 
-<Aside type="note">
+<Callout>
   Clicking **Import from BNS** only populates the form so you can review it —
   nothing is saved to your profile until you click **Save changes**.
-</Aside>
+</Callout>

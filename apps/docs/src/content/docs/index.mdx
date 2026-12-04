@@ -1,11 +1,8 @@
 ---
 title: What is Sigle?
 description: Sigle is a minimalist, open-source writing platform where stories are signed with Stacks, archived permanently on Arweave, and timestamped on Bitcoin.
-sidebar:
-  label: Overview
+sidebarTitle: Overview
 ---
-
-import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
 Sigle is an open-source writing platform built for long-term ownership. Write in a distraction-free editor and publish stories under your `.btc` name or Stacks address — no passwords, no tokens, and no gas fees required.
 
@@ -19,27 +16,27 @@ Every post you publish on [Sigle](https://www.sigle.io/) comes with three crypto
 
 ## Explore the documentation
 
-<CardGrid>
-  <LinkCard
+<Cards>
+  <Card
     title="Getting started"
     description="Connect a Stacks wallet, sign in without fees, and publish your first story."
     href="/writing/getting-started/"
   />
-  <LinkCard
+  <Card
     title="Editor & publishing"
     description="Write with Markdown and slash commands, configure SEO and content warnings, and manage posts."
     href="/writing/editor-and-publishing/"
   />
-  <LinkCard
+  <Card
     title="Build on Sigle"
     description="Integrate with the Sigle protocol using the REST API, @sigle/sdk, and open JSON schemas."
     href="/developers/overview/"
   />
-  <LinkCard
+  <Card
     title="Technical architecture"
     description="See how Sigle combines Next.js, Effect, Arweave, Bitcoin OpenTimestamps, and Cloudflare R2."
     href="/developers/architecture/"
   />
-</CardGrid>
+</Cards>
 
 Looking for the app, community channels, or official contract addresses? See [Links](/resources/links/).

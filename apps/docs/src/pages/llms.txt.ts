@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { source } from "@/lib/source";
 
 const SECTION_LABELS = new Map([
   ["writing", "Writing on Sigle"],
@@ -9,27 +9,22 @@ const SECTION_LABELS = new Map([
 
 const SECTION_ORDER = ["writing", "developers", "resources"];
 
-const toDocUrl = (site: URL, id: string): string => {
-  const path = id === "index" ? "/" : `/${id}/`;
-
-  return new URL(path, site).toString();
-};
-
 export const GET: APIRoute = async ({ site }) => {
   const baseUrl = site ?? new URL("https://docs.sigle.io");
-  const docs = (await getCollection("docs")).filter(
-    (entry) => entry.id !== "404" && !entry.data.draft,
-  );
+  const docs = source.getPages();
+  // Pages are built as `<slug>/index.html`, so they are served with a slash.
+  const toDocUrl = (url: string): string =>
+    new URL(url.endsWith("/") ? url : `${url}/`, baseUrl).toString();
 
-  const overview = docs.find((entry) => entry.id === "index");
+  const overview = docs.find((entry) => entry.slugs.length === 0);
   const grouped = new Map<string, typeof docs>();
 
   for (const entry of docs) {
-    if (entry.id === "index") {
+    if (entry === overview) {
       continue;
     }
 
-    const section = entry.id.split("/")[0] ?? "other";
+    const section = entry.slugs[0] ?? "other";
     const items = grouped.get(section) ?? [];
     items.push(entry);
     grouped.set(section, items);
@@ -49,7 +44,7 @@ export const GET: APIRoute = async ({ site }) => {
     lines.push(
       "## Overview",
       "",
-      `- [${overview.data.title}](${toDocUrl(baseUrl, overview.id)})${description}`,
+      `- [${overview.data.title}](${toDocUrl(overview.url)})${description}`,
       "",
     );
   }
@@ -63,7 +58,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   for (const section of orderedSections) {
     const entries = (grouped.get(section) ?? []).toSorted((a, b) =>
-      a.id.localeCompare(b.id),
+      a.url.localeCompare(b.url),
     );
     const label = SECTION_LABELS.get(section) ?? section;
 
@@ -74,7 +69,7 @@ export const GET: APIRoute = async ({ site }) => {
         ? `: ${entry.data.description}`
         : "";
       lines.push(
-        `- [${entry.data.title}](${toDocUrl(baseUrl, entry.id)})${description}`,
+        `- [${entry.data.title}](${toDocUrl(entry.url)})${description}`,
       );
     }
 
