@@ -58,6 +58,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Railway's edge compresses responses for clients that accept it, so the
+  // server doesn't gzip every page again on its single CPU, which costs it
+  // two thirds of its throughput on static pages. Egress is billed before
+  // the edge compresses, so it costs more bytes.
+  compress: false,
   images: {
     // The optimizer refuses images from this machine unless allowed to. Only
     // the end-to-end tests have their CDN there, served by the test API.

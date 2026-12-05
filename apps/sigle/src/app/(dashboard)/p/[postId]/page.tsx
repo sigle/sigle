@@ -11,7 +11,14 @@ import { CONTENT_WARNINGS } from "@/lib/content-warning";
 import { sigleApiClient, sigleApiFetchClient } from "@/lib/sigle";
 import { PostClientPage } from "./page-client";
 
-export const dynamic = "force-dynamic";
+// Rendered on the first visit, then served from the cache and rendered again
+// in the background once a minute old, as long as the API caches public
+// reads. Authors' changes expire it at once, see `@/lib/revalidate-pages`.
+export const revalidate = 60;
+
+// No page is rendered at build time; without this, Next.js renders every
+// visit.
+export const generateStaticParams = async () => [];
 
 interface Props {
   params: Promise<typeof Routes.post.params>;

@@ -67,6 +67,12 @@ export default defineRailway(() => {
       // API doesn't rate limit reads.
       API_INTERNAL_URL:
         "http://${{server.RAILWAY_PRIVATE_DOMAIN}}:${{server.PORT}}",
+      // Records 1 trace in 10, picked from the trace ID as the server picks
+      // them, so the two keep the same traces. Not parent-based: the edge
+      // marks every request as sampled. Tracing every request cost the
+      // website half its throughput on 1 CPU.
+      OTEL_TRACES_SAMPLER: "traceidratio",
+      OTEL_TRACES_SAMPLER_ARG: "0.1",
       // Secret, set from 1Password by scripts/sync-railway-env.sh. Read at
       // build time to upload the source maps to PostHog.
       POSTHOG_PERSONAL_API_KEY: preserve(),
@@ -107,6 +113,9 @@ export default defineRailway(() => {
       // reference it in API_INTERNAL_URL.
       PORT: "8080",
       OTEL_TRACES_EXPORTER: "otlp",
+      // The same 1 trace in 10 as the website, see src/services/telemetry.ts.
+      OTEL_TRACES_SAMPLER: "traceidratio",
+      OTEL_TRACES_SAMPLER_ARG: "0.1",
       // Railway's edge sets the client IP in X-Real-IP. Without it, the rate
       // limits would key every public client by the edge's address.
       CLIENT_IP_HEADER: "x-real-ip",
