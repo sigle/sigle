@@ -1,0 +1,22 @@
+{
+  "name": "@sigle/migration-scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vp test",
+    "test:coverage": "vp test run --coverage"
+  },
+  "dependencies": {
+    "@stacks/transactions": "7.8.0"
+  },
+  "devDependencies": {
+    "@tsconfig/recommended": "1.0.14",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  }
+}

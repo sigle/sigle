@@ -19,6 +19,7 @@ minimumReleaseAge: 1440 # 1 day
 packages:
   - apps/*
   - packages/*
+  - scripts/migration
 catalog:
   # Pinned with vitest, which requires the same version
   "@vitest/coverage-v8": 5.1.1
