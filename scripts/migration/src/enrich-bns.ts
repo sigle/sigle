@@ -1,4 +1,12 @@
+import { NodeRuntime } from "@effect/platform-node";
 import { Cl, cvToHex, hexToCV } from "@stacks/transactions";
+import { Data, Duration, Effect, Option, Schedule, Schema } from "effect";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -13,170 +21,303 @@ import { openZip } from "./zip";
 const BNS_V1_CONTRACT_ADDRESS = "SP000000000000000000002Q6VF78";
 const DEFAULT_HIRO_API_URL = "https://api.hiro.so";
 const DEFAULT_BNSV2_API_URL = "https://api.bnsv2.com";
+const REQUEST_TIMEOUT = Duration.seconds(15);
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
+const CallReadResponseSchema = Schema.Struct({
+  okay: Schema.Boolean,
+  result: Schema.optionalKey(Schema.String),
+});
 
-async function fetchWithRetry(
-  url: string,
-  init: RequestInit,
-  maxAttempts = 5,
-): Promise<Response> {
-  let attempt = 0;
+const BufferCVSchema = Schema.Struct({
+  type: Schema.Literal("buffer"),
+  value: Schema.String,
+});
 
-  while (true) {
-    attempt++;
-    const response = await fetch(url, init).catch(() => null);
+const BnsV1ResolveCVSchema = Schema.Struct({
+  type: Schema.Literal("ok"),
+  value: Schema.Struct({
+    type: Schema.Literal("tuple"),
+    value: Schema.Struct({
+      name: BufferCVSchema,
+      namespace: BufferCVSchema,
+    }),
+  }),
+});
 
-    if (response && response.status !== 429 && response.status < 500) {
-      return response;
-    }
+const BnsV2NamesResponseSchema = Schema.Struct({
+  names: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        full_name: Schema.optionalKey(Schema.String),
+      }),
+    ),
+  ),
+});
 
-    if (attempt >= maxAttempts) {
-      if (response) {
-        return response;
-      }
+const decodeBnsV1ResolveCV = Schema.decodeUnknownOption(BnsV1ResolveCVSchema);
 
-      throw new Error(`Request failed after ${maxAttempts} attempts: ${url}`);
-    }
+class RetryableHttpError extends Data.TaggedError("RetryableHttpError")<{
+  readonly status: number;
+  readonly url: string;
+}> {}
 
-    const retryAfterSec = Number(response?.headers.get("retry-after") ?? "");
-    const backoffMs =
-      Number.isFinite(retryAfterSec) && retryAfterSec > 0
-        ? retryAfterSec * 1000
-        : Math.min(30_000, 500 * 2 ** attempt);
+class NonRetryableHttpError extends Data.TaggedError("NonRetryableHttpError")<{
+  readonly status: number;
+  readonly url: string;
+}> {}
 
-    await sleep(backoffMs);
-  }
-}
+const defaultRetrySchedule = Schedule.jittered(
+  Schedule.min([
+    Schedule.exponential(Duration.millis(500)),
+    Schedule.spaced(Duration.seconds(30)),
+  ]),
+);
 
 function hexToUtf8(hex: string): string {
   return Buffer.from(hex.replace(/^0x/, ""), "hex").toString("utf8");
 }
 
-interface CallReadResponse {
-  readonly okay?: unknown;
-  readonly result?: unknown;
+function executeWithRetry(
+  request: HttpClientRequest.HttpClientRequest,
+  retrySchedule: Schedule.Schedule<unknown, unknown> = defaultRetrySchedule,
+) {
+  return Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+
+    const response = yield* http
+      .execute(request)
+      .pipe(Effect.timeout(REQUEST_TIMEOUT));
+
+    if (response.status === 429 || response.status >= 500) {
+      const retryAfterSec = Number(response.headers["retry-after"] ?? "");
+
+      if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
+        yield* Effect.sleep(Duration.seconds(Math.min(retryAfterSec, 60)));
+      }
+
+      return yield* new RetryableHttpError({
+        status: response.status,
+        url: request.url,
+      });
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+      return yield* new NonRetryableHttpError({
+        status: response.status,
+        url: request.url,
+      });
+    }
+
+    return response;
+  }).pipe(
+    Effect.retry({
+      schedule: retrySchedule,
+      times: 4,
+      while: (error) => error._tag !== "NonRetryableHttpError",
+    }),
+  );
 }
 
-interface BnsV2NamesResponse {
-  readonly names?: ReadonlyArray<{ readonly full_name?: unknown }>;
-}
-
-function isObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null;
+export interface BnsLookupOptions {
+  readonly hiroApiUrl: string;
+  readonly hiroApiKey?: string;
+  readonly bnsV2ApiUrl: string;
+  readonly retrySchedule?: Schedule.Schedule<unknown, unknown>;
 }
 
 /**
  * Resolves a Stacks address's BNS v1 name directly from the immutable mainnet
  * BNS v1 contract (`SP000000000000000000002Q6VF78.bns::resolve-principal`).
  */
-export async function fetchBnsV1Name(
-  address: string,
-  options: { readonly hiroApiUrl: string; readonly hiroApiKey?: string },
-): Promise<string | null> {
-  const headers = new Headers({
-    "Content-Type": "application/json",
-  });
-
-  if (options.hiroApiKey) {
-    headers.set("x-api-key", options.hiroApiKey);
-  }
-
-  const response = await fetchWithRetry(
-    `${options.hiroApiUrl.replace(/\/+$/, "")}/v2/contracts/call-read/${BNS_V1_CONTRACT_ADDRESS}/bns/resolve-principal`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
+export const fetchBnsV1Name = (address: string, options: BnsLookupOptions) =>
+  Effect.gen(function* () {
+    let request = HttpClientRequest.post(
+      `${options.hiroApiUrl.replace(/\/+$/, "")}/v2/contracts/call-read/${BNS_V1_CONTRACT_ADDRESS}/bns/resolve-principal`,
+    ).pipe(
+      HttpClientRequest.bodyJsonUnsafe({
         sender: BNS_V1_CONTRACT_ADDRESS,
         arguments: [cvToHex(Cl.principal(address))],
       }),
-    },
+    );
+
+    if (options.hiroApiKey) {
+      request = HttpClientRequest.setHeader(
+        request,
+        "x-api-key",
+        options.hiroApiKey,
+      );
+    }
+
+    const response = yield* executeWithRetry(request, options.retrySchedule);
+    const body = yield* HttpClientResponse.schemaBodyJson(
+      CallReadResponseSchema,
+    )(response);
+
+    if (!body.okay || body.result === undefined) {
+      return null;
+    }
+
+    const parsed = decodeBnsV1ResolveCV(hexToCV(body.result));
+
+    if (Option.isNone(parsed)) {
+      return null;
+    }
+
+    const { name, namespace } = parsed.value.value.value;
+    const fullName = `${hexToUtf8(name.value)}.${hexToUtf8(namespace.value)}`
+      .trim()
+      .toLowerCase();
+
+    return fullName.includes(".") ? fullName : null;
+  }).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("BNS v1 lookup failed, continuing without v1 name", {
+        address,
+        error: String(error),
+      }).pipe(Effect.as(null)),
+    ),
   );
-
-  if (!response.ok) {
-    return null;
-  }
-
-  const json: unknown = await response.json();
-
-  if (!isObject(json)) {
-    return null;
-  }
-
-  const parsed = json as CallReadResponse;
-
-  if (parsed.okay !== true || typeof parsed.result !== "string") {
-    return null;
-  }
-
-  const cv = hexToCV(parsed.result);
-
-  if (cv.type !== "ok" || cv.value.type !== "tuple") {
-    return null;
-  }
-
-  const nameCv = cv.value.value.name;
-  const namespaceCv = cv.value.value.namespace;
-
-  if (nameCv?.type !== "buffer" || namespaceCv?.type !== "buffer") {
-    return null;
-  }
-
-  const fullName = `${hexToUtf8(nameCv.value)}.${hexToUtf8(namespaceCv.value)}`
-    .trim()
-    .toLowerCase();
-
-  return fullName.includes(".") ? fullName : null;
-}
 
 /**
  * Resolves valid BNS v2 names owned by a Stacks address via `api.bnsv2.com`
  * (covers `.btc` names migrated to BNS v2).
  */
-export async function fetchBnsV2Names(
-  address: string,
-  bnsV2ApiUrl: string,
-): Promise<Array<string>> {
-  const response = await fetchWithRetry(
-    `${bnsV2ApiUrl.replace(/\/+$/, "")}/names/address/${encodeURIComponent(address)}/valid`,
-    { method: "GET" },
-  );
+export const fetchBnsV2Names = (address: string, options: BnsLookupOptions) =>
+  Effect.gen(function* () {
+    const request = HttpClientRequest.get(
+      `${options.bnsV2ApiUrl.replace(/\/+$/, "")}/names/address/${encodeURIComponent(address)}/valid`,
+    );
 
-  if (!response.ok) {
-    return [];
-  }
+    const response = yield* executeWithRetry(request, options.retrySchedule);
+    const body = yield* HttpClientResponse.schemaBodyJson(
+      BnsV2NamesResponseSchema,
+    )(response);
 
-  const json: unknown = await response.json();
+    const names: Array<string> = [];
 
-  if (!isObject(json)) {
-    return [];
-  }
+    for (const entry of body.names ?? []) {
+      const normalized = entry.full_name?.trim().toLowerCase();
 
-  const parsed = json as BnsV2NamesResponse;
-
-  if (parsed.names === undefined) {
-    return [];
-  }
-
-  const result: Array<string> = [];
-
-  for (const entry of parsed.names) {
-    if (typeof entry.full_name === "string") {
-      const normalized = entry.full_name.trim().toLowerCase();
-
-      if (normalized.includes(".")) {
-        result.push(normalized);
+      if (normalized?.includes(".")) {
+        names.push(normalized);
       }
     }
-  }
 
-  return result;
+    return names;
+  }).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("BNS v2 lookup failed, continuing without v2 names", {
+        address,
+        error: String(error),
+      }).pipe(Effect.as([] as Array<string>)),
+    ),
+  );
+
+/**
+ * Resolves and deduplicates BNS v1 (primary) and BNS v2 (secondary) names for
+ * a single Stacks address.
+ */
+export const lookupAddressNames = (
+  address: string,
+  options: BnsLookupOptions,
+) =>
+  Effect.all([
+    fetchBnsV1Name(address, options),
+    fetchBnsV2Names(address, options),
+  ]).pipe(
+    Effect.map(([v1Name, v2Names]) =>
+      [...new Set([...(v1Name ? [v1Name] : []), ...v2Names])].sort(),
+    ),
+  );
+
+export interface EnrichAddressesOptions extends BnsLookupOptions {
+  readonly addresses: ReadonlyArray<string>;
+  readonly outPath: string;
+  readonly concurrency: number;
 }
+
+export interface EnrichSummary {
+  readonly cached: number;
+  readonly checked: number;
+  readonly withNames: number;
+}
+
+function acquireAppendStream(outPath: string) {
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+
+      return fs.createWriteStream(outPath, { flags: "a" });
+    }),
+    (stream) =>
+      Effect.callback<void>((resume) => {
+        stream.end(() => {
+          resume(Effect.void);
+        });
+      }),
+  );
+}
+
+/**
+ * Enriches pending Stacks addresses with BNS v1 + v2 names using bounded
+ * concurrency, flushing the JSONL cache cleanly on completion or interruption.
+ */
+export const enrichAddresses = (options: EnrichAddressesOptions) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const existing = loadBnsCache(options.outPath);
+      const pending = options.addresses.filter(
+        (address) => !existing.has(address),
+      );
+
+      yield* Effect.logInfo("Starting BNS enrichment", {
+        cached: existing.size,
+        remaining: pending.length,
+        concurrency: options.concurrency,
+      });
+
+      const stream = yield* acquireAppendStream(options.outPath);
+      let checked = 0;
+      let withNames = 0;
+
+      yield* Effect.forEach(
+        pending,
+        (address) =>
+          Effect.gen(function* () {
+            const names = yield* lookupAddressNames(address, options);
+
+            if (names.length > 0) {
+              withNames++;
+            }
+
+            stream.write(`${JSON.stringify({ address, names })}\n`);
+            checked++;
+
+            if (checked % 50 === 0 || checked === pending.length) {
+              yield* Effect.logInfo("BNS enrichment progress", {
+                checked,
+                total: pending.length,
+                withNames,
+              });
+            }
+          }),
+        { concurrency: options.concurrency, discard: true },
+      );
+
+      yield* Effect.logInfo("BNS enrichment complete", {
+        outPath: options.outPath,
+        cached: existing.size,
+        checked,
+        withNames,
+      });
+
+      return {
+        cached: existing.size,
+        checked,
+        withNames,
+      } satisfies EnrichSummary;
+    }),
+  );
 
 function collectActiveStacksAddresses(options: {
   readonly profileDir: string;
@@ -229,7 +370,7 @@ function collectActiveStacksAddresses(options: {
   return [...addresses].sort();
 }
 
-async function main() {
+const program = Effect.gen(function* () {
   const { values } = parseArgs({
     options: {
       "profile-dir": { type: "string" },
@@ -264,84 +405,23 @@ async function main() {
     publicDir,
     sqlFile: values["sql-file"],
   });
-  const existing = loadBnsCache(outPath);
+  const targetAddresses =
+    limit !== undefined ? allAddresses.slice(0, limit) : allAddresses;
 
-  const pending = allAddresses
-    .filter((addr) => !existing.has(addr))
-    .slice(0, limit ?? allAddresses.length);
-
-  fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
-  const outStream = fs.createWriteStream(outPath, { flags: "a" });
-
-  process.stdout.write(
-    `BNS enrichment: ${existing.size} cached, ${pending.length} remaining (concurrency=${concurrency}).\n`,
-  );
-
-  let completed = 0;
-  let foundNames = 0;
-  let cursor = 0;
-
-  const worker = async () => {
-    while (true) {
-      const index = cursor;
-      cursor++;
-
-      if (index >= pending.length) {
-        return;
-      }
-
-      const address = pending[index];
-
-      if (!address) {
-        return;
-      }
-
-      const [v1Name, v2Names] = await Promise.all([
-        fetchBnsV1Name(address, {
-          hiroApiUrl: values["hiro-api-url"],
-          hiroApiKey,
-        }),
-        fetchBnsV2Names(address, values["bnsv2-api-url"]),
-      ]);
-
-      const names = [
-        ...new Set([...(v1Name ? [v1Name] : []), ...v2Names]),
-      ].sort();
-
-      if (names.length > 0) {
-        foundNames++;
-      }
-
-      outStream.write(`${JSON.stringify({ address, names })}\n`);
-      completed++;
-
-      if (completed % 50 === 0 || completed === pending.length) {
-        process.stdout.write(
-          `Progress: ${completed}/${pending.length} checked (${foundNames} with names).\n`,
-        );
-      }
-    }
-  };
-
-  await Promise.all(Array.from({ length: concurrency }, () => worker()));
-
-  await new Promise<void>((resolve, reject) => {
-    outStream.end((err?: Error | null) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve();
-      }
-    });
+  yield* enrichAddresses({
+    addresses: targetAddresses,
+    outPath,
+    concurrency,
+    hiroApiUrl: values["hiro-api-url"],
+    hiroApiKey,
+    bnsV2ApiUrl: values["bnsv2-api-url"],
   });
-
-  process.stdout.write(`Done. Cache written to ${outPath}\n`);
-}
+}).pipe(Effect.provide(FetchHttpClient.layer));
 
 const isDirectRun =
   process.argv[1] !== undefined &&
   path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
 
 if (isDirectRun) {
-  await main();
+  NodeRuntime.runMain(program);
 }

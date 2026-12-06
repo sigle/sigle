@@ -1,61 +1,104 @@
+import { Option, Schema } from "effect";
 import fs from "node:fs";
 import path from "node:path";
 import { b58ToStacksAddress, parseGaiaBucketFromAppUrl } from "./address";
 import { openZip } from "./zip";
 
-export interface PublicStoryListItem {
-  readonly id?: string;
-  readonly title?: string;
-  readonly type?: string;
-  readonly createdAt?: number;
-  readonly updatedAt?: number;
-}
+export const PublicStoryListItemSchema = Schema.Struct({
+  id: Schema.optionalKey(Schema.String),
+  title: Schema.optionalKey(Schema.String),
+  type: Schema.optionalKey(Schema.String),
+  createdAt: Schema.optionalKey(Schema.Number),
+  updatedAt: Schema.optionalKey(Schema.Number),
+});
 
-export interface LegacyStoryRecord {
-  readonly id?: string;
-  readonly title?: string;
-  readonly content?: unknown;
-  readonly contentVersion?: string;
-  readonly coverImage?: string;
-  readonly type?: string;
-  readonly metaTitle?: string;
-  readonly metaDescription?: string;
-  readonly metaImage?: string;
-  readonly canonicalUrl?: string;
-  readonly createdAt?: number;
-  readonly updatedAt?: number;
-  readonly cipherText?: unknown;
-}
+export type PublicStoryListItem = typeof PublicStoryListItemSchema.Type;
 
-function isRecordObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null;
-}
+const PublicStoriesPayloadSchema = Schema.Union([
+  Schema.Array(PublicStoryListItemSchema),
+  Schema.Struct({
+    stories: Schema.Array(PublicStoryListItemSchema),
+  }),
+]);
 
-interface StoriesEnvelope {
-  readonly stories?: unknown;
-}
+export const LegacyStoryRecordSchema = Schema.Struct({
+  id: Schema.optionalKey(Schema.String),
+  title: Schema.optionalKey(Schema.String),
+  content: Schema.optionalKey(Schema.Unknown),
+  contentVersion: Schema.optionalKey(Schema.String),
+  coverImage: Schema.optionalKey(Schema.String),
+  type: Schema.optionalKey(Schema.String),
+  metaTitle: Schema.optionalKey(Schema.String),
+  metaDescription: Schema.optionalKey(Schema.String),
+  metaImage: Schema.optionalKey(Schema.String),
+  canonicalUrl: Schema.optionalKey(Schema.String),
+  createdAt: Schema.optionalKey(Schema.Number),
+  updatedAt: Schema.optionalKey(Schema.Number),
+  cipherText: Schema.optionalKey(Schema.Unknown),
+});
 
-interface ProfileEntry {
-  readonly decodedToken?: {
-    readonly payload?: {
-      readonly claim?: {
-        readonly apps?: object;
-      };
-    };
-  };
-  readonly payload?: {
-    readonly claim?: {
-      readonly apps?: object;
-    };
-  };
-  readonly claim?: {
-    readonly apps?: object;
-  };
-}
+export type LegacyStoryRecord = typeof LegacyStoryRecordSchema.Type;
 
-interface BnsCacheRow {
-  readonly address?: unknown;
-  readonly names?: unknown;
+const AppsRecordSchema = Schema.Record(Schema.String, Schema.Unknown);
+
+const ProfileClaimSchema = Schema.Struct({
+  apps: Schema.optionalKey(AppsRecordSchema),
+});
+
+const ProfilePayloadSchema = Schema.Struct({
+  claim: Schema.optionalKey(ProfileClaimSchema),
+});
+
+const ProfileEntrySchema = Schema.Struct({
+  decodedToken: Schema.optionalKey(
+    Schema.Struct({
+      payload: Schema.optionalKey(ProfilePayloadSchema),
+    }),
+  ),
+  payload: Schema.optionalKey(ProfilePayloadSchema),
+  claim: Schema.optionalKey(ProfileClaimSchema),
+});
+
+const ProfileJsonSchema = Schema.Union([
+  Schema.Array(ProfileEntrySchema),
+  ProfileEntrySchema,
+]);
+
+export const BnsCacheEntrySchema = Schema.Struct({
+  address: Schema.String,
+  names: Schema.Array(Schema.String),
+});
+
+export type BnsCacheEntry = typeof BnsCacheEntrySchema.Type;
+
+const decodePublicStories = Schema.decodeUnknownOption(
+  Schema.fromJsonString(PublicStoriesPayloadSchema),
+);
+
+const decodeLegacyStory = Schema.decodeUnknownOption(
+  Schema.fromJsonString(LegacyStoryRecordSchema),
+);
+
+const decodeProfileJson = Schema.decodeUnknownOption(
+  Schema.fromJsonString(ProfileJsonSchema),
+);
+
+const decodeBnsCacheLine = Schema.decodeUnknownOption(
+  Schema.fromJsonString(BnsCacheEntrySchema),
+);
+
+/**
+ * Decodes a single `<storyId>.json` buffer into a validated legacy story
+ * record, returning `null` if the JSON is malformed.
+ */
+export function parseLegacyStoryJson(
+  rawJson: Buffer | null,
+): LegacyStoryRecord | null {
+  if (!rawJson) {
+    return null;
+  }
+
+  return Option.getOrNull(decodeLegacyStory(rawJson.toString("utf8")));
 }
 
 /**
@@ -64,34 +107,18 @@ interface BnsCacheRow {
  */
 export function readPublicStoriesList(
   rawJson: Buffer | null,
-): Array<PublicStoryListItem> {
+): ReadonlyArray<PublicStoryListItem> {
   if (!rawJson) {
     return [];
   }
 
-  let parsed: unknown;
+  const decoded = decodePublicStories(rawJson.toString("utf8"));
 
-  try {
-    parsed = JSON.parse(rawJson.toString("utf8"));
-  } catch {
+  if (Option.isNone(decoded)) {
     return [];
   }
 
-  if (Array.isArray(parsed)) {
-    return parsed.filter(isRecordObject) as Array<PublicStoryListItem>;
-  }
-
-  if (isRecordObject(parsed) && "stories" in parsed) {
-    const envelope = parsed as StoriesEnvelope;
-
-    if (Array.isArray(envelope.stories)) {
-      return envelope.stories.filter(
-        isRecordObject,
-      ) as Array<PublicStoryListItem>;
-    }
-  }
-
-  return [];
+  return "stories" in decoded.value ? decoded.value.stories : decoded.value;
 }
 
 /**
@@ -132,20 +159,21 @@ export function loadProfileBucketMappings(
         continue;
       }
 
-      const parsed: unknown = JSON.parse(raw.toString("utf8"));
-      const first: unknown = Array.isArray(parsed) ? parsed[0] : parsed;
+      const decoded = decodeProfileJson(raw.toString("utf8"));
 
-      if (!isRecordObject(first)) {
+      if (Option.isNone(decoded)) {
         continue;
       }
 
-      const profile = first as ProfileEntry;
-      const apps =
-        profile.decodedToken?.payload?.claim?.apps ??
-        profile.payload?.claim?.apps ??
-        profile.claim?.apps;
+      const entry =
+        "length" in decoded.value ? decoded.value[0] : decoded.value;
 
-      if (!isRecordObject(apps)) {
+      const apps =
+        entry?.decodedToken?.payload?.claim?.apps ??
+        entry?.payload?.claim?.apps ??
+        entry?.claim?.apps;
+
+      if (!apps) {
         continue;
       }
 
@@ -169,8 +197,6 @@ export function loadProfileBucketMappings(
 
         addresses.add(stacksAddress);
       }
-    } catch {
-      // Skip malformed profile.json entries.
     } finally {
       zip.close();
     }
@@ -236,11 +262,6 @@ export function loadSqlStoryMappings(
   return gaiaStoryIdToStacks;
 }
 
-export interface BnsCacheEntry {
-  readonly address: string;
-  readonly names: ReadonlyArray<string>;
-}
-
 /**
  * Loads a JSONL BNS enrichment cache (`{ "address": "SP...", "names": [...] }`)
  * into a map keyed by Stacks address.
@@ -263,22 +284,13 @@ export function loadBnsCache(
       continue;
     }
 
-    try {
-      const parsed: unknown = JSON.parse(trimmed);
+    const decoded = decodeBnsCacheLine(trimmed);
 
-      if (isRecordObject(parsed)) {
-        const row = parsed as BnsCacheRow;
-
-        if (typeof row.address === "string" && Array.isArray(row.names)) {
-          const names = row.names
-            .filter((name): name is string => typeof name === "string")
-            .map((name) => name.trim().toLowerCase())
-            .filter(Boolean);
-          map.set(row.address, [...new Set(names)]);
-        }
-      }
-    } catch {
-      // Ignore partial trailing line from an interrupted run.
+    if (Option.isSome(decoded)) {
+      const names = decoded.value.names
+        .map((name) => name.trim().toLowerCase())
+        .filter(Boolean);
+      map.set(decoded.value.address, [...new Set(names)]);
     }
   }
 

@@ -706,10 +706,22 @@ importers:
 
   scripts/migration:
     dependencies:
+      '@distilled.cloud/s3':
+        specifier: 1.0.0-rc.20
+        version: 1.0.0-rc.20(effect@4.1.7)
+      '@effect/platform-node':
+        specifier: 4.1.7
+        version: 4.1.7(bufferutil@4.1.0)(effect@4.1.7)(redis@6.2.1(@opentelemetry/api@1.10.0))(utf-8-validate@6.0.6)
       '@stacks/transactions':
         specifier: 7.8.0
         version: 7.8.0
+      effect:
+        specifier: 4.1.7
+        version: 4.1.7
     devDependencies:
+      '@effect/vitest':
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@5.1.1)
       '@tsconfig/recommended':
         specifier: 1.0.14
         version: 1.0.14

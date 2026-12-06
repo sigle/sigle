@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { LegacyStoryRecord } from "./archive-sources";
 import type { ZipArchive, ZipWriteEntry } from "./zip";
 import { parseGaiaHubUrl } from "./address";
 import {
   loadBnsCache,
   loadProfileBucketMappings,
   loadSqlStoryMappings,
+  parseLegacyStoryJson,
   readPublicStoriesList,
 } from "./archive-sources";
 import {
@@ -311,25 +311,9 @@ export function buildArchive(
             matchedStacksAddresses.add(fromSql);
           }
 
-          const rawStory = zip.readEntry(`${storyId}.json`);
+          const story = parseLegacyStoryJson(zip.readEntry(`${storyId}.json`));
 
-          if (!rawStory) {
-            storiesSkipped++;
-            continue;
-          }
-
-          let story: LegacyStoryRecord;
-
-          try {
-            const parsed: unknown = JSON.parse(rawStory.toString("utf8"));
-
-            if (typeof parsed !== "object" || parsed === null) {
-              storiesSkipped++;
-              continue;
-            }
-
-            story = parsed;
-          } catch {
+          if (!story) {
             storiesSkipped++;
             continue;
           }

@@ -47,6 +47,17 @@ writing output files.
 
 ### 3. Upload to the public R2 bucket
 
-Upload `/path/to/r2-staging` to your public R2 bucket (e.g. via `rclone sync`),
-with CORS enabled for `GET` requests from the Sigle web app and immutable
-`Cache-Control` headers.
+Upload `/path/to/r2-staging` to your public R2 bucket using the Effect S3
+uploader (resumable via `--state-file`), with CORS enabled on the bucket for
+`GET` requests from the Sigle web app:
+
+```bash
+R2_ENDPOINT=... \
+R2_ACCESS_KEY_ID=... \
+R2_SECRET_ACCESS_KEY=... \
+R2_MIGRATION_BUCKET=... \
+vpx scripts/migration/src/upload-archive.ts \
+  --source /path/to/r2-staging \
+  --state-file /path/to/r2-uploaded.txt \
+  --concurrency 16
+```

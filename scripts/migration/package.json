@@ -8,9 +8,13 @@
     "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
-    "@stacks/transactions": "7.8.0"
+    "@distilled.cloud/s3": "1.0.0-rc.20",
+    "@effect/platform-node": "4.1.7",
+    "@stacks/transactions": "7.8.0",
+    "effect": "4.1.7"
   },
   "devDependencies": {
+    "@effect/vitest": "4.1.7",
     "@tsconfig/recommended": "1.0.14",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "catalog:",
