@@ -114,7 +114,8 @@ test.describe("editing published stories", () => {
     publishStory,
     signInWithApi,
   }) => {
-    await signInWithApi();
+    // Publishing an update counts as a publish, over the Free daily limit.
+    await signInWithApi({ plan: "pro" });
     const postId = await publishStory(original);
     const originalTxId = await readArweaveTxId(page);
     await editStory(postId, revised);
@@ -186,7 +187,8 @@ test.describe("editing published stories", () => {
     publishStory,
     signInWithApi,
   }) => {
-    await signInWithApi();
+    // Publishing an update counts as a publish, over the Free daily limit.
+    await signInWithApi({ plan: "pro" });
     const postId = await publishStory(original);
     await hideStory(page, page);
     await expect(page).toHaveURL("/dashboard/published");

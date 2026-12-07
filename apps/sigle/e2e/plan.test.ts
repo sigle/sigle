@@ -2,7 +2,7 @@ import { startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
 
 /** Posts an account on the Free plan can publish a day, see `PUBLISH_LIMITS`. */
-const FREE_DAILY_PUBLISHES = 3;
+const FREE_DAILY_PUBLISHES = 1;
 
 test.describe("free plan", () => {
   test("offers Pro once the daily publish limit is reached", async ({
@@ -12,19 +12,16 @@ test.describe("free plan", () => {
   }) => {
     await signInWithApi();
 
-    for (const title of [
-      "First story of the day",
-      "Second story of the day",
-      "Third story of the day",
-    ]) {
-      await publishStory({ title, content: `The content of ${title}.` });
-    }
+    await publishStory({
+      title: "First story of the day",
+      content: "The content of the first story of the day.",
+    });
 
     await startDraft(page);
 
     await writeDraft(page, {
       title: "One story too many",
-      content: "The fourth story of the day has to wait.",
+      content: "The second story of the day has to wait.",
     });
 
     await page.getByRole("button", { name: "Publish", exact: true }).click();
@@ -35,7 +32,7 @@ test.describe("free plan", () => {
 
     await expect(
       dialog.getByText(
-        `You published ${FREE_DAILY_PUBLISHES} posts in the last 24 hours.`,
+        `You published ${FREE_DAILY_PUBLISHES} post in the last 24 hours.`,
       ),
     ).toBeVisible();
 

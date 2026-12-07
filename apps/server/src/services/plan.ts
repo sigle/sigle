@@ -19,9 +19,13 @@ export type UserPlan = (typeof userPlans)[number];
 /** Rolling window of the daily limits. */
 export const DAILY_LIMIT_WINDOW_MILLIS = 24 * 60 * 60 * 1000;
 
-/** Posts a user can publish per {@link DAILY_LIMIT_WINDOW_MILLIS}. */
+/**
+ * Posts a user can publish per {@link DAILY_LIMIT_WINDOW_MILLIS}. Free is 1 for
+ * the launch, to limit spam and Arweave costs. It was 3 before, which we may
+ * go back to.
+ */
 export const PUBLISH_LIMITS: Record<UserPlan, number> = {
-  free: 3,
+  free: 1,
   pro: 20,
 };
 
