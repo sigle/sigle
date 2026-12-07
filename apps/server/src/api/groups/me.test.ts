@@ -378,3 +378,50 @@ describe("pOST /api/me/posts/:postId/edit", () => {
       }).pipe(Effect.provide(makeTestServerLayer())),
   );
 });
+
+describe("gET /api/me/limits", () => {
+  it.effect(
+    "reports when the next publish is allowed over a lowered limit",
+    () =>
+      Effect.gen(function* () {
+        const { client, userId } = yield* createAuthenticatedClient();
+
+        const hoursAgo = (hours: number) =>
+          new Date(Date.now() - hours * 60 * 60 * 1000);
+
+        // 3 publishes against the Free limit of 1, as after the limit went
+        // down: the next publish is allowed once all 3 have left the window,
+        // in 23 hours, not when the oldest does.
+        yield* Effect.forEach(
+          [3, 2, 1],
+          (hours) =>
+            createTestPost({
+              userId,
+              draftId: `published-${hours}`,
+              createdAt: hoursAgo(hours),
+            }),
+          { concurrency: 1 },
+        );
+
+        const limits = yield* client
+          .get("/api/me/limits")
+          .pipe(Effect.flatMap((response) => response.json));
+
+        const inMillis = 23 * 60 * 60 * 1000;
+
+        expect(limits).toStrictEqual({
+          publishMaxBytes: 256 * 1024,
+          publish: {
+            limit: 1,
+            used: 3,
+            resetsAt: expect.toSatisfy(
+              (resetsAt: string) =>
+                Math.abs(
+                  new Date(resetsAt).getTime() - (Date.now() + inMillis),
+                ) < 60_000,
+            ),
+          },
+        });
+      }).pipe(Effect.provide(makeTestServerLayer())),
+  );
+});

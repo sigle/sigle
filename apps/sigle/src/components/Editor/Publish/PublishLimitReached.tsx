@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { sigleApiClient } from "@/lib/sigle";
 
 /** What Pro adds, without the Pro publish limit, which may change. */
 const PRO_FEATURES = [
@@ -22,8 +23,6 @@ const PRO_FEATURES = [
 
 interface PublishLimitReachedProps {
   plan: "free" | "pro";
-  /** When the oldest counted publish leaves the 24 hour window. */
-  resetsAt: string | null;
 }
 
 /**
@@ -31,11 +30,14 @@ interface PublishLimitReachedProps {
  * limit is reached. Offers Pro to free users. The draft is saved, so they can
  * come back to it.
  */
-export const PublishLimitReached = ({
-  plan,
-  resetsAt,
-}: PublishLimitReachedProps) => {
+export const PublishLimitReached = ({ plan }: PublishLimitReachedProps) => {
   const posthog = usePostHog();
+
+  // Read here so it is refetched each time the dialog opens on this screen,
+  // as `PublishReview` does: once the window resets, the dialog shows the
+  // review again.
+  const { data: limits } = sigleApiClient.useQuery("get", "/api/me/limits", {});
+  const resetsAt = limits?.publish.resetsAt ?? null;
   const isFree = plan === "free";
 
   // Reported like the `UpgradeDialog` prompts, with their trigger.

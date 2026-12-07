@@ -445,10 +445,7 @@ export const PublishDialog = ({
     <Dialog open={publishOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         {!publishingLoading && isPublishLimitReached && me ? (
-          <PublishLimitReached
-            plan={me.plan}
-            resetsAt={publishLimit.resetsAt}
-          />
+          <PublishLimitReached plan={me.plan} />
         ) : (
           <>
             <DialogHeader>

@@ -629,6 +629,7 @@ export const publishDraft = (
         const usage = yield* findUserPublishUsage(db, {
           userId: user.id,
           now,
+          limit,
           excludeDraftId: draftId,
         });
 
@@ -651,6 +652,7 @@ export const publishDraft = (
         const globalUsage = yield* findPlanPublishUsage(db, {
           plan,
           now,
+          limit: globalLimit,
           excludeDraftId: draftId,
         });
 
