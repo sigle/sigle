@@ -21,7 +21,7 @@ export const DAILY_LIMIT_WINDOW_MILLIS = 24 * 60 * 60 * 1000;
 
 /** Posts a user can publish per {@link DAILY_LIMIT_WINDOW_MILLIS}. */
 export const PUBLISH_LIMITS: Record<UserPlan, number> = {
-  free: 3,
+  free: 1,
   pro: 20,
 };
 

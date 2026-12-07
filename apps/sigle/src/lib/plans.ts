@@ -4,7 +4,7 @@
  * keep both in sync.
  */
 export const PUBLISH_LIMITS = {
-  free: 3,
+  free: 1,
   pro: 20,
 };
 
