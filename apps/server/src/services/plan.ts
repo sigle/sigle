@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { TEG_NFT_ASSET_IDENTIFIER } from "@sigle/sdk";
 import { and, eq, gte, inArray, ne } from "drizzle-orm";
-import { Context, Data, Effect, Layer, Schema } from "effect";
+import { Array, Context, Data, Effect, Layer, Order, Schema } from "effect";
 import {
   FetchHttpClient,
   HttpClientRequest,
@@ -55,13 +55,14 @@ export const formatPublishSize = (bytes: number): string =>
  */
 const toDailyUsage = (times: ReadonlyArray<Date>) => ({
   used: times.length,
-  resetsAt:
-    times.length === 0
-      ? null
-      : new Date(
-          Math.min(...times.map((time) => time.getTime())) +
-            DAILY_LIMIT_WINDOW_MILLIS,
-        ),
+  resetsAt: Array.isReadonlyArrayNonEmpty(times)
+    ? new Date(
+        Array.min(
+          Array.map(times, (time) => time.getTime()),
+          Order.Number,
+        ) + DAILY_LIMIT_WINDOW_MILLIS,
+      )
+    : null,
 });
 
 interface PublishUsageOptions {
