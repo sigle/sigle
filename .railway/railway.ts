@@ -10,6 +10,15 @@ import {
 // Every service runs in the region of the server's database volume
 const REGION = "europe-west4-drams3a";
 
+// Keeps the spans of 10% of traces, decided from the trace ID by the website
+// (src/instrumentation.ts) and Effect's OTLP tracer on the server, which keep
+// the same traces. Not parent-based: the edge marks every request it traces as
+// sampled, and its own spans are recorded for every request regardless.
+const TRACE_SAMPLING_ENV = {
+  OTEL_TRACES_SAMPLER: "traceidratio",
+  OTEL_TRACES_SAMPLER_ARG: "0.1",
+};
+
 export default defineRailway(() => {
   // Deploys wait for the GitHub checks of the commit to pass
   const sigle = github("sigle/sigle", { branch: "main", checkSuites: true });
@@ -63,6 +72,7 @@ export default defineRailway(() => {
     // src/instrumentation.ts exports the app's spans with them.
     tracing: { enabled: true },
     env: {
+      ...TRACE_SAMPLING_ENV,
       // Server-side calls to the API go over the private network, where the
       // API doesn't rate limit reads.
       API_INTERNAL_URL:
@@ -107,6 +117,7 @@ export default defineRailway(() => {
       // reference it in API_INTERNAL_URL.
       PORT: "8080",
       OTEL_TRACES_EXPORTER: "otlp",
+      ...TRACE_SAMPLING_ENV,
       // Railway's edge sets the client IP in X-Real-IP. Without it, the rate
       // limits would key every public client by the edge's address.
       CLIENT_IP_HEADER: "x-real-ip",

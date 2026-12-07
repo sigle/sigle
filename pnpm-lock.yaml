@@ -210,8 +210,8 @@ importers:
         specifier: 0.2.0
         version: 0.2.0(oxlint@1.94.0(vite-plus@1.8.0(@astrojs/compiler-rs@0.5.3)(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.65.2)(terser@5.51.4)(typescript@7.0.2)(vitest@5.1.1)(yaml@2.9.1)))(tsrs@7.1.0-beta.tsrs4)(vite-plus@1.8.0(@astrojs/compiler-rs@0.5.3)(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.65.2)(terser@5.51.4)(typescript@7.0.2)(vitest@5.1.1)(yaml@2.9.1))
       '@effect/tsgo':
-        specifier: 0.74.1
-        version: 0.74.1
+        specifier: 0.76.0
+        version: 0.76.0
       node:
         specifier: runtime:^26.9.0
         version: runtime:26.13.1
@@ -298,13 +298,13 @@ importers:
         version: 0.7.0
       '@distilled.cloud/s3':
         specifier: 1.0.0-rc.20
-        version: 1.0.0-rc.20(effect@4.1.7)
+        version: 1.0.0-rc.20(effect@4.2.1)
       '@effect/platform-node':
-        specifier: 4.1.7
-        version: 4.1.7(effect@4.1.7)(redis@6.2.1(@opentelemetry/api@1.10.0))
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(redis@6.2.1(@opentelemetry/api@1.10.0))
       '@effect/sql-sqlite-node':
-        specifier: 4.1.7
-        version: 4.1.7(effect@4.1.7)
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)
       '@otskit/client':
         specifier: 0.7.2
         version: 0.7.2
@@ -328,13 +328,13 @@ importers:
         version: 7.8.0
       better-auth:
         specifier: 1.7.29
-        version: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
+        version: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
       drizzle-orm:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
+        version: 1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
       effect:
-        specifier: 4.1.7
-        version: 4.1.7
+        specifier: 4.2.1
+        version: 4.2.1
       mdast-util-from-markdown:
         specifier: 2.1.0
         version: 2.1.0(supports-color@10.2.2)
@@ -352,7 +352,7 @@ importers:
         version: 0.35.6(@types/node@26.6.11)
       sign-in-with-stacks:
         specifier: 0.4.3
-        version: 0.4.3(4c3fadfb1d6695d8a0651f530d678d41)
+        version: 0.4.3(58a0b1c82c2756e34b40b5f07b543102)
       thumbhash:
         specifier: 0.1.1
         version: 0.1.1
@@ -361,8 +361,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@effect/vitest':
-        specifier: 4.1.7
-        version: 4.1.7(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(vitest@5.1.1)
+        specifier: 4.2.1
+        version: 4.2.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.1)(vitest@5.1.1)
       '@tsconfig/recommended':
         specifier: 1.0.14
         version: 1.0.14
@@ -377,7 +377,7 @@ importers:
         version: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.1)
       drizzle-kit:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -398,13 +398,13 @@ importers:
         version: 1.9.0(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@daveyplate/better-auth-tanstack':
         specifier: 1.3.6
-        version: 1.3.6(@tanstack/query-core@5.108.5)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(better-auth@1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.3.6(@tanstack/query-core@5.108.5)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(better-auth@1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/dom':
         specifier: 1.8.0
         version: 1.8.0
       '@hookform/resolvers':
         specifier: 7.0.12
-        version: 7.0.12(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.1.7)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
+        version: 7.0.12(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.2.1)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
@@ -527,7 +527,7 @@ importers:
         version: 2.3.0(@opentelemetry/api-logs@0.223.2)(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.302.0(@opentelemetry/api@1.10.0)(supports-color@10.2.2))(@opentelemetry/resources@2.12.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-logs@0.223.2(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@2.12.1(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.10.0))
       better-auth:
         specifier: 1.7.29
-        version: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
+        version: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
       better-result:
         specifier: 3.0.1
         version: 3.0.1
@@ -599,7 +599,7 @@ importers:
         version: 4.24.1(supports-color@10.2.2)
       sign-in-with-stacks:
         specifier: 0.4.3
-        version: 0.4.3(4c3fadfb1d6695d8a0651f530d678d41)
+        version: 0.4.3(58a0b1c82c2756e34b40b5f07b543102)
       sonner:
         specifier: 2.0.8
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1314,67 +1314,67 @@ packages:
     peerDependencies:
       '@noble/ciphers': ^1.0.0
 
-  '@effect/platform-node-shared@4.1.7':
-    resolution: {integrity: sha512-EDnlB5zL6EW0ahVAeQAUtpuMHc/0yruMLKBsX3nC4Zn3PuG4McWv2A6Rvdk2OUSFM/OFTCclt3sKWNCvk3pEUw==}
+  '@effect/platform-node-shared@4.2.1':
+    resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.7
+      effect: ^4.2.1
 
-  '@effect/platform-node@4.1.7':
-    resolution: {integrity: sha512-+hWmfkd5QtfeDKdCnyf+Vs/XK6lnNCfwXWMXWb6YOAyhAQC6qBvHNR5Tx6Lkk8l33eL8xAalHexXF64jL8ABiQ==}
+  '@effect/platform-node@4.2.1':
+    resolution: {integrity: sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.7
+      effect: ^4.2.1
       redis: '>=5.1.0 <7.0.0'
 
-  '@effect/sql-sqlite-node@4.1.7':
-    resolution: {integrity: sha512-xefsa1OXteTe4zJBFt0ze0B0lE7kHq6OYtyqqgACv8CzwEhuGw/0HDLrms3FbEr2ZDJn8t+HGtUQAjO5dvfcpA==}
+  '@effect/sql-sqlite-node@4.2.1':
+    resolution: {integrity: sha512-0GB2+aieNykbrC2IDNURRm1elicgk7TVxXRK0kIB1c50RCrE7XaVUKtzisXFsBt5+GY92gqwx7f32h8eNjb/0Q==}
     peerDependencies:
-      effect: ^4.1.7
+      effect: ^4.2.1
 
-  '@effect/tsgo-darwin-arm64@0.74.1':
-    resolution: {integrity: sha512-t4+bXeD8Fzesm2achI/SX3N5K3bId6SFXpOc3fxdmXBASLu0pPAuZlOK6hsI3bsUvezrf3UmixU7Q718Tllveg==}
+  '@effect/tsgo-darwin-arm64@0.76.0':
+    resolution: {integrity: sha512-oWb7fMWx1b+6AIzEtgPRTg7md7litXGxvkAUU+kQLSqr+8IWwKWfnkk4UAgSA7rCmjJTcYYhSltKB0jvqMQZPw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@effect/tsgo-darwin-x64@0.74.1':
-    resolution: {integrity: sha512-+3D6yNaIfJHG/6c61uWZFO7251NUoJ0bDWr/sC3r0bxJMF1UvejRKszpyaFtHx7cMUCzMiD9sYOR9ZZYxm6NOg==}
+  '@effect/tsgo-darwin-x64@0.76.0':
+    resolution: {integrity: sha512-JWTZk/Rn3ZpIcLevmB/7kRn+nz1Fs8Bl7xfw+iMfKaR1l3QSYr9gfgX7qN4otFr2944S3j94qrkPagoZCHZDdA==}
     cpu: [x64]
     os: [darwin]
 
-  '@effect/tsgo-linux-arm64@0.74.1':
-    resolution: {integrity: sha512-OVoAOPJM9owq6Jiq73iS5FqDN+iZDoslSvwJVeRq5r3YY+l6KyCstcQUCB+UD0lSJNp70KG1Homp//Q0k0slig==}
+  '@effect/tsgo-linux-arm64@0.76.0':
+    resolution: {integrity: sha512-NIv0SX7F/th5IRreliowUZRFxFvMwdvgTGcJX5WeVc+E+FrDxapGzKS87F6l+s9cxwGeNT1R2hokQXVUK85++A==}
     cpu: [arm64]
     os: [linux]
 
-  '@effect/tsgo-linux-arm@0.74.1':
-    resolution: {integrity: sha512-zBsN6/14tqRngM1VTouEmbf7GzoOCZfyWKxl43MoZ7wvXHPWhgg9aShWUSAHRBtATrCGun7CYoRCjCHs1tBPgA==}
+  '@effect/tsgo-linux-arm@0.76.0':
+    resolution: {integrity: sha512-UD3rFCGxDKWwlzgFLzLStWTvc70h/blUYmHkXX5lKCqGhVn0NP6enMYT3KUUJycwzoPMcMw2xfMNCbqbB2SLdg==}
     cpu: [arm]
     os: [linux]
 
-  '@effect/tsgo-linux-x64@0.74.1':
-    resolution: {integrity: sha512-XeFR22rFGNkHX7IEJOqML99J/MvwLzcxrpPtkU049LjAdeuCzf9ELBm6hxXPoT711YQ3p4rGP1blv0gOUfBCog==}
+  '@effect/tsgo-linux-x64@0.76.0':
+    resolution: {integrity: sha512-FzBJ+9GQAsJBqmBoC2vhFYSeIensjqWqbk2EG5bKR40pVnZOoxkfjSu7EAmKbe2h4vYZkHzKuHQd0i+b7iwH+g==}
     cpu: [x64]
     os: [linux]
 
-  '@effect/tsgo-win32-arm64@0.74.1':
-    resolution: {integrity: sha512-et6/D25yBf+emYWRRxZeIqYtSAhMr1Z924UqbbQmLXhIGl5fW0kAviMrjs6y8vnp2D4mxAQv/jNSzBK2ISNFdw==}
+  '@effect/tsgo-win32-arm64@0.76.0':
+    resolution: {integrity: sha512-WH5O64PjblOZXH624F0xqTGvWAEM6t/B+5F3y463iYbJQBPc/SiJlPUThl6KzrvMltc7qPqdHc+SyhJK2ezpmg==}
     cpu: [arm64]
     os: [win32]
 
-  '@effect/tsgo-win32-x64@0.74.1':
-    resolution: {integrity: sha512-QK/FVrXElIXQlVyQFxFPFly2bobOZEfUILhoesyQf5xc4eHlxszD6JdskSjA1pLZYsFmcE+EH5uND//+J0Yn8g==}
+  '@effect/tsgo-win32-x64@0.76.0':
+    resolution: {integrity: sha512-bsBb9wFHpJx6DcbqrjVyh9CbDjyRluGvHrSkYT3U+gQvtogaymRtUsmhV+Nwd/V/eKAlL3hCs+eCW9EgMTlVgg==}
     cpu: [x64]
     os: [win32]
 
-  '@effect/tsgo@0.74.1':
-    resolution: {integrity: sha512-SGfx5zK3mMRDxe5Meli8saW07eQPJTwPhUgFsZ+8uNqWLuHoCHK7Xc2Mv0VWc2X0Z/0YDgwdvwx6bgAsxqxPtw==}
+  '@effect/tsgo@0.76.0':
+    resolution: {integrity: sha512-dzW2mlKg5vFAzOCrR4nFraBbXuzkz8Nhxj8PJsEcBcVNFdZKbUTILUNK6vl9XH7HnNxEDCJdrkw74ps1GoSuvQ==}
     hasBin: true
 
-  '@effect/vitest@4.1.7':
-    resolution: {integrity: sha512-4Rj7db3Zol7HtCkuQ2KZ26KrbIWIKAS2rpvH5s3drB1sMZh93nSaK6zXZ6EOtMtWl2CM/flz7tJ8ADaMCRHUWw==}
+  '@effect/vitest@4.2.1':
+    resolution: {integrity: sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg==}
     peerDependencies:
-      effect: ^4.1.7
+      effect: ^4.2.1
       vitest: 5.1.1
 
   '@emnapi/core@1.11.1':
@@ -5205,8 +5205,8 @@ packages:
     resolution: {integrity: sha512-cL/mh3MtJutFOvFc27GPZE2pWL3a3k4YvzUWEOvilnfZVlH3Jwgx/7d6tlD7/75tNk8TG2m+7Kgtz0SI1tWcqw==}
     engines: {node: '>=8.0.0'}
 
-  effect@4.1.7:
-    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   electron-to-chromium@1.5.492:
     resolution: {integrity: sha512-4uMs7omhajKiud0GqALLTazS/zyvHLTLmDWVTR+e6BnyJo5bSNrph/JoRWEFJJmY75ct9hCiSGsbFF9fLe5gDw==}
@@ -7819,8 +7819,8 @@ packages:
     resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
     engines: {node: '>=22.19.0'}
 
-  undici@8.13.1:
-    resolution: {integrity: sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   unicorn-magic@0.3.0:
@@ -8707,12 +8707,12 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
 
-  '@better-auth/drizzle-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))':
+  '@better-auth/drizzle-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4)
       '@better-auth/utils': 0.5.1
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
 
   '@better-auth/kysely-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(kysely@0.29.6)':
     dependencies:
@@ -8942,28 +8942,28 @@ snapshots:
       - eslint
       - eslint-plugin-perfectionist
 
-  ? '@daveyplate/better-auth-tanstack@1.3.6(@tanstack/query-core@5.108.5)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(better-auth@1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)'
+  ? '@daveyplate/better-auth-tanstack@1.3.6(@tanstack/query-core@5.108.5)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(better-auth@1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)'
   : dependencies:
       '@tanstack/query-core': 5.108.5
       '@tanstack/react-query': 5.108.5(@types/react@19.3.3)(react@19.3.1)
-      better-auth: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
+      better-auth: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@distilled.cloud/aws4signer@1.0.0-rc.20(effect@4.1.7)':
+  '@distilled.cloud/aws4signer@1.0.0-rc.20(effect@4.2.1)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.1.7)
-      effect: 4.1.7
+      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.2.1)
+      effect: 4.2.1
 
-  '@distilled.cloud/core@1.0.0-rc.20(effect@4.1.7)':
+  '@distilled.cloud/core@1.0.0-rc.20(effect@4.2.1)':
     dependencies:
-      effect: 4.1.7
+      effect: 4.2.1
 
-  '@distilled.cloud/s3@1.0.0-rc.20(effect@4.1.7)':
+  '@distilled.cloud/s3@1.0.0-rc.20(effect@4.2.1)':
     dependencies:
-      '@distilled.cloud/aws4signer': 1.0.0-rc.20(effect@4.1.7)
-      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.1.7)
-      effect: 4.1.7
+      '@distilled.cloud/aws4signer': 1.0.0-rc.20(effect@4.2.1)
+      '@distilled.cloud/core': 1.0.0-rc.20(effect@4.2.1)
+      effect: 4.2.1
 
   '@dotenvx/dotenvx@1.62.0':
     dependencies:
@@ -8984,63 +8984,63 @@ snapshots:
     dependencies:
       '@noble/ciphers': 1.3.0
 
-  '@effect/platform-node-shared@4.1.7(effect@4.1.7)':
+  '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.7
+      effect: 4.2.1
       ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.2.1(@opentelemetry/api@1.10.0))':
+  '@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.2.1(@opentelemetry/api@1.10.0))':
     dependencies:
-      '@effect/platform-node-shared': 4.1.7(effect@4.1.7)
-      effect: 4.1.7
+      '@effect/platform-node-shared': 4.2.1(effect@4.2.1)
+      effect: 4.2.1
       redis: 6.2.1(@opentelemetry/api@1.10.0)
-      undici: 8.13.1
+      undici: 8.14.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/sql-sqlite-node@4.1.7(effect@4.1.7)':
+  '@effect/sql-sqlite-node@4.2.1(effect@4.2.1)':
     dependencies:
-      effect: 4.1.7
+      effect: 4.2.1
 
-  '@effect/tsgo-darwin-arm64@0.74.1':
+  '@effect/tsgo-darwin-arm64@0.76.0':
     optional: true
 
-  '@effect/tsgo-darwin-x64@0.74.1':
+  '@effect/tsgo-darwin-x64@0.76.0':
     optional: true
 
-  '@effect/tsgo-linux-arm64@0.74.1':
+  '@effect/tsgo-linux-arm64@0.76.0':
     optional: true
 
-  '@effect/tsgo-linux-arm@0.74.1':
+  '@effect/tsgo-linux-arm@0.76.0':
     optional: true
 
-  '@effect/tsgo-linux-x64@0.74.1':
+  '@effect/tsgo-linux-x64@0.76.0':
     optional: true
 
-  '@effect/tsgo-win32-arm64@0.74.1':
+  '@effect/tsgo-win32-arm64@0.76.0':
     optional: true
 
-  '@effect/tsgo-win32-x64@0.74.1':
+  '@effect/tsgo-win32-x64@0.76.0':
     optional: true
 
-  '@effect/tsgo@0.74.1':
+  '@effect/tsgo@0.76.0':
     optionalDependencies:
-      '@effect/tsgo-darwin-arm64': 0.74.1
-      '@effect/tsgo-darwin-x64': 0.74.1
-      '@effect/tsgo-linux-arm': 0.74.1
-      '@effect/tsgo-linux-arm64': 0.74.1
-      '@effect/tsgo-linux-x64': 0.74.1
-      '@effect/tsgo-win32-arm64': 0.74.1
-      '@effect/tsgo-win32-x64': 0.74.1
+      '@effect/tsgo-darwin-arm64': 0.76.0
+      '@effect/tsgo-darwin-x64': 0.76.0
+      '@effect/tsgo-linux-arm': 0.76.0
+      '@effect/tsgo-linux-arm64': 0.76.0
+      '@effect/tsgo-linux-x64': 0.76.0
+      '@effect/tsgo-win32-arm64': 0.76.0
+      '@effect/tsgo-win32-x64': 0.76.0
 
-  '@effect/vitest@4.1.7(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(vitest@5.1.1)':
+  '@effect/vitest@4.2.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.1)(vitest@5.1.1)':
     dependencies:
-      effect: 4.1.7
+      effect: 4.2.1
       vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(happy-dom@21.0.4)
     transitivePeerDependencies:
       - '@types/node'
@@ -9239,7 +9239,7 @@ snapshots:
     dependencies:
       graphql: 16.13.2
 
-  '@hookform/resolvers@7.0.12(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.1.7)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)':
+  '@hookform/resolvers@7.0.12(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.2.1)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.92.0(@types/react@19.3.3)(react@19.3.1)
@@ -9247,7 +9247,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       ajv: 8.20.0
       ajv-formats: 2.1.1(ajv@8.20.0)
-      effect: 4.1.7
+      effect: 4.2.1
       valibot: 1.4.2(typescript@7.0.2)
       zod: 4.6.7
 
@@ -12241,10 +12241,10 @@ snapshots:
   bech32@2.0.0:
     optional: true
 
-  better-auth@1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1):
+  better-auth@1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1):
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4)
-      '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))
+      '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))
       '@better-auth/kysely-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(kysely@0.29.6)
       '@better-auth/memory-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)
       '@better-auth/mongo-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)
@@ -12261,8 +12261,8 @@ snapshots:
       nanostores: 1.5.4
       zod: 4.6.7
     optionalDependencies:
-      drizzle-kit: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))
-      drizzle-orm: 1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
+      drizzle-kit: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))
+      drizzle-orm: 1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
       next: 16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -12934,15 +12934,15 @@ snapshots:
       create-hmac: 1.1.7
     optional: true
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
 
-  drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7):
+  drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7):
     optionalDependencies:
-      '@effect/sql-sqlite-node': 4.1.7(effect@4.1.7)
+      '@effect/sql-sqlite-node': 4.2.1(effect@4.2.1)
       '@opentelemetry/api': 1.10.0
-      effect: 4.1.7
+      effect: 4.2.1
       valibot: 1.4.2(typescript@7.0.2)
       zod: 4.6.7
 
@@ -12976,7 +12976,7 @@ snapshots:
       wif: 2.0.6
     optional: true
 
-  effect@4.1.7: {}
+  effect@4.2.1: {}
 
   electron-to-chromium@1.5.492: {}
 
@@ -15533,7 +15533,7 @@ snapshots:
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
-  sign-in-with-stacks@0.4.3(4c3fadfb1d6695d8a0651f530d678d41):
+  sign-in-with-stacks@0.4.3(58a0b1c82c2756e34b40b5f07b543102):
     dependencies:
       '@stacks/common': 7.8.0
       '@stacks/encryption': 7.8.0
@@ -15541,7 +15541,7 @@ snapshots:
       '@stacks/transactions': 7.8.0
     optionalDependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4)
-      better-auth: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
+      better-auth: 1.7.29(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(@opentelemetry/api@1.10.0)(effect@4.2.1)(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7))(next@16.5.0(@babel/core@7.29.16(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1)
       zod: 4.6.7
 
   signal-exit@3.0.7: {}
@@ -15947,7 +15947,7 @@ snapshots:
 
   undici@8.12.4: {}
 
-  undici@8.13.1: {}
+  undici@8.14.1: {}
 
   unicorn-magic@0.3.0: {}
 
