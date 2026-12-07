@@ -32,7 +32,7 @@ export const DailyLimit = Schema.Struct({
   resetsAt: Schema.NullOr(DateTime).pipe(
     Schema.annotateEncoded({
       description:
-        "ISO 8601 timestamp when the oldest counted action ages out of the 24-hour window, or `null` when `used` is `0`.",
+        "ISO 8601 timestamp when the next action is allowed: when the oldest counted action ages out of the 24-hour window, or, when `used` is over `limit`, when enough of them have aged out. `null` when `used` is `0`.",
     }),
   ),
 }).annotate({

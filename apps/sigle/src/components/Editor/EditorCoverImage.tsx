@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 import { resolveImageUrl } from "@/lib/images";
-import { PUBLISH_LIMITS } from "@/lib/plans";
 import { sigleApiClient } from "@/lib/sigle";
 import type { EditorPostFormData } from "./EditorFormProvider";
 import { useEditorStore } from "./store";
@@ -170,7 +169,7 @@ export const EditorCoverImage = ({
           onOpenChange={setIsUpgradeOpen}
           trigger="cover"
           title="Add a cover image with Pro"
-          description={`Cover images are part of Pro, unlocked by holding an Explorer Guild NFT. Pro also lets you publish up to ${PUBLISH_LIMITS.pro} posts per day.`}
+          description="Cover images are part of Pro, unlocked by holding an Explorer Guild NFT. Pro also lets you publish more each day."
         />
       </div>
     );

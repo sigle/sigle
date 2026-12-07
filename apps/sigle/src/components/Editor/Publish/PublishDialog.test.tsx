@@ -18,16 +18,24 @@ import { generateSigleMetadataFromForm } from "../utils";
 import { PublishDialog } from "./PublishDialog";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
-const { capture, mutateAsync, push, request, queryData, queryErrors } =
-  vi.hoisted(() => ({
-    capture: vi.fn(),
-    mutateAsync: vi.fn(),
-    push: vi.fn(),
-    request: vi.fn(),
-    // Data and error flags of the `useQuery` calls by path, none set by default.
-    queryData: new Map<string, unknown>(),
-    queryErrors: new Set<string>(),
-  }));
+const {
+  capture,
+  mutateAsync,
+  push,
+  request,
+  queryData,
+  queryErrors,
+  queryPending,
+} = vi.hoisted(() => ({
+  capture: vi.fn(),
+  mutateAsync: vi.fn(),
+  push: vi.fn(),
+  request: vi.fn(),
+  // Data, error, and pending flags of the `useQuery` calls by path.
+  queryData: new Map<string, unknown>(),
+  queryErrors: new Set<string>(),
+  queryPending: new Set<string>(),
+}));
 
 vi.mock(import("./PublishReview"), () => ({
   PublishReview: ({
@@ -74,6 +82,7 @@ vi.mock(import("@/lib/sigle"), async (importOriginal) => {
       useQuery: vi.fn().mockImplementation((_method: string, path: string) => ({
         data: queryData.get(path),
         isError: queryErrors.has(path),
+        isPending: queryPending.has(path),
       })),
     },
   };
@@ -168,6 +177,7 @@ describe("PublishDialog", () => {
     useMultiStepToastStore.getState().reset();
     queryData.clear();
     queryErrors.clear();
+    queryPending.clear();
   });
 
   it("Retry after an accepted publish follows it without signing again", async () => {
@@ -377,6 +387,28 @@ describe("PublishDialog", () => {
     ).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("shows the limit screen instead of the review above a lowered limit", () => {
+    // Published 3 times before the Free limit went down to 1.
+    queryData.set("/api/me/limits", {
+      publish: {
+        limit: 1,
+        used: 3,
+        resetsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      },
+      publishMaxBytes: 256 * 1024,
+    });
+
+    renderDialog();
+
+    expect(
+      screen.getByRole("heading", { name: "You've used today's free publish" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Get Pro" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Publish now" }),
+    ).not.toBeInTheDocument();
   });
 
   it("stops before signing when the account isn't loaded", async () => {
@@ -599,6 +631,21 @@ describe("PublishDialog", () => {
       screen.getByRole("heading", { name: "Publishing your first story" }),
     ).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it("waits when the post-count query is still pending", async () => {
+    const user = userEvent.setup();
+    queryPending.add("/api/me/posts");
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    expect(request).not.toHaveBeenCalled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("heading", { name: "Publishing your first story" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the free signature reassurance while waiting on the wallet", async () => {

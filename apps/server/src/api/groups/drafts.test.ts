@@ -1472,7 +1472,10 @@ describe("drafts", () => {
       });
 
       return Effect.gen(function* () {
-        const { client, userId } = yield* createAuthenticatedClient();
+        const { client, userId } = yield* createAuthenticatedClient({
+          // Publishes twice, over the daily limit of the free plan.
+          plan: "pro",
+        });
         const ownerWallet = createTestSiwsCredentials("testnet");
 
         yield* createTestWalletAddress({
@@ -1612,7 +1615,10 @@ describe("drafts", () => {
       });
 
       return Effect.gen(function* () {
-        const { client, userId } = yield* createAuthenticatedClient();
+        const { client, userId } = yield* createAuthenticatedClient({
+          // Publishes twice, over the daily limit of the free plan.
+          plan: "pro",
+        });
         const ownerWallet = createTestSiwsCredentials("testnet");
 
         yield* createTestWalletAddress({
@@ -1855,7 +1861,10 @@ describe("drafts", () => {
     "POST /api/drafts/:draftId/publish returns 409 while another signature's publish is in flight, and accepts it once stale",
     () =>
       Effect.gen(function* () {
-        const { client, userId } = yield* createAuthenticatedClient();
+        const { client, userId } = yield* createAuthenticatedClient({
+          // Publishes twice, over the daily limit of the free plan.
+          plan: "pro",
+        });
         const db = yield* Database;
         const ownerWallet = createTestSiwsCredentials("testnet");
 
@@ -2081,19 +2090,8 @@ describe("drafts", () => {
           address: ownerWallet.address,
         });
 
-        // Counted: two posts published from a draft in the last 24 hours, and
-        // a publish in flight.
-        yield* Effect.forEach(
-          [1, 2],
-          (hours) =>
-            createTestPost({
-              userId,
-              draftId: `published-${hours}`,
-              createdAt: hoursAgo(hours),
-            }),
-          { concurrency: 1 },
-        );
-
+        // Counted: a publish in flight, which reaches the limit of 1. Posts
+        // published from a draft count too, see the edit test.
         const retrySigned = createSignedTestPostMetadata({
           draftId: "draft-retry",
           privateKey: ownerWallet.privateKey,
@@ -2104,6 +2102,7 @@ describe("drafts", () => {
           userId,
           txStatus: "PENDING",
           publishSignature: retrySigned.signature,
+          updatedAt: hoursAgo(2),
         });
 
         // Not counted: an older post, a recent post indexed from Arweave, a
@@ -2142,7 +2141,7 @@ describe("drafts", () => {
           .get("/api/me/limits")
           .pipe(Effect.flatMap((response) => response.json));
 
-        // The oldest counted post leaves the window in 22 hours.
+        // The publish in flight leaves the window in 22 hours.
         const resetInMillis = 22 * 60 * 60 * 1000;
 
         expect({
@@ -2157,7 +2156,7 @@ describe("drafts", () => {
           limited: 429,
           limitedBody: {
             message:
-              "You can publish 3 posts per day on the Free plan. Try again later, or upgrade to Pro to publish up to 20 posts per day.",
+              "You can publish 1 post per day on the Free plan. Try again later, or upgrade to Pro to publish more each day.",
             retryAfterMillis: expect.toSatisfy(
               (millis: number) =>
                 millis <= resetInMillis && millis > resetInMillis - 60_000,
@@ -2172,12 +2171,14 @@ describe("drafts", () => {
           limits: {
             publishMaxBytes: 256 * 1024,
             publish: {
-              limit: 3,
-              used: 3,
+              limit: 1,
+              used: 1,
+              // The retry restarted the publish in flight.
               resetsAt: expect.toSatisfy(
                 (resetsAt: string) =>
                   Math.abs(
-                    new Date(resetsAt).getTime() - (Date.now() + resetInMillis),
+                    new Date(resetsAt).getTime() -
+                      (Date.now() + 24 * 60 * 60 * 1000),
                   ) < 60_000,
               ),
             },
