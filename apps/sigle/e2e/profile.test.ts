@@ -78,41 +78,6 @@ test.describe("profile settings", () => {
     ).toHaveAttribute("href", profile.website);
   });
 
-  // The post and profile pages are cached for a minute, and a profile change
-  // expires them.
-  test("shows a new name on the pages already visited", async ({
-    page,
-    signInWithApi,
-    publishStory,
-    wallet,
-  }) => {
-    await signInWithApi();
-    // Opens the page of the story, which caches it.
-    const postId = await publishStory({
-      title: "A story",
-      content: "Its author renamed.",
-    });
-
-    await page.goto(`/u/${wallet.address}`);
-    await expect(page.getByText("A story")).toBeVisible();
-
-    await openSettings(page);
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await page.getByLabel("Name").fill(profile.name);
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("Profile updated!")).toBeVisible();
-
-    await page.goto(`/u/${wallet.address}`);
-
-    await expect(
-      page.getByRole("heading", { level: 1, name: profile.name }),
-    ).toBeVisible();
-
-    await page.goto(`/p/${postId}`);
-
-    await expect(page.getByText(profile.name).first()).toBeVisible();
-  });
-
   test("uploads a profile picture", async ({ page, signInWithApi, wallet }) => {
     await signInWithApi();
     await page.goto("/");

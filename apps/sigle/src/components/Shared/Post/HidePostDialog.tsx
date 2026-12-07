@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { env } from "@/env";
-import { revalidatePostPages } from "@/lib/revalidate-pages";
 import { sigleApiClient } from "@/lib/sigle";
 
 /** Where a published story is archived on Arweave. */
@@ -32,8 +31,6 @@ interface PostVisibilityOptions {
  */
 export const usePostVisibility = ({ onChange }: PostVisibilityOptions = {}) => {
   const queryClient = useQueryClient();
-  // Loads the account before a change needs its address.
-  sigleApiClient.useQuery("get", "/api/me");
 
   const { mutateAsync, isPending } = sigleApiClient.useMutation(
     "put",
@@ -50,20 +47,10 @@ export const usePostVisibility = ({ onChange }: PostVisibilityOptions = {}) => {
   const setHidden = (postId: string, hidden: boolean): Promise<boolean> =>
     mutateAsync({ params: { path: { postId } }, body: { hidden } }).then(
       async () => {
-        // The post's cached page and profile still show it as it was. The
-        // profile needs the address of the account, fetched if it isn't
-        // loaded yet. A failure leaves them so for a minute at most.
-        const revalidation = queryClient
-          .ensureQueryData(sigleApiClient.queryOptions("get", "/api/me"))
-          .then((me) => revalidatePostPages(postId, me.address))
-          .catch(() => undefined);
         onChange?.(postId, hidden);
-        await Promise.all([
-          revalidation,
-          queryClient.invalidateQueries({
-            queryKey: ["get", "/api/me/posts"],
-          }),
-        ]);
+        await queryClient.invalidateQueries({
+          queryKey: ["get", "/api/me/posts"],
+        });
 
         if (hidden) {
           toast("Story hidden", {

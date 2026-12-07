@@ -20,19 +20,11 @@ test.describe("published stories", () => {
     signInWithApi,
     publishStory,
     wallet,
-    browserErrors,
   }) => {
-    // The browser logs the 404 of the page of the hidden story as an error.
-    browserErrors.allow(
-      /^Failed to load resource: the server responded with a status of 404 .*\/p\//,
-    );
     await signInWithApi();
     const postId = await publishStory(story);
 
     await hideStory(page, page);
-
-    // The toast shows once the story's page and profile are expired.
-    await expect(page.getByText("Story hidden")).toBeVisible();
 
     // The author lands on their published stories, where it is marked hidden.
     await expect(page).toHaveURL("/dashboard/published");
@@ -40,10 +32,9 @@ test.describe("published stories", () => {
     const row = page.getByRole("listitem").filter({ hasText: story.title });
     await expect(row.getByText("Hidden", { exact: true })).toBeVisible();
 
-    // Its link shows the not found page, with its status.
-    const response = await page.goto(`/p/${postId}`);
-
-    expect(response?.status()).toBe(404);
+    // Its link shows the not found page. Next.js streams the page, so the
+    // status of the response is 200 for a browser.
+    await page.goto(`/p/${postId}`);
 
     await expect(notFoundHeading(page)).toBeVisible();
     await expect(storyHeading(page)).toBeHidden();

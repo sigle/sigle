@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/dialog";
 import { env } from "@/env";
 import { formatPublishSize, PUBLISH_MAX_BYTES } from "@/lib/plans";
-import { revalidatePostPages } from "@/lib/revalidate-pages";
 import { Routes } from "@/lib/routes";
 import { sigleApiClient } from "@/lib/sigle";
 import { formatReadableAddress } from "@/lib/stacks";
@@ -140,9 +139,6 @@ export const PublishDialog = ({
     completeStep("arweave");
 
     const { postId: targetPostId, arweaveTxId } = completion.value;
-    // A new revision replaces the cached page of the post, and the profile
-    // lists the post. A failure leaves them so for a minute at most.
-    await revalidatePostPages(targetPostId, me?.address).catch(() => undefined);
     posthog.capture("post_publish_success", {
       postId: targetPostId,
       arweaveId: arweaveTxId,
