@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Array, Context, Effect, Layer, Order, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
 export interface QueueStats {
@@ -127,8 +127,9 @@ export const makeJobAdmin = Effect.gen(function* () {
       active: stats.reduce((total, queue) => total + queue.active, 0),
       completed: stats.reduce((total, queue) => total + queue.completed, 0),
       failed: stats.reduce((total, queue) => total + queue.failed, 0),
-      oldestPendingAgeMillis:
-        oldestAges.length === 0 ? null : Math.min(...oldestAges),
+      oldestPendingAgeMillis: Array.isReadonlyArrayNonEmpty(oldestAges)
+        ? Array.min(oldestAges, Order.Number)
+        : null,
     };
   });
 

@@ -7,9 +7,6 @@ import {
   HttpClientRequest,
   HttpClientResponse,
 } from "effect/http";
-import { CID } from "multiformats/cid";
-import { code } from "multiformats/codecs/raw";
-import { sha256 } from "multiformats/hashes/sha2";
 import { AppConfig } from "@/config";
 
 export type ArweaveContentType =
@@ -29,7 +26,6 @@ export interface ArweaveUploadOptions {
 
 export interface ArweaveUploadResult {
   readonly id: string;
-  readonly cid: string;
   readonly uri: string;
   readonly gatewayUrl: string;
 }
@@ -118,12 +114,6 @@ export type ArweaveBlockHeightsResponse = typeof BlockHeightsResponse.Encoded;
 // given up before another worker can take over the claim and upload again.
 export const UPLOAD_TIMEOUT = "60 seconds";
 
-const createCIDv1FromBuffer = async (buffer: Uint8Array): Promise<string> => {
-  const hash = await sha256.digest(buffer);
-
-  return CID.create(1, code, hash).toString();
-};
-
 const makeTurboUploader = (turbo: TurboUpload): ArweaveUploader => {
   return {
     uploadFile: ({ file, tags, signal }) =>
@@ -145,12 +135,10 @@ export const makeArweaveService = (uploader: ArweaveUploader) =>
       uploadFile: ({ file, contentType, tags = [] }: ArweaveUploadOptions) =>
         Effect.gen(function* () {
           const data = Buffer.from(file);
-          const cid = yield* Effect.promise(() => createCIDv1FromBuffer(data));
 
           const arweaveTags: ReadonlyArray<ArweaveTag> = [
             { name: "Content-Type", value: contentType },
             { name: ArweaveTags.appName, value: config.APP_ID },
-            { name: "IPFS-CID", value: cid },
             ...tags,
           ];
 
@@ -184,7 +172,6 @@ export const makeArweaveService = (uploader: ArweaveUploader) =>
 
           return {
             id,
-            cid,
             uri: `ar://${id}`,
             gatewayUrl: `${gatewayUrl}/${id}`,
           };
@@ -239,7 +226,6 @@ export const ARWEAVE_TEST_UPLOAD_ID = "arweave-test-upload-id";
 
 export const ARWEAVE_TEST_UPLOAD: ArweaveUploadResult = {
   id: ARWEAVE_TEST_UPLOAD_ID,
-  cid: "bafkreietui4xdkiu4xvmx4fi2jivjtndbhb4drzpxomrjvd4mdz4w2avra",
   uri: `ar://${ARWEAVE_TEST_UPLOAD_ID}`,
   gatewayUrl: `https://turbo-gateway.com/${ARWEAVE_TEST_UPLOAD_ID}`,
 };

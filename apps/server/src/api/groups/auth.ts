@@ -23,23 +23,6 @@ const readAuthBody = (request: HttpServerRequest.HttpServerRequest) =>
     ),
   );
 
-const webResponseToHttpResponse = (
-  response: Response,
-): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
-  Effect.promise(async () => {
-    const body = new Uint8Array(await response.arrayBuffer());
-    const setCookie = response.headers.getSetCookie();
-
-    return HttpServerResponse.uint8Array(body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: {
-        ...Object.fromEntries(response.headers),
-        "set-cookie": setCookie.length > 0 ? setCookie : undefined,
-      },
-    });
-  });
-
 export const AuthRoutesLayer = Layer.unwrap(
   Effect.gen(function* () {
     const auth = yield* AuthService;
@@ -79,7 +62,9 @@ export const AuthRoutesLayer = Layer.unwrap(
               }),
         );
 
-        return yield* webResponseToHttpResponse(webResponse);
+        // `raw` streams better-auth's body to the client as is, instead of
+        // through an Effect stream.
+        return HttpServerResponse.fromWeb(webResponse, { raw: true });
       }).pipe(
         Effect.catch((error) =>
           Schema.is(TooManyRequests)(error)

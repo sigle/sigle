@@ -15,6 +15,7 @@ import { ImageProcessingService } from "@/services/image-processing";
 import {
   OTS_TEST_UPGRADED_PROOF,
   OTS_TEST_VERIFICATION,
+  OTS_TEST_VERIFIED_PROOF,
   OpenTimestampsService,
   OtsInvalidProofError,
   OtsNotAnchoredError,
@@ -155,10 +156,9 @@ describe("opentimestamps upgrade job", () => {
           bitcoinBlockHeight: OTS_TEST_VERIFICATION.blockHeight,
           bitcoinTimestamp: new Date(OTS_TEST_VERIFICATION.blockTime * 1000),
           uploadContentType: "application/vnd.opentimestamps.ots",
-          uploadFile: OTS_TEST_UPGRADED_PROOF,
+          uploadFile: OTS_TEST_VERIFIED_PROOF,
           uploadTags: [
             { name: "Original-Tx", value: "ar-post-success" },
-            { name: "Root-TX", value: "ar-post-success" },
             { name: "Type", value: "opentimestamps" },
           ],
         });
@@ -514,7 +514,6 @@ describe("opentimestamps upgrade job", () => {
         }).toStrictEqual({
           uploadTags: [
             { name: "Original-Tx", value: "ar-rev-1" },
-            { name: "Root-TX", value: "ar-rev-1" },
             { name: "Type", value: "opentimestamps" },
           ],
           rev1Status: "UPGRADED",

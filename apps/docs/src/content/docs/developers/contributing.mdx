@@ -1,0 +1,67 @@
+---
+title: Contributing
+description: Set up the Sigle monorepo locally, run tests and checks, and open pull requests.
+---
+
+Sigle is open-source (MIT) and welcomes bug reports, feature ideas, documentation improvements, and pull requests. For larger changes, open an issue on [GitHub](https://www.sigle.io/github) or chat with the team on [Discord](https://www.sigle.io/discord) first.
+
+## Requirements
+
+- [Node.js](https://nodejs.org/) 26+
+- [pnpm](https://pnpm.io/) 12+
+
+## Local setup
+
+<Steps>
+
+<Step>
+
+**Fork and clone the repository**
+
+Fork [sigle/sigle](https://www.sigle.io/github) on GitHub, then clone your fork and install dependencies:
+
+```bash
+git clone git@github.com:<your-username>/sigle.git
+cd sigle
+pnpm install
+```
+
+</Step>
+
+<Step>
+
+**Start the development servers**
+
+Run the API server (`http://localhost:3001`), the web app (`http://localhost:3000`), and SDK watch mode together from the repository root:
+
+```bash
+pnpm dev
+```
+
+You can also start individual apps in separate terminals (`cd apps/server && pnpm dev`, `cd apps/sigle && pnpm dev`, or `cd apps/docs && pnpm dev`).
+
+The API server stores data in a local SQLite database at `apps/server/.data/sigle.db` and applies migrations automatically on startup. To reset local data, stop the server, remove `apps/server/.data`, and start it again.
+
+</Step>
+
+</Steps>
+
+## Common commands
+
+Run these from the monorepo root unless noted otherwise:
+
+| Command                                                     | Purpose                                                                                                                                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm vp check`                                             | Run formatting, linting, and type checking (`pnpm vp check --fix` auto-fixes format and lint issues).                                                                                       |
+| `pnpm test`                                                 | Run the unit and integration test suites across all packages.                                                                                                                               |
+| `pnpm e2e`                                                  | Run the Playwright end-to-end suite (self-contained with an in-memory database and test doubles; install Chromium once with `pnpm --filter @sigle/sigle exec playwright install chromium`). |
+| `pnpm build`                                                | Build all packages and apps.                                                                                                                                                                |
+| `cd apps/server && pnpm drizzle-kit generate --name <name>` | Generate a Drizzle migration after editing `apps/server/src/db/schema.ts`.                                                                                                                  |
+| `cd packages/sdk && pnpm codegen`                           | Regenerate OpenAPI TypeScript types in `@sigle/sdk` after changing API schemas.                                                                                                             |
+| `cd packages/sdk && pnpm schemas`                           | Regenerate JSON Schema files in `packages/sdk/jsonschemas` after changing metadata schemas.                                                                                                 |
+
+## Pull request checklist
+
+- Branch from `main` and keep each PR isolated and focused.
+- Include tests for bug fixes or new behavior.
+- Make sure `pnpm vp check` and `pnpm test` pass before opening your PR.

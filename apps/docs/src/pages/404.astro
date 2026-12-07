@@ -1,0 +1,23 @@
+---
+import Layout from "@/layouts/Layout.astro";
+---
+
+<Layout
+  title="Page not found"
+  description="The page you were looking for could not be found."
+>
+  <main
+    class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+  >
+    <h1 class="text-6xl font-bold">404</h1>
+    <p class="text-fd-muted-foreground">
+      We couldn't find that page. Check the URL or go back to the documentation.
+    </p>
+    <a
+      href="/"
+      class="rounded-full bg-fd-primary px-4 py-2 text-sm font-medium text-fd-primary-foreground"
+    >
+      Go home
+    </a>
+  </main>
+</Layout>

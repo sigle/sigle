@@ -64,7 +64,6 @@ test.describe("authentication", () => {
 
   test("signs in after the wallet refused to sign in", async ({
     page,
-    signIn,
     wallet,
   }) => {
     await page.goto("/");
@@ -72,12 +71,17 @@ test.describe("authentication", () => {
     await connectWallet(page);
     await rejected;
 
-    await expect(page.getByText("Failed to login")).toBeVisible();
+    await expect(page.getByText("Signature wasn't completed")).toBeVisible();
 
     await expect(
       page.getByRole("button", { name: "Account menu" }),
     ).toBeHidden();
 
-    await signIn();
+    await page.getByRole("button", { name: "Try signing again" }).click();
+
+    await expect(page.getByText("You are now logged in")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Account menu" }),
+    ).toBeVisible();
   });
 });

@@ -1,0 +1,61 @@
+---
+title: Technical Architecture
+description: Technical architecture of the Sigle platform, monorepo, and storage layers.
+---
+
+Sigle is built as a pnpm monorepo with four main workspace packages:
+
+- [`@sigle/sigle`](https://github.com/sigle/sigle/tree/main/apps/sigle): Next.js web application served at [www.sigle.io](https://www.sigle.io).
+- [`@sigle/server`](https://github.com/sigle/sigle/tree/main/apps/server): Effect HTTP API server ([api.sigle.io](https://api.sigle.io/_scalar)), SQLite database, and background workers.
+- [`@sigle/sdk`](https://github.com/sigle/sigle/tree/main/packages/sdk): Shared TypeScript SDK for post metadata schemas, signature creation and verification, and generated API types.
+- [`@sigle/docs`](https://github.com/sigle/sigle/tree/main/apps/docs): Astro and Fumadocs documentation website served at [docs.sigle.io](https://docs.sigle.io).
+
+## System overview
+
+```mermaid
+flowchart LR
+    subgraph Client["Client"]
+        direction TB
+        UI["Web Application<br/>(@sigle/sigle)"]
+        Wallet["Stacks Wallet<br/>(Leather / Xverse)"]
+    end
+
+    subgraph Backend["Backend (@sigle/server)"]
+        direction TB
+        API["REST API & Auth"]
+        Workers["Background Workers"]
+        DB[("SQLite Database")]
+    end
+
+    subgraph External["Storage & Networks"]
+        direction TB
+        Arweave["Arweave<br/>(Posts & .ots proofs)"]
+        Bitcoin["Bitcoin & OpenTimestamps"]
+        R2["Cloudflare R2<br/>(Images)"]
+        Stacks["Stacks<br/>(BNS V2 & Explorer Guild NFTs)"]
+    end
+
+    UI <--> Wallet
+    UI --> API
+    API --> DB
+    API --> Workers
+    Workers --> DB
+    API --> R2
+    API --> Stacks
+    Workers --> Arweave
+    Workers --> Bitcoin
+    Workers --> Stacks
+```
+
+## Publishing pipeline
+
+1. **Sign**: When publishing a draft, the author signs the canonical post metadata with their Stacks wallet.
+2. **Validate & archive**: `@sigle/server` verifies the metadata and signature, uploads the signed JSON to Arweave, and records the published post.
+3. **Timestamp**: Background workers submit the SHA-256 hash of the uploaded post to OpenTimestamps calendars and, once anchored in a Bitcoin block, archive the upgraded `.ots` proof on Arweave.
+
+## Storage
+
+- **Published posts**: Stored permanently on Arweave as wallet-signed JSON, readable independently of Sigle.
+- **Timestamp proofs**: Anchored on Bitcoin via OpenTimestamps, with the `.ots` proof archived on Arweave.
+- **Images**: Stored on Cloudflare R2 (external `https://`, `ipfs://`, and `ar://` URLs are also supported for cover images).
+- **Drafts & profiles**: Stored in Sigle's SQLite database. Profiles can be pre-filled from a user's BNS V2 name on Stacks.

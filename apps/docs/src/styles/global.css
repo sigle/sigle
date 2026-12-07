@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "@fontsource-variable/inter/index.css";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Sigle orange, matching the previous Starlight accent. */
+:root {
+  --color-fd-primary: hsl(23, 100%, 40%);
+  --color-fd-primary-foreground: hsl(0, 0%, 100%);
+}
+
+.dark {
+  --color-fd-primary: oklch(0.72 0.17 55);
+  --color-fd-primary-foreground: hsl(0, 0%, 10%);
+}

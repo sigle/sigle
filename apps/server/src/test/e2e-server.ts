@@ -54,7 +54,6 @@ const uploadWithUniqueId = Effect.sync((): ArweaveUploadResult => {
 
   return {
     id,
-    cid: "bafkreietui4xdkiu4xvmx4fi2jivjtndbhb4drzpxomrjvd4mdz4w2avra",
     uri: `ar://${id}`,
     gatewayUrl: `${ARWEAVE_GATEWAY_URL}/${id}`,
   };

@@ -1,23 +1,138 @@
 "use client";
 
-import { connect, disconnect, request } from "@stacks/connect";
 import { usePostHog } from "posthog-js/react";
+import { useCallback } from "react";
 import { createSiwsMessage } from "sign-in-with-stacks";
 import { toast } from "sonner";
+import {
+  hasInstalledStacksWallet,
+  useConnectWalletStore,
+} from "@/components/Auth/connect-wallet-store";
 import { env } from "@/env";
 import { authClient, signOut } from "@/lib/auth-client";
 import { useSession } from "@/lib/auth-hooks";
 import { stacksNetwork } from "@/lib/stacks";
 
+// The wallet SDK is imported when a user clicks, not with the module: the
+// header renders this hook on every page, and importing the SDK costs the
+// server ~90 ms and ~27 MB, and the browser its download, for every visitor.
+const importStacksConnect = () => import("@stacks/connect");
+
 export const useStacksLogin = () => {
   const posthog = usePostHog();
   const { refetch: refetchSession } = useSession();
 
-  const login = async () => {
+  const signMessage = useCallback(
+    async (address: string) => {
+      const { openSigning, openCancelled, isSigningAttempt, completeSigning } =
+        useConnectWalletStore.getState();
+
+      const attempt = openSigning(address);
+      posthog.capture("user_login_sign_message");
+
+      let nonce: string | undefined;
+
+      try {
+        const nonceData = await authClient.siws.nonce();
+        nonce = nonceData.data?.nonce;
+      } catch {
+        openCancelled(address, "error", attempt);
+        toast.error("Failed to login");
+
+        return;
+      }
+
+      if (!nonce) {
+        openCancelled(address, "error", attempt);
+        toast.error("Nonce not found");
+
+        return;
+      }
+
+      const message = createSiwsMessage({
+        address,
+        chainId: stacksNetwork.chainId,
+        domain: window.location.host,
+        statement: "Sign in to Sigle.",
+        nonce,
+        uri: window.location.origin,
+        version: "1",
+      });
+
+      let signature: string;
+
+      try {
+        const { request } = await importStacksConnect();
+        const response = await request("stx_signMessage", {
+          message,
+        });
+
+        signature = response.signature;
+      } catch {
+        posthog.capture("user_login_sign_message_error");
+        openCancelled(address, "rejected", attempt);
+
+        return;
+      }
+
+      if (!isSigningAttempt(attempt)) {
+        return;
+      }
+
+      try {
+        const signInResult = await authClient.siws.verify({
+          message,
+          signature,
+        });
+
+        if (signInResult.error) {
+          posthog.capture("user_login_sign_message_error", {
+            code: signInResult.error.code,
+            error: signInResult.error.message,
+          });
+          openCancelled(address, "error", attempt);
+          toast.error("Failed to login");
+
+          return;
+        }
+      } catch {
+        posthog.capture("user_login_sign_message_error");
+        openCancelled(address, "error", attempt);
+        toast.error("Failed to login");
+
+        return;
+      }
+
+      if (!completeSigning(attempt)) {
+        return;
+      }
+
+      void refetchSession();
+      posthog.capture("user_login_sign_message_success");
+      toast.success("You are now logged in");
+    },
+    [posthog, refetchSession],
+  );
+
+  const connectWithWallet = useCallback(async () => {
+    // Close our dialog before opening Stacks Connect so its wallet selector
+    // never collides with our modal backdrop or focus trap.
+    useConnectWalletStore.getState().close();
     posthog.capture("user_login_start");
 
+    // A failed download of the SDK, such as after a deploy replaced its
+    // chunk, is not the user closing their wallet: tell them.
+    const stacksConnect = await importStacksConnect().catch(() => undefined);
+
+    if (!stacksConnect) {
+      posthog.capture("user_login_sdk_load_error");
+      toast.error("Failed to open your wallet, please try again");
+
+      return;
+    }
+
     try {
-      const response = await connect({
+      const response = await stacksConnect.connect({
         forceWalletSelect: true,
         // TODO network is not working in xverse, it throws an error
         // see https://github.com/hirosystems/connect/issues/460
@@ -37,81 +152,52 @@ export const useStacksLogin = () => {
       posthog.capture("user_login_wallet_success", {
         stxAddress: stxAddress.address,
       });
-      void signMessage(stxAddress.address);
+      posthog.capture("wallet_modal_open", {
+        has_wallet_installed: hasInstalledStacksWallet(),
+        view: "signing",
+      });
+      await signMessage(stxAddress.address);
     } catch {
       posthog.capture("user_login_cancel");
     }
-  };
+  }, [posthog, signMessage]);
 
-  const signMessage = async (address: string) => {
-    posthog.capture("user_login_sign_message");
+  const login = useCallback(async () => {
+    const hasWallet = hasInstalledStacksWallet();
 
-    const nonceData = await authClient.siws.nonce();
-
-    if (!nonceData.data?.nonce) {
-      toast.error("Nonce not found");
-
-      return;
-    }
-
-    const message = createSiwsMessage({
-      address,
-      chainId: stacksNetwork.chainId,
-      domain: window.location.host,
-      statement: "Sign in to Sigle.",
-      nonce: nonceData.data.nonce,
-      uri: window.location.origin,
-      version: "1",
-    });
-
-    let signature: string;
-
-    try {
-      const response = await request("stx_signMessage", {
-        message,
+    if (!hasWallet) {
+      posthog.capture("wallet_modal_open", {
+        has_wallet_installed: false,
+        view: "intro",
       });
-
-      signature = response.signature;
-    } catch {
-      posthog.capture("user_login_sign_message_error");
-      toast.error("Failed to login");
+      useConnectWalletStore.getState().openIntro();
 
       return;
     }
 
-    const signInResult = await authClient.siws.verify({
-      message,
-      signature,
-    });
+    await connectWithWallet();
+  }, [connectWithWallet, posthog]);
 
-    if (signInResult.error) {
-      posthog.capture("user_login_sign_message_error", {
-        code: signInResult.error.code,
-        error: signInResult.error.message,
-      });
-      toast.error("Failed to login");
-
-      return;
-    }
-
-    void refetchSession();
-    posthog.capture("user_login_sign_message_success");
-    toast.success("You are now logged in");
-  };
-
-  const logout = async () => {
+  const logout = useCallback(async () => {
     posthog.capture("user_logout");
     // Forget the user, otherwise the next visitor of this browser is
     // tracked as them.
     posthog.reset();
-    disconnect();
+    // Signing out of Sigle must not depend on the SDK loading: the session is
+    // what the user asked to end.
+    await importStacksConnect().then(
+      ({ disconnect }) => disconnect(),
+      () => undefined,
+    );
     await signOut();
     // Force reload to clear session
     window.location.reload();
-  };
+  }, [posthog]);
 
   return {
     login,
+    connectWithWallet,
+    signMessage,
     logout,
   };
 };
