@@ -1,0 +1,14 @@
+// docs.sigle.io, served by Cloudflare Workers as static assets. Workers Builds
+// deploys it from GitHub, see docs/deployment.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sigle-docs",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./dist",
+    // Astro writes /developers/api/index.html, while the site links to
+    // /developers/api: serve it there without a redirect.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}
