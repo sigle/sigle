@@ -1,18 +1,17 @@
 # Deployment
 
-Every app is hosted on [Railway](https://railway.com/), in the `sigle-v2` project. Its `testnet` environment runs:
+The website and the API are hosted on [Railway](https://railway.com/), in the `sigle-v2` project. Its `testnet` environment runs:
 
-| Service  | App           | Domain                        |
-| -------- | ------------- | ----------------------------- |
-| `web`    | `apps/sigle`  | `testnet.sigle.io`            |
-| `server` | `apps/server` | `testnet-api.sigle.io`        |
-| `docs`   | `apps/docs`   | `docs-testnet.up.railway.app` |
+| Service  | App           | Domain                 |
+| -------- | ------------- | ---------------------- |
+| `web`    | `apps/sigle`  | `testnet.sigle.io`     |
+| `server` | `apps/server` | `testnet-api.sigle.io` |
 
-The documentation is moving to a Cloudflare Worker at `docs.sigle.io`, see [Documentation website](#documentation-website).
+The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website).
 
 ## Deploys
 
-Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web` and `server` are built from their `Dockerfile`, `docs` with Railpack.
+Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web` and `server` are built from their `Dockerfile`.
 
 `server` has a volume, so Railway stops the running deployment before starting the new one: the API is down for a few seconds on each deploy, and the service runs a single replica.
 
