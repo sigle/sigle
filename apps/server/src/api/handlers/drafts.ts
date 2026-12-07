@@ -615,8 +615,12 @@ export const publishDraft = (
     }
 
     // Counting the limits and accepting the publish is one step, see
-    // `publishLock`.
-    const generation = yield* publishLock.withPermit(
+    // `publishLock`. A wait for the lock shows up as its own span.
+    const generation = yield* Semaphore.withPermitsTraced(
+      publishLock,
+      1,
+      "draft.publish.lock_wait",
+    )(
       Effect.gen(function* () {
         const { plan } = user;
         const limit = PUBLISH_LIMITS[plan];
