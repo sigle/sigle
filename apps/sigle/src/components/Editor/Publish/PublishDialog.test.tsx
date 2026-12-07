@@ -368,6 +368,28 @@ describe("PublishDialog", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
+  it("shows the limit screen instead of the review above a lowered limit", () => {
+    // Published 3 times before the Free limit went down to 1.
+    queryData.set("/api/me/limits", {
+      publish: {
+        limit: 1,
+        used: 3,
+        resetsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      },
+      publishMaxBytes: 256 * 1024,
+    });
+
+    renderDialog();
+
+    expect(
+      screen.getByRole("heading", { name: "You've used today's free publish" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Get Pro" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Publish now" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("stops before signing when the account isn't loaded", async () => {
     const user = userEvent.setup();
     queryData.delete("/api/me");

@@ -51,22 +51,30 @@ export const formatPublishSize = (bytes: number): string =>
 
 /**
  * Usage of a daily limit from the times of the counted actions: how many, and
- * when the oldest leaves the window (null when none).
+ * when the next action is allowed (null when none is counted). Under or at the
+ * limit, that is when the oldest leaves the window. Over a lowered limit, more
+ * of them have to leave it first.
  */
-const toDailyUsage = (times: ReadonlyArray<Date>) => ({
-  used: times.length,
-  resetsAt: Array.isReadonlyArrayNonEmpty(times)
-    ? new Date(
-        Array.min(
-          Array.map(times, (time) => time.getTime()),
-          Order.Number,
-        ) + DAILY_LIMIT_WINDOW_MILLIS,
-      )
-    : null,
-});
+const toDailyUsage = (times: ReadonlyArray<Date>, limit: number) => {
+  const sorted = Array.sort(
+    Array.map(times, (time) => time.getTime()),
+    Order.Number,
+  );
+  const freeing = sorted[Math.max(0, sorted.length - limit)];
+
+  return {
+    used: times.length,
+    resetsAt:
+      freeing === undefined
+        ? null
+        : new Date(freeing + DAILY_LIMIT_WINDOW_MILLIS),
+  };
+};
 
 interface PublishUsageOptions {
   readonly now: Date;
+  /** The limit the publishes count against, see `toDailyUsage`. */
+  readonly limit: number;
   /**
    * The draft being published, left out: its earlier publish request is
    * replaced by this one.
@@ -89,7 +97,7 @@ const findPublishUsage = (
   isCounted: (
     userIdColumn: typeof postRevision.userId | typeof draft.userId,
   ) => SQL,
-  { now, excludeDraftId }: PublishUsageOptions,
+  { now, limit, excludeDraftId }: PublishUsageOptions,
 ) =>
   Effect.gen(function* () {
     const windowStart = new Date(now.getTime() - DAILY_LIMIT_WINDOW_MILLIS);
@@ -122,7 +130,10 @@ const findPublishUsage = (
       )
       .pipe(Effect.orDie);
 
-    return toDailyUsage(publishes.map(({ at }) => at));
+    return toDailyUsage(
+      publishes.map(({ at }) => at),
+      limit,
+    );
   });
 
 /**

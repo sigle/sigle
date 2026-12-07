@@ -2,18 +2,13 @@ import { startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
 
 test.describe("free plan", () => {
-  test("offers Pro once the daily publish limit is reached", async ({
+  test("warns before the last free publish, then offers Pro once it's used", async ({
     page,
     publishStory,
     signInWithApi,
   }) => {
     await signInWithApi();
-
-    await publishStory({
-      title: "First story of the day",
-      content: "The content of the first story of the day.",
-    });
-
+    await page.goto("/");
     await startDraft(page);
 
     await writeDraft(page, {
@@ -21,24 +16,51 @@ test.describe("free plan", () => {
       content: "The second story of the day has to wait.",
     });
 
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    const publishButton = page.getByRole("button", {
+      name: "Publish",
+      exact: true,
+    });
 
-    const dialog = page.getByRole("dialog", { name: "Ready to publish?" });
+    // The Free plan allows 1 publish a day, see `PUBLISH_LIMITS`.
+    await publishButton.click();
 
-    await expect(dialog.getByText("Daily publish limit reached")).toBeVisible();
+    const review = page.getByRole("dialog", { name: "Ready to publish?" });
 
     await expect(
-      // The Free plan allows 1 publish a day, see `PUBLISH_LIMITS`.
-      dialog.getByText("You published once in the last 24 hours."),
+      review.getByText("This is your last free publish for today."),
+    ).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(review).toBeHidden();
+
+    // Another story uses the publish of the day.
+    const draftUrl = page.url();
+
+    await publishStory({
+      title: "First story of the day",
+      content: "The content of the first story of the day.",
+    });
+
+    await page.goto(draftUrl);
+    await publishButton.click();
+
+    const dialog = page.getByRole("dialog", {
+      name: "You've used today's free publish",
+    });
+
+    await expect(
+      dialog.getByText(
+        /^Your story is saved\. Publish it (today|tomorrow) at .+, or right now with Pro\.$/,
+      ),
     ).toBeVisible();
 
     await expect(
       dialog.getByRole("button", { name: "Publish", exact: true }),
-    ).toBeDisabled();
+    ).toBeHidden();
 
     // The prompt opens the plan page in a new tab, keeping the draft open.
     const planPage = page.waitForEvent("popup");
-    await dialog.getByRole("button", { name: "Upgrade to Pro" }).click();
+    await dialog.getByRole("button", { name: "Get Pro" }).click();
 
     await expect(
       (await planPage).getByRole("heading", { name: "Unlock Pro" }),

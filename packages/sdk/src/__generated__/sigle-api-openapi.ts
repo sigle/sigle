@@ -808,7 +808,7 @@ export interface components {
       limit: number;
       /** @description Actions consumed in the last 24 hours. */
       used: number;
-      /** @description ISO 8601 timestamp when the oldest counted action ages out of the 24-hour window, or `null` when `used` is `0`. */
+      /** @description ISO 8601 timestamp when the next action is allowed: when the oldest counted action ages out of the 24-hour window, or, when `used` is over `limit`, when enough of them have aged out. `null` when `used` is `0`. */
       resetsAt: string | null;
     };
     /** @description Account identity and plan of the authenticated user. */
