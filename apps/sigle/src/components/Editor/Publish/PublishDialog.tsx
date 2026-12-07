@@ -75,17 +75,23 @@ export const PublishDialog = ({
   // Shared with `PublishReview`, which fetches them when the dialog opens.
   const { data: limits } = sigleApiClient.useQuery("get", "/api/me/limits", {});
   const { data: me } = sigleApiClient.useQuery("get", "/api/me", {});
-  const { data: myPosts, isLoading: isLoadingMyPosts } =
-    sigleApiClient.useQuery(
-      "get",
-      "/api/me/posts",
-      { params: { query: { limit: 1 } } },
-      { enabled: type === "draft" },
-    );
+  const {
+    data: myPosts,
+    isLoading: isLoadingMyPosts,
+    isError: isMyPostsError,
+  } = sigleApiClient.useQuery(
+    "get",
+    "/api/me/posts",
+    { params: { query: { limit: 1 } } },
+    { enabled: type === "draft" },
+  );
 
   // First-time publishers (no published stories yet, including hidden ones)
   // see a one-time permanence and wallet-signing overview before signing.
-  const isFirstPublish = type === "draft" && myPosts?.total === 0;
+  // If the post-count check fails, fail safe and show the permanence step
+  // rather than silently skipping it or blocking publishing.
+  const isFirstPublish =
+    type === "draft" && (myPosts?.total === 0 || isMyPostsError);
 
   const { steps, start, completeStep, setStepLoading, setStepError, reset } =
     useMultiStep({
@@ -429,6 +435,10 @@ export const PublishDialog = ({
   }, [isPublishInProgress]);
 
   const handleReviewAction = () => {
+    if (type === "draft" && isLoadingMyPosts) {
+      return;
+    }
+
     if (isFirstPublish) {
       posthog.capture("first_publish_explainer_viewed", { postId });
       setStep("first-publish");

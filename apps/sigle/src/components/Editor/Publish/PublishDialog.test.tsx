@@ -18,14 +18,16 @@ import { generateSigleMetadataFromForm } from "../utils";
 import { PublishDialog } from "./PublishDialog";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
-const { capture, mutateAsync, push, request, queryData } = vi.hoisted(() => ({
-  capture: vi.fn(),
-  mutateAsync: vi.fn(),
-  push: vi.fn(),
-  request: vi.fn(),
-  // Data of the `useQuery` calls by path, none loaded by default.
-  queryData: new Map<string, unknown>(),
-}));
+const { capture, mutateAsync, push, request, queryData, queryErrors } =
+  vi.hoisted(() => ({
+    capture: vi.fn(),
+    mutateAsync: vi.fn(),
+    push: vi.fn(),
+    request: vi.fn(),
+    // Data and error flags of the `useQuery` calls by path, none set by default.
+    queryData: new Map<string, unknown>(),
+    queryErrors: new Set<string>(),
+  }));
 
 vi.mock(import("./PublishReview"), () => ({
   PublishReview: ({
@@ -71,6 +73,7 @@ vi.mock(import("@/lib/sigle"), async (importOriginal) => {
       useMutation: vi.fn().mockReturnValue({ mutateAsync }),
       useQuery: vi.fn().mockImplementation((_method: string, path: string) => ({
         data: queryData.get(path),
+        isError: queryErrors.has(path),
       })),
     },
   };
@@ -164,6 +167,7 @@ describe("PublishDialog", () => {
     useEditorStore.getState().reset();
     useMultiStepToastStore.getState().reset();
     queryData.clear();
+    queryErrors.clear();
   });
 
   it("Retry after an accepted publish follows it without signing again", async () => {
@@ -581,6 +585,20 @@ describe("PublishDialog", () => {
     expect(
       screen.queryByRole("heading", { name: "Publishing your first story" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows the permanence notice when the post-count query fails", async () => {
+    const user = userEvent.setup();
+    queryErrors.add("/api/me/posts");
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Publishing your first story" }),
+    ).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("shows the free signature reassurance while waiting on the wallet", async () => {
