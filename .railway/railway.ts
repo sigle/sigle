@@ -10,11 +10,12 @@ import {
 // Every service runs in the region of the server's database volume
 const REGION = "europe-west4-drams3a";
 
-// Keeps 10% of traces, read by @vercel/otel on the website and Effect's OTLP
-// tracer on the server. A span with a parent follows the parent's decision, so
-// the server keeps the spans of every website request whose trace was kept.
+// Keeps the spans of 10% of traces, decided from the trace ID by the website
+// (src/instrumentation.ts) and Effect's OTLP tracer on the server, which keep
+// the same traces. Not parent-based: the edge marks every request it traces as
+// sampled, and its own spans are recorded for every request regardless.
 const TRACE_SAMPLING_ENV = {
-  OTEL_TRACES_SAMPLER: "parentbased_traceidratio",
+  OTEL_TRACES_SAMPLER: "traceidratio",
   OTEL_TRACES_SAMPLER_ARG: "0.1",
 };
 
