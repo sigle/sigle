@@ -1,13 +1,13 @@
 # Deployment
 
-The website and the API are hosted on [Railway](https://railway.com/), in the `sigle-v2` project. Its `testnet` environment runs:
+The website and the API are hosted on [Railway](https://railway.com/), in the `sigle-v2` project. It has two environments, which run the same services:
 
-| Service  | App           | Domain                 |
-| -------- | ------------- | ---------------------- |
-| `web`    | `apps/sigle`  | `testnet.sigle.io`     |
-| `server` | `apps/server` | `testnet-api.sigle.io` |
+| Service  | App           | `mainnet` domain | `testnet` domain       |
+| -------- | ------------- | ---------------- | ---------------------- |
+| `web`    | `apps/sigle`  | `www.sigle.io`   | `testnet.sigle.io`     |
+| `server` | `apps/server` | `api.sigle.io`   | `testnet-api.sigle.io` |
 
-The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website).
+Both environments deploy the same commits of `main`. The documentation is a single static site at `docs.sigle.io` on Cloudflare, see [Documentation website](#documentation-website).
 
 ## Deploys
 
@@ -42,15 +42,15 @@ railway config plan   # preview the changes
 railway config apply  # apply them
 ```
 
-Railway does not read this file when deploying, so merging a change does nothing until it is applied.
+Railway does not read this file when deploying, so merging a change does nothing until it is applied, to each environment. The file sets the domains of each environment and refuses any other environment; select one with `railway environment <name>` before planning. A new custom domain must first be added to its service in the Railway dashboard, since the configuration cannot register one.
 
 ## Environment variables
 
-- **Non-secret values** are committed in each app's `.env.testnet`. The website builds it into the image; the server loads it on startup, and variables set on Railway take precedence. The website's Docker build uses the `.env.<environment>` file named by Railway's `RAILWAY_ENVIRONMENT_NAME`, and fails if it doesn't exist.
+- **Non-secret values** are committed in each app's `.env.mainnet` and `.env.testnet`. The website builds it into the image; the server loads it on startup, and variables set on Railway take precedence. The website's Docker build uses the `.env.<environment>` file named by Railway's `RAILWAY_ENVIRONMENT_NAME`, and fails if it doesn't exist.
 - **Secrets** are stored in 1Password Environments and copied to Railway with [`scripts/sync-railway-env.sh`](../scripts/sync-railway-env.sh), which redeploys the service:
 
   ```sh
-  scripts/sync-railway-env.sh testnet
+  scripts/sync-railway-env.sh testnet   # or mainnet
   ```
 
   `.railway/railway.ts` owns every variable of the services it declares, so a new secret must also be listed there with `preserve()`, or the next apply deletes it.

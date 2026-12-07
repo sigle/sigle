@@ -19,8 +19,37 @@ const TRACE_SAMPLING_ENV = {
   OTEL_TRACES_SAMPLER_ARG: "0.1",
 };
 
-export default defineRailway(() => {
-  // Deploys wait for the GitHub checks of the commit to pass
+// Public domains of each Railway environment. The apps read their URLs from
+// the committed `.env.<environment>` files, which must match these. Railway
+// configuration cannot register a custom domain: add a new one to its service
+// in the dashboard first, or the plan fails.
+const DOMAINS = {
+  mainnet: {
+    web: ["www.sigle.io"],
+    server: ["api.sigle.io"],
+  },
+  testnet: {
+    web: ["testnet.sigle.io"],
+    server: ["testnet-api.sigle.io"],
+  },
+};
+
+export default defineRailway((ctx) => {
+  // Refuses other environments rather than giving them another one's domains
+  const environment = ctx.isEnvironment("mainnet")
+    ? "mainnet"
+    : ctx.isEnvironment("testnet")
+      ? "testnet"
+      : undefined;
+  if (!environment) {
+    throw new Error(
+      `No configuration for the Railway environment "${ctx.environmentName ?? ctx.environment}"`,
+    );
+  }
+  const domains = DOMAINS[environment];
+
+  // Both environments deploy every push to main, once the GitHub checks of
+  // the commit pass
   const sigle = github("sigle/sigle", { branch: "main", checkSuites: true });
 
   // The server's SQLite database, mounted at /data (`DATABASE_PATH` in the
@@ -49,7 +78,7 @@ export default defineRailway(() => {
       sleepApplication: true,
       restartPolicyMaxRetries: 5,
     },
-    domains: ["testnet.sigle.io"],
+    domains: domains.web,
     networking: { privateNetworkEndpoint: "sigle-030004d6" },
     // Railway adds the OTEL_* variables on the next deploy, and
     // src/instrumentation.ts exports the app's spans with them.
@@ -87,7 +116,7 @@ export default defineRailway(() => {
       // the commits of the last minute once the server has exited.
       drainingSeconds: 30,
     },
-    domains: ["testnet-api.sigle.io"],
+    domains: domains.server,
     networking: { privateNetworkEndpoint: "sigle" },
     volumeMounts: { "/data": serverVolume },
     // Railway adds the OTEL_* variables on the next deploy. Effect's exporter
