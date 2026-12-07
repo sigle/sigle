@@ -9,6 +9,14 @@ The website and the API are hosted on [Railway](https://railway.com/), in the `s
 
 Both environments deploy the same commits of `main`. The documentation is a single static site at `docs.sigle.io` on Cloudflare, see [Documentation website](#documentation-website).
 
+The `mainnet` environment is configured here but not created yet. Before its first `railway config apply`:
+
+- Create the `mainnet` environment in the `sigle-v2` project, and add `www.sigle.io` and `api.sigle.io` to its services in the Railway dashboard.
+- Move the v1 Gaia API off `api.sigle.io`, and point `LEGACY_GAIA_API_URL` in `apps/sigle/src/app/api/migration/legacy-api.ts` to its new host: the migration route calls it there.
+- Serve the mainnet uploads bucket on `files.sigle.io`, the `CDN_URL` in `apps/sigle/.env.mainnet`, and set the server's `R2_PUBLIC_URL` to it. The website only optimizes images from that host.
+- Add the mainnet PostHog values (`NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_PROJECT_ID`) to `apps/sigle/.env.mainnet`. Without them the website sends no events or errors and uploads no source maps.
+- Store the mainnet secrets in 1Password Environments, and add their IDs to `TARGETS` in `scripts/sync-railway-env.sh`.
+
 ## Deploys
 
 Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web` and `server` are built from their `Dockerfile`.
@@ -50,7 +58,7 @@ Railway does not read this file when deploying, so merging a change does nothing
 - **Secrets** are stored in 1Password Environments and copied to Railway with [`scripts/sync-railway-env.sh`](../scripts/sync-railway-env.sh), which redeploys the service:
 
   ```sh
-  scripts/sync-railway-env.sh testnet   # or mainnet
+  scripts/sync-railway-env.sh testnet
   ```
 
   `.railway/railway.ts` owns every variable of the services it declares, so a new secret must also be listed there with `preserve()`, or the next apply deletes it.
