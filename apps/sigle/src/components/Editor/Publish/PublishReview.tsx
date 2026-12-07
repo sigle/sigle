@@ -16,10 +16,16 @@ import type { EditorPostFormData } from "../EditorFormProvider";
 import { PublishReviewGeneral } from "./ReviewGeneral";
 
 interface PublishReviewProps {
-  onPublish: () => void;
+  readonly isFirstPublish?: boolean;
+  readonly isLoadingFirstPublish?: boolean;
+  readonly onPublish: () => void;
 }
 
-export const PublishReview = ({ onPublish }: PublishReviewProps) => {
+export const PublishReview = ({
+  isFirstPublish = false,
+  isLoadingFirstPublish = false,
+  onPublish,
+}: PublishReviewProps) => {
   const [isFormValid, setIsFormValid] = useState<
     | {
         valid: false;
@@ -165,37 +171,56 @@ export const PublishReview = ({ onPublish }: PublishReviewProps) => {
 
       <PublishReviewGeneral />
 
-      <p className="text-xs/relaxed text-pretty text-muted-foreground">
-        {type === "draft"
-          ? "Published stories are permanent on Arweave. You can update or hide this one later, but this version stays in the archive."
-          : "The previous version stays in the Arweave archive."}
-      </p>
+      {!isFirstPublish ? (
+        <p className="text-xs/relaxed text-pretty text-muted-foreground">
+          {type === "draft"
+            ? "Published stories are permanent on Arweave. You can update or hide this one later, but this version stays in the archive."
+            : "The previous version stays in the Arweave archive."}
+        </p>
+      ) : null}
 
-      <DialogFooter>
-        <DialogClose
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              disabled={formState.isSubmitting}
-            >
-              Cancel
-            </Button>
-          }
-        />
+      <DialogFooter
+        className={
+          isFirstPublish ? "sm:items-center sm:justify-between" : undefined
+        }
+      >
+        {isFirstPublish ? (
+          <span className="font-mono text-xs text-muted-foreground">
+            Step 1 of 2
+          </span>
+        ) : null}
 
-        <Button
-          disabled={
-            isFormValid === "loading" ||
-            !isFormValid.valid ||
-            publishLimitReached ||
-            formState.isSubmitting
-          }
-          loading={formState.isSubmitting}
-          onClick={onPublish}
-        >
-          {type === "draft" ? "Publish" : "Update"}
-        </Button>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <DialogClose
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                disabled={formState.isSubmitting}
+              >
+                Cancel
+              </Button>
+            }
+          />
+
+          <Button
+            disabled={
+              isFormValid === "loading" ||
+              !isFormValid.valid ||
+              publishLimitReached ||
+              isLoadingFirstPublish ||
+              formState.isSubmitting
+            }
+            loading={formState.isSubmitting}
+            onClick={onPublish}
+          >
+            {isFirstPublish
+              ? "Continue"
+              : type === "draft"
+                ? "Sign & publish"
+                : "Sign & update"}
+          </Button>
+        </div>
       </DialogFooter>
     </div>
   );

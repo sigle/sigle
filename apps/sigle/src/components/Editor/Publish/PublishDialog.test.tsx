@@ -18,7 +18,8 @@ import { generateSigleMetadataFromForm } from "../utils";
 import { PublishDialog } from "./PublishDialog";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
-const { mutateAsync, push, request, queryData } = vi.hoisted(() => ({
+const { capture, mutateAsync, push, request, queryData } = vi.hoisted(() => ({
+  capture: vi.fn(),
   mutateAsync: vi.fn(),
   push: vi.fn(),
   request: vi.fn(),
@@ -27,9 +28,15 @@ const { mutateAsync, push, request, queryData } = vi.hoisted(() => ({
 }));
 
 vi.mock(import("./PublishReview"), () => ({
-  PublishReview: ({ onPublish }: { onPublish: () => void }) => (
+  PublishReview: ({
+    isFirstPublish,
+    onPublish,
+  }: {
+    isFirstPublish?: boolean;
+    onPublish: () => void;
+  }) => (
     <button type="button" onClick={onPublish}>
-      Publish now
+      {isFirstPublish ? "Continue" : "Publish now"}
     </button>
   ),
 }));
@@ -75,7 +82,7 @@ vi.mock(import("next/navigation"), () => ({
 
 vi.mock(import("posthog-js/react"), () => ({
   usePostHog: vi.fn().mockReturnValue({
-    capture: vi.fn(),
+    capture,
   }),
 }));
 
@@ -477,5 +484,117 @@ describe("PublishDialog", () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/dashboard/published");
     }, NAVIGATION_TIMEOUT);
+  });
+
+  it("walks first-time publishers through the permanence notice before signing", async () => {
+    const user = userEvent.setup();
+    queryData.set("/api/me/posts", {
+      results: [],
+      limit: 1,
+      offset: 0,
+      total: 0,
+    });
+    waitForCompletion.mockResolvedValueOnce(
+      Result.ok({ postId: "d1", arweaveTxId: "tx-first" }),
+    );
+
+    renderDialog();
+
+    expect(
+      screen.getByText("Review your story details before publishing."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Publishing your first story" }),
+    ).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+    expect(capture).toHaveBeenCalledWith("first_publish_explainer_viewed", {
+      postId: "d1",
+    });
+
+    const signButton = screen.getByRole("button", { name: "Sign & publish" });
+    expect(signButton).toBeDisabled();
+
+    await user.click(screen.getByRole("checkbox"));
+    expect(signButton).toBeEnabled();
+
+    await user.click(signButton);
+
+    expect(capture).toHaveBeenCalledWith("first_publish_explainer_confirmed", {
+      postId: "d1",
+    });
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledOnce();
+    });
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/p/d1?published=true");
+    }, NAVIGATION_TIMEOUT);
+  });
+
+  it("lets first-time publishers go back to review or keep as draft", async () => {
+    const user = userEvent.setup();
+    queryData.set("/api/me/posts", {
+      results: [],
+      limit: 1,
+      offset: 0,
+      total: 0,
+    });
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Back to review" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Ready to publish?" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+    expect(capture).toHaveBeenCalledWith("first_publish_explainer_dismissed", {
+      postId: "d1",
+    });
+    expect(useEditorStore.getState().publishOpen).toBe(false);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("skips the first-publish notice for returning publishers", async () => {
+    const user = userEvent.setup();
+    queryData.set("/api/me/posts", {
+      results: [],
+      limit: 1,
+      offset: 0,
+      total: 2,
+    });
+    waitForCompletion.mockReturnValue(new Promise(() => {}));
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledOnce();
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Publishing your first story" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the free signature reassurance while waiting on the wallet", async () => {
+    const user = userEvent.setup();
+    request.mockReturnValue(new Promise(() => {}));
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    expect(
+      await screen.findByText(
+        "Free message signature — no transaction or gas fee.",
+      ),
+    ).toBeInTheDocument();
   });
 });

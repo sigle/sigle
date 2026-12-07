@@ -75,10 +75,35 @@ export const replaceDraft = async (
 export const startPublish = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: "Publish", exact: true }).click();
 
-  await page
-    .getByRole("dialog", { name: "Ready to publish?" })
-    .getByRole("button", { name: "Publish", exact: true })
-    .click();
+  const reviewDialog = page.getByRole("dialog", { name: "Ready to publish?" });
+  const continueButton = reviewDialog.getByRole("button", {
+    name: "Continue",
+    exact: true,
+  });
+  const signAndPublishButton = reviewDialog.getByRole("button", {
+    name: "Sign & publish",
+    exact: true,
+  });
+
+  // First-time publishers go through a one-time permanence step before signing;
+  // returning publishers sign straight from the review dialog.
+  await expect(continueButton.or(signAndPublishButton)).toBeEnabled();
+
+  if (await continueButton.isVisible()) {
+    await continueButton.click();
+
+    const firstPublishDialog = page.getByRole("dialog", {
+      name: "Publishing your first story",
+    });
+
+    await firstPublishDialog.getByRole("checkbox").check();
+    await firstPublishDialog
+      .getByRole("button", { name: "Sign & publish", exact: true })
+      .click();
+    return;
+  }
+
+  await signAndPublishButton.click();
 };
 
 /**
@@ -105,7 +130,7 @@ export const publishUpdate = async (
 
   await page
     .getByRole("dialog", { name: "Publish an update?" })
-    .getByRole("button", { name: "Update", exact: true })
+    .getByRole("button", { name: "Sign & update", exact: true })
     .click();
 
   if (options?.hidden) {

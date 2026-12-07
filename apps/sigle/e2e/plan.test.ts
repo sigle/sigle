@@ -40,7 +40,7 @@ test.describe("free plan", () => {
     ).toBeVisible();
 
     await expect(
-      dialog.getByRole("button", { name: "Publish", exact: true }),
+      dialog.getByRole("button", { name: "Sign & publish", exact: true }),
     ).toBeDisabled();
 
     // The prompt opens the plan page in a new tab, keeping the draft open.
