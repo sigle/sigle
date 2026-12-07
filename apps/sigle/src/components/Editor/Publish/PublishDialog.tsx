@@ -31,6 +31,7 @@ import type { EditorPostFormData } from "../EditorFormProvider";
 import { hasPendingImageUploads } from "../extensions/Image";
 import { useEditorStore } from "../store";
 import { generateSigleMetadataFromForm } from "../utils";
+import { PublishLimitReached } from "./PublishLimitReached";
 import { PublishReview } from "./PublishReview";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
@@ -67,9 +68,26 @@ export const PublishDialog = ({
     "/api/drafts/{draftId}/publish",
   );
 
-  // Shared with `PublishReview`, which fetches them when the dialog opens.
-  const { data: limits } = sigleApiClient.useQuery("get", "/api/me/limits", {});
-  const { data: me } = sigleApiClient.useQuery("get", "/api/me", {});
+  // Refetched each time the dialog opens. The server enforces the limit, this
+  // only saves the user a wallet signature that would be rejected. Also
+  // refetched on focus, so upgrading to Pro in another tab unlocks publishing.
+  // Shared with `PublishReview`.
+  const { data: limits } = sigleApiClient.useQuery(
+    "get",
+    "/api/me/limits",
+    {},
+    { refetchOnWindowFocus: true },
+  );
+  const { data: me } = sigleApiClient.useQuery(
+    "get",
+    "/api/me",
+    {},
+    { refetchOnWindowFocus: true },
+  );
+
+  const publishLimit = limits?.publish;
+  const isPublishLimitReached =
+    publishLimit !== undefined && publishLimit.used >= publishLimit.limit;
 
   const { steps, start, completeStep, setStepLoading, setStepError, reset } =
     useMultiStep({
@@ -426,59 +444,68 @@ export const PublishDialog = ({
   return (
     <Dialog open={publishOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="headline text-2xl/tight">
-            {publishingLoading
-              ? type === "draft"
-                ? "Publishing your story"
-                : "Updating your story"
-              : type === "draft"
-                ? "Ready to publish?"
-                : "Publish an update?"}
-          </DialogTitle>
-          <DialogDescription>
-            {publishingLoading
-              ? hasError
-                ? "Something went wrong. You can retry or go back to the review."
-                : "Keep this window open until it's done."
-              : "Your wallet signs the story, then it's archived on Arweave and timestamped on Bitcoin."}
-          </DialogDescription>
-        </DialogHeader>
-
-        {!publishingLoading ? (
-          <PublishReview onPublish={onSubmit} />
+        {!publishingLoading && isPublishLimitReached && me ? (
+          <PublishLimitReached
+            plan={me.plan}
+            resetsAt={publishLimit.resetsAt}
+          />
         ) : (
-          <div className="space-y-4 py-2">
-            <MultiStep steps={steps} />
+          <>
+            <DialogHeader>
+              <DialogTitle className="headline text-2xl/tight">
+                {publishingLoading
+                  ? type === "draft"
+                    ? "Publishing your story"
+                    : "Updating your story"
+                  : type === "draft"
+                    ? "Ready to publish?"
+                    : "Publish an update?"}
+              </DialogTitle>
+              <DialogDescription>
+                {publishingLoading
+                  ? hasError
+                    ? "Something went wrong. You can retry or go back to the review."
+                    : "Keep this window open until it's done."
+                  : "Your wallet signs the story, then it's archived on Arweave and timestamped on Bitcoin."}
+              </DialogDescription>
+            </DialogHeader>
 
-            {isSignaturePending && !hasError && (
-              <div className="flex items-center gap-3 border-y border-border py-3 text-sm">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-foreground opacity-50" />
-                  <span className="relative inline-flex size-2 rounded-full bg-foreground" />
-                </span>
-                <span>Approve the signature request in your wallet.</span>
+            {!publishingLoading ? (
+              <PublishReview onPublish={onSubmit} />
+            ) : (
+              <div className="space-y-4 py-2">
+                <MultiStep steps={steps} />
+
+                {isSignaturePending && !hasError && (
+                  <div className="flex items-center gap-3 border-y border-border py-3 text-sm">
+                    <span className="relative flex size-2">
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-foreground opacity-50" />
+                      <span className="relative inline-flex size-2 rounded-full bg-foreground" />
+                    </span>
+                    <span>Approve the signature request in your wallet.</span>
+                  </div>
+                )}
+
+                {hasError && (
+                  <div className="mt-4 flex items-center justify-end gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleBackToReview}
+                    >
+                      <IconArrowLeft size={14} />
+                      Back to review
+                    </Button>
+                    <Button type="button" size="sm" onClick={onRetry}>
+                      <IconRefresh size={14} />
+                      Retry
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
-
-            {hasError && (
-              <div className="mt-4 flex items-center justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleBackToReview}
-                >
-                  <IconArrowLeft size={14} />
-                  Back to review
-                </Button>
-                <Button type="button" size="sm" onClick={onRetry}>
-                  <IconRefresh size={14} />
-                  Retry
-                </Button>
-              </div>
-            )}
-          </div>
+          </>
         )}
       </DialogContent>
     </Dialog>

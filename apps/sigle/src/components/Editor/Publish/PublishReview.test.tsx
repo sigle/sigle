@@ -31,41 +31,51 @@ vi.mock(import("posthog-js/react"), () => ({
   usePostHog: vi.fn().mockReturnValue({ capture: vi.fn() }),
 }));
 
+const renderReview = () =>
+  render(
+    <Dialog open>
+      <EditorFormProvider
+        post={{
+          id: "d1",
+          postId: null,
+          postHidden: false,
+          title: "A story title",
+          content: "Some story content",
+          metaTitle: null,
+          metaDescription: null,
+          coverImage: null,
+          tags: [],
+          canonicalUri: null,
+          contentWarning: null,
+          publishStatus: null,
+          createdAt: "2024-01-01T00:00:00.000Z",
+          updatedAt: "2024-01-01T00:00:00.000Z",
+        }}
+      >
+        <PublishReview onPublish={vi.fn()} />
+      </EditorFormProvider>
+    </Dialog>,
+  );
+
+const LAST_FREE_PUBLISH = /^This is your last free publish for today\./;
+
 describe("PublishReview", () => {
-  it("counts every publish of the window, above a lowered limit too", () => {
-    queryData.set("/api/me/limits", {
-      publish: { limit: 1, used: 3, resetsAt: null },
-      publishMaxBytes: 256 * 1024,
-    });
-    queryData.set("/api/me", { id: "u1", address: "ST1", plan: "free" });
+  it.each([
+    { plan: "free", limit: 3, used: 2, isWarned: true },
+    { plan: "free", limit: 3, used: 1, isWarned: false },
+    { plan: "pro", limit: 20, used: 19, isWarned: false },
+  ])(
+    "warns before the last free publish: $plan, $used of $limit",
+    ({ plan, limit, used, isWarned }) => {
+      queryData.set("/api/me/limits", {
+        publish: { limit, used, resetsAt: null },
+        publishMaxBytes: 256 * 1024,
+      });
+      queryData.set("/api/me", { id: "u1", address: "ST1", plan });
 
-    render(
-      <Dialog open>
-        <EditorFormProvider
-          post={{
-            id: "d1",
-            postId: null,
-            postHidden: false,
-            title: "A story title",
-            content: "Some story content",
-            metaTitle: null,
-            metaDescription: null,
-            coverImage: null,
-            tags: [],
-            canonicalUri: null,
-            contentWarning: null,
-            publishStatus: null,
-            createdAt: "2024-01-01T00:00:00.000Z",
-            updatedAt: "2024-01-01T00:00:00.000Z",
-          }}
-        >
-          <PublishReview onPublish={vi.fn()} />
-        </EditorFormProvider>
-      </Dialog>,
-    );
+      renderReview();
 
-    expect(
-      screen.getByText(/You published 3 times in the last 24 hours\./),
-    ).toBeInTheDocument();
-  });
+      expect(Boolean(screen.queryByText(LAST_FREE_PUBLISH))).toBe(isWarned);
+    },
+  );
 });

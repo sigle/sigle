@@ -2156,7 +2156,7 @@ describe("drafts", () => {
           limited: 429,
           limitedBody: {
             message:
-              "You can publish 1 post per day on the Free plan. Try again later, or upgrade to Pro to publish up to 20 posts per day.",
+              "You can publish 1 post per day on the Free plan. Try again later, or upgrade to Pro to publish more each day.",
             retryAfterMillis: expect.toSatisfy(
               (millis: number) =>
                 millis <= resetInMillis && millis > resetInMillis - 60_000,

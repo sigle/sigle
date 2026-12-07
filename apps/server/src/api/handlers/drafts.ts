@@ -624,7 +624,6 @@ export const publishDraft = (
       Effect.gen(function* () {
         const { plan } = user;
         const limit = PUBLISH_LIMITS[plan];
-        const limitPosts = limit === 1 ? "1 post" : `${limit} posts`;
         const now = new Date();
 
         const usage = yield* findUserPublishUsage(db, {
@@ -637,9 +636,10 @@ export const publishDraft = (
           return yield* failOverDailyLimit(
             usage,
             now,
+            // The messages leave out the Pro limit, which may change.
             plan === "free"
-              ? `You can publish ${limitPosts} per day on the Free plan. Try again later, or upgrade to Pro to publish up to ${PUBLISH_LIMITS.pro} posts per day.`
-              : `You can publish ${limitPosts} per day on the Pro plan. Try again later.`,
+              ? `You can publish ${limit === 1 ? "1 post" : `${limit} posts`} per day on the Free plan. Try again later, or upgrade to Pro to publish more each day.`
+              : "You reached the daily publish limit of the Pro plan. Try again later.",
           );
         }
 
