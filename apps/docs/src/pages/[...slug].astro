@@ -1,0 +1,45 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
+import { Docs } from "@/components/docs";
+import Layout from "@/layouts/Layout.astro";
+import { source } from "@/lib/source";
+
+export const prerender = true;
+
+export const getStaticPaths = (() =>
+  source.getPages().map((page) => ({
+    params: { slug: decodeURI(page.slugs.join("/")) || undefined },
+    props: { page },
+  }))) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { page } = Astro.props as Props;
+const { body: Content, toc } = await page.data.load();
+const pageTree = await source.serializePageTree(source.getPageTree());
+const lastModified = page.data.lastModified?.toISOString();
+const contentPath = `apps/docs/src/content/docs/${page.path}`;
+---
+
+<Layout
+  title={page.data.title}
+  description={page.data.description}
+  lastModified={lastModified}
+>
+  <Docs
+    client:load
+    transition:persist="docs"
+    pathname={Astro.url.pathname}
+    params={Astro.params}
+    tree={pageTree}
+    title={page.data.title}
+    description={page.data.description}
+    toc={toc}
+    editUrl={`https://github.com/sigle/sigle/edit/main/${contentPath}`}
+    markdownUrl={page.url === "/" ? "/index.md" : `${page.url}.md`}
+    githubUrl={`https://github.com/sigle/sigle/blob/main/${contentPath}`}
+    lastModified={lastModified}
+  >
+    <Content />
+  </Docs>
+</Layout>

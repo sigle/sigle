@@ -285,6 +285,30 @@ describe("PublishDialog", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("does not open the wallet when the dialog unmounts while the wallet SDK loads", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderDialog();
+    // The metadata is built right before the SDK import starts.
+    vi.mocked(generateSigleMetadataFromForm).mockImplementationOnce(() => {
+      unmount();
+      return {
+        $schema: PostMetadataSchemaId.LATEST,
+        content: { id: "d1", author: AUTHOR, title: "t", body: "x" },
+      };
+    });
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+    await waitFor(() => {
+      expect(generateSigleMetadataFromForm).toHaveBeenCalled();
+    });
+    await new Promise((done) => {
+      setTimeout(done, 50);
+    });
+
+    expect(request).not.toHaveBeenCalled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("shows the progress when the draft starts publishing after mount", async () => {
     waitForCompletion.mockResolvedValue(
       Result.ok({ postId: "d1", arweaveTxId: "tx3" }),

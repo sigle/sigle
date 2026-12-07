@@ -11,7 +11,7 @@ sigle/
 ├── apps/
 │   ├── sigle/          - Next.js frontend (port 3000)
 │   ├── server/         - Effect API backend (port 3001)
-│   └── docs/           - Astro Starlight documentation
+│   └── docs/           - Astro + Fumadocs documentation
 └── packages/
     └── sdk/            - Shared TypeScript SDK
 ```

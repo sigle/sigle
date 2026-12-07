@@ -1,58 +1,25 @@
 // @ts-check
 import sitemap from "@astrojs/sitemap";
-import starlight from "@astrojs/starlight";
-import mermaid from "astro-mermaid";
+import fumadocs, { serializeSitemap } from "@fumadocs/astro";
+import { remarkMdxMermaid } from "@fumadocs/satteri/remark-mdx-mermaid";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://docs.sigle.io",
   integrations: [
-    mermaid({ autoTheme: true }),
-    starlight({
-      title: "Sigle",
-      description:
-        "Documentation for Sigle, an open-source writing platform for web3 content creators.",
-      favicon: "/favicon.ico",
-      social: [
-        {
-          icon: "github",
-          label: "GitHub",
-          href: "https://www.sigle.io/github",
-        },
-        {
-          icon: "discord",
-          label: "Discord",
-          href: "https://www.sigle.io/discord",
-        },
-      ],
-      editLink: {
-        baseUrl: "https://github.com/sigle/sigle/edit/main/apps/docs/",
-      },
-      customCss: ["./src/styles/custom.css"],
-      components: {
-        Footer: "./src/components/Footer.astro",
-      },
-      sidebar: [
-        { slug: "index", label: "Overview" },
-        { slug: "platform" },
-        { slug: "getting-started/how-to-get-explorer" },
-        {
-          label: "Build on Sigle",
-          items: [
-            { slug: "build-on-sigle/intro" },
-            { slug: "build-on-sigle/sdk" },
-            { slug: "build-on-sigle/api" },
-            { slug: "build-on-sigle/testnet" },
-          ],
-        },
-        { slug: "architecture" },
-        { slug: "links" },
-      ],
+    fumadocs({
+      components: "./src/components/mdx.tsx",
+      collections: { docs: { dir: "src/content/docs" } },
+      includeProcessedMarkdown: true,
+      lastModified: true,
+      mdastPlugins: [remarkMdxMermaid()],
     }),
-    sitemap(),
+    sitemap({ serialize: serializeSitemap }),
   ],
   vite: {
+    plugins: [tailwindcss()],
     build: {
       // Mermaid 12 bundles ELK as a lazily loaded ~1.5 MB chunk.
       chunkSizeWarningLimit: 1600,

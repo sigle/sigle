@@ -85,6 +85,9 @@ export default defineConfig({
           ...recommended.rules,
           // Flags Layer.provide chains in tests, where readability wins.
           "effecttsgo/multiple-effect-provide": "off",
+          // Not in the recommended preset: hand-written clamps, rounding and
+          // range checks use their effect/Number equivalent.
+          "effecttsgo/prefer-effect-number": "warn",
         },
       },
       {
@@ -138,6 +141,11 @@ export default defineConfig({
             },
           ],
         },
+      },
+      {
+        // Astro injects `Astro` into the frontmatter of components.
+        files: ["**/*.astro"],
+        globals: { Astro: "readonly" },
       },
       {
         // Test helpers stay next to the one test that uses them.

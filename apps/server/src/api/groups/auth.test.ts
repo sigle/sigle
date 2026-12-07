@@ -190,7 +190,7 @@ describe("auth siws", () => {
   );
 
   it.effect(
-    "POST /api/auth/siws/verify sets the session cookie for the API host only",
+    "POST /api/auth/siws/verify sets a session cookie for the API host only that signs the client in",
     () =>
       Effect.gen(function* () {
         const client = yield* HttpClient.HttpClient;
@@ -210,19 +210,54 @@ describe("auth siws", () => {
           message,
           signature: signTestSiwsMessage(message, privateKey),
         });
+        const body =
+          yield* HttpClientResponse.schemaBodyJson(VerifyResponse)(response);
 
         const setCookie = Option.getOrElse(
           Headers.get(response.headers, "set-cookie"),
           () => "",
         );
+        const [sessionCookie = "", ...attributes] = setCookie
+          .split(";")
+          .map((part) => part.trim().toLowerCase());
+
+        // The cookie, as a browser sends it back, signs the client in.
+        const session = yield* client
+          .execute(
+            HttpClientRequest.get("/api/auth/get-session").pipe(
+              HttpClientRequest.setHeader(
+                "cookie",
+                setCookie.split(";")[0] ?? "",
+              ),
+            ),
+          )
+          .pipe(
+            Effect.flatMap(
+              HttpClientResponse.schemaBodyJson(
+                Schema.Struct({
+                  user: Schema.Struct({ id: Schema.String }),
+                }),
+              ),
+            ),
+          );
 
         // Without `Domain`, browsers send the cookie back to the host that set
         // it, not to every `*.sigle.io` host.
         expect({
           status: response.status,
-          sessionCookie: setCookie.startsWith("__Secure-sigle.session_token="),
-          domain: /;\s*domain=/i.test(setCookie),
-        }).toStrictEqual({ status: 200, sessionCookie: true, domain: false });
+          sessionCookie: sessionCookie.startsWith(
+            "__secure-sigle.session_token=",
+          ),
+          attributes: attributes
+            .filter((attribute) => !attribute.startsWith("max-age="))
+            .toSorted(),
+          sessionUserId: session.user.id,
+        }).toStrictEqual({
+          status: 200,
+          sessionCookie: true,
+          attributes: ["httponly", "path=/", "samesite=lax", "secure"],
+          sessionUserId: body.user.id,
+        });
       }).pipe(
         Effect.provide(
           makeTestServerLayer({

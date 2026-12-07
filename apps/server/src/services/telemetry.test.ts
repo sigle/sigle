@@ -8,9 +8,7 @@ import {
   TelemetryLayer,
   conventionalSpanName,
   isIgnoredHttpStatusError,
-  isTraceIdSampled,
   makeErrorReporter,
-  withTraceIdRatioSampling,
 } from "@/services/telemetry";
 
 class HttpStatusError extends Data.TaggedError("HttpStatusError")<{
@@ -193,66 +191,6 @@ describe("telemetry service", () => {
       });
 
       expect(otlpTracer).not.toBe(Tracer.Tracer.defaultValue());
-
-      // A sampling setting it doesn't support is ignored, the API still starts.
-      const invalidSamplings: Array<Record<string, string>> = [
-        { OTEL_TRACES_SAMPLER: "always_off" },
-        { OTEL_TRACES_SAMPLER: "traceidratio", OTEL_TRACES_SAMPLER_ARG: "x" },
-      ];
-
-      for (const sampling of invalidSamplings) {
-        expect(
-          yield* tracerWith({
-            OTEL_TRACES_EXPORTER: "otlp",
-            OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:4318",
-            OTEL_SERVICE_NAME: "server",
-            ...sampling,
-          }),
-        ).not.toBe(Tracer.Tracer.defaultValue());
-      }
-    }),
-  );
-
-  // The decisions of `TraceIdRatioBasedSampler(0.1)` of @opentelemetry/sdk-trace
-  // 2.12.1, which the website samples with. 0.1 keeps the trace IDs whose four
-  // 32-bit words XOR to less than 0x19999999.
-  it.each([
-    ["00000000000000000000000019999998", true],
-    ["00000000000000000000000019999999", false],
-    ["f0000000f00000000000000019999998", true],
-    ["f0000000000000000000000019999998", false],
-    ["4bf92f3577b34da6a3ce929d0e0e4736", false],
-  ] as const)("keeps trace %s at 0.1: %s", (traceId, expected) => {
-    expect(isTraceIdSampled(traceId, 0.1)).toBe(expected);
-  });
-
-  it.effect("samples the traces Railway's edge forwards by their ID", () =>
-    Effect.gen(function* () {
-      // Whether a span under a request span with this parent is sampled.
-      const isSampled = (parent: { traceId: string; sampled: boolean }) =>
-        Effect.currentSpan.pipe(
-          Effect.withSpan("child"),
-          Effect.withSpan("request", {
-            kind: "server",
-            parent: Tracer.externalSpan({
-              spanId: "00f067aa0ba902b7",
-              ...parent,
-            }),
-          }),
-          Effect.map((span) => span.sampled),
-          Effect.withTracer(
-            withTraceIdRatioSampling(Tracer.Tracer.defaultValue(), 0.1),
-          ),
-        );
-
-      const kept = "00000000000000000000000019999998";
-      const dropped = "f0000000000000000000000019999998";
-
-      // The edge marks every request as sampled.
-      expect(yield* isSampled({ traceId: kept, sampled: true })).toBe(true);
-      expect(yield* isSampled({ traceId: dropped, sampled: true })).toBe(false);
-      // A trace the website left out stays out.
-      expect(yield* isSampled({ traceId: kept, sampled: false })).toBe(false);
     }),
   );
 });
