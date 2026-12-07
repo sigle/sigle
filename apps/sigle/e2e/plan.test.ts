@@ -1,9 +1,6 @@
 import { startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
 
-/** Posts an account on the Free plan can publish a day, see `PUBLISH_LIMITS`. */
-const FREE_DAILY_PUBLISHES = 1;
-
 test.describe("free plan", () => {
   test("offers Pro once the daily publish limit is reached", async ({
     page,
@@ -31,9 +28,8 @@ test.describe("free plan", () => {
     await expect(dialog.getByText("Daily publish limit reached")).toBeVisible();
 
     await expect(
-      dialog.getByText(
-        `You published ${FREE_DAILY_PUBLISHES} post in the last 24 hours.`,
-      ),
+      // The Free plan allows 1 publish a day, see `PUBLISH_LIMITS`.
+      dialog.getByText("You published once in the last 24 hours."),
     ).toBeVisible();
 
     await expect(

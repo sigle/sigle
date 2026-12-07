@@ -122,9 +122,10 @@ export const PublishReview = ({ onPublish }: PublishReviewProps) => {
           <IconClock size={16} />
           <AlertTitle>Daily publish limit reached</AlertTitle>
           <AlertDescription>
-            You published {publishLimit.used}{" "}
-            {publishLimit.used === 1 ? "post" : "posts"} in the last 24 hours.
-            You can publish again{" "}
+            {/* Publishing an update counts too, so count publishes, not posts. */}
+            You published{" "}
+            {publishLimit.used === 1 ? "once" : `${publishLimit.used} times`} in
+            the last 24 hours. You can publish again{" "}
             {publishLimit.resetsAt === null
               ? "later"
               : formatDistanceToNow(publishLimit.resetsAt, {
