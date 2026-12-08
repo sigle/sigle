@@ -1,0 +1,7 @@
+# Cloudflare static asset headers, see
+# https://developers.cloudflare.com/workers/static-assets/headers/
+
+# Validators and editors running in a browser fetch the schemas from other
+# origins.
+/*
+  Access-Control-Allow-Origin: *
