@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
 import { describe, expect, it, beforeEach, vi } from "vite-plus/test";
 import { EditorFormProvider } from "./EditorFormProvider";
 import { EditorTipTap } from "./EditorTiptap";
@@ -1031,6 +1032,23 @@ describe("editor tiptap - round-trip", () => {
 describe("editor tiptap - editor state", () => {
   beforeEach(() => {
     useEditorStore.setState({ editor: undefined });
+  });
+
+  it("should share the rendered editor in strict mode", async () => {
+    render(
+      <StrictMode>
+        <EditorFormProvider post={{ ...defaultPost, content: "Some content" }}>
+          <EditorTipTap />
+        </EditorFormProvider>
+      </StrictMode>,
+    );
+    await waitForEditor();
+    // The editor of the discarded render is created, then destroyed, on timers.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+
+    expect(useEditorStore.getState().editor?.getText()).toBe("Some content");
   });
 
   it("should update character count", async () => {
