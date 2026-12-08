@@ -79,7 +79,7 @@ Sigle signs posts using **Stacks Signed Structured Data ([SIP-018](https://githu
 2. **Hash the UTF-8 canonical JSON** with SHA-256 to obtain a 32-byte `hash`.
 3. **Build the SIP-018 domain and message Clarity tuples**:
    - **Domain**: `{ name: "Sigle", version: "1", chain-id: u1 }` on mainnet (`u2147483648` on testnet/devnet).
-   - **Message**: `{ action: "publish-post", id: <string-ascii>, title: <string-utf8>, hash: <buff 32> }`.
+   - **Message**: `{ action: "publish-post", id: <string-ascii>, hash: <buff 32> }`.
 4. **Sign with `stx_signStructuredMessage`** and attach the resulting 130-character RSV hex signature as the top-level `signature` property.
 
 Because every field in the signed Clarity tuple is derived deterministically from `{ $schema, content }`, any offline verifier holding only the Arweave JSON can verify the signature without server state. Use `createPostSigningData` and `verifyMetadataSignature` in [`@sigle/sdk`](/developers/sdk/) to guarantee byte-for-byte compatibility.

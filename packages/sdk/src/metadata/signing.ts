@@ -21,7 +21,6 @@ export interface SignablePostMetadata {
   content: {
     id: string;
     author: string;
-    title: string;
   };
   signature?: string;
 }
@@ -39,7 +38,7 @@ export interface CreatePostSigningDataOptions {
 export interface PostSigningData {
   /** SIP-018 domain tuple (`name`, `version`, `chain-id`). */
   domain: TupleCV;
-  /** SIP-018 structured message tuple (`action`, `id`, `title`, `hash`). */
+  /** SIP-018 structured message tuple (`action`, `id`, `hash`). */
   message: TupleCV;
   /** 32-byte SHA-256 digest of the RFC 8785 (JCS) canonical `{ $schema, content }` JSON. */
   contentHash: Uint8Array;
@@ -84,10 +83,6 @@ export function createPostSigningData<T extends SignablePostMetadata>(
     throw new Error("Metadata author is required");
   }
 
-  if (!content.title) {
-    throw new Error("Metadata title is required");
-  }
-
   const authorNetwork = networkForAuthorAddress(content.author);
 
   if (!authorNetwork) {
@@ -120,7 +115,6 @@ export function createPostSigningData<T extends SignablePostMetadata>(
   const message = Cl.tuple({
     action: Cl.stringAscii(POST_SIGNING_ACTION),
     id: Cl.stringAscii(content.id),
-    title: Cl.stringUtf8(content.title),
     hash: Cl.buffer(contentHash),
   });
 

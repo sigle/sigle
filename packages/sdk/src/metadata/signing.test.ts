@@ -45,7 +45,6 @@ describe(createPostSigningData, () => {
       Cl.tuple({
         action: Cl.stringAscii(POST_SIGNING_ACTION),
         id: Cl.stringAscii("post-123"),
-        title: Cl.stringUtf8("Hello 🚀 World"),
         hash: Cl.buffer(expectedHash),
       }),
     );
@@ -128,35 +127,28 @@ describe(createPostSigningData, () => {
     expect(() =>
       createPostSigningData({
         $schema: "",
-        content: { id: "post-1", author: MAINNET_AUTHOR, title: "Title" },
+        content: { id: "post-1", author: MAINNET_AUTHOR },
       }),
     ).toThrow("Metadata $schema is required");
 
     expect(() =>
       createPostSigningData({
         $schema: PostMetadataSchemaId.LATEST,
-        content: { id: "", author: MAINNET_AUTHOR, title: "Title" },
+        content: { id: "", author: MAINNET_AUTHOR },
       }),
     ).toThrow("Metadata id is required");
 
     expect(() =>
       createPostSigningData({
         $schema: PostMetadataSchemaId.LATEST,
-        content: { id: "post-1", author: "", title: "Title" },
+        content: { id: "post-1", author: "" },
       }),
     ).toThrow("Metadata author is required");
 
     expect(() =>
       createPostSigningData({
         $schema: PostMetadataSchemaId.LATEST,
-        content: { id: "post-1", author: MAINNET_AUTHOR, title: "" },
-      }),
-    ).toThrow("Metadata title is required");
-
-    expect(() =>
-      createPostSigningData({
-        $schema: PostMetadataSchemaId.LATEST,
-        content: { id: "post-1", author: "not-a-stacks-address", title: "Hi" },
+        content: { id: "post-1", author: "not-a-stacks-address" },
       }),
     ).toThrow("Metadata author is not a valid Stacks address");
   });

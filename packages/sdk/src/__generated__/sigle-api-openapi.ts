@@ -520,7 +520,7 @@ export interface components {
          */
         contentWarning?: "NSFW" | "SENSITIVE" | "SPOILER";
       };
-      /** @description Stacks SIP-018 structured data signature (130 hexadecimal characters, RSV) over `{ action: "publish-post", id, title, hash }` with domain `{ name: "Sigle", version: "1", "chain-id" }`, where `hash` is the SHA-256 digest of the RFC 8785 (JCS) canonical JSON metadata payload without `signature`. */
+      /** @description Stacks SIP-018 structured data signature (130 hexadecimal characters, RSV) over `{ action: "publish-post", id, hash }` with domain `{ name: "Sigle", version: "1", "chain-id" }`, where `hash` is the SHA-256 digest of the RFC 8785 (JCS) canonical JSON metadata payload without `signature`. */
       signature: string;
     };
     /** @description Full draft belonging to the authenticated user, including Markdown content. */

@@ -52,7 +52,7 @@ const { signature } = await request("stx_signStructuredMessage", {
 
 ## Verify metadata signature
 
-To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes `{ $schema, content }` with RFC 8785 (JCS), hashes it into the SIP-018 Clarity tuple (`{ action: "publish-post", id, title, hash }`), recovers the signer's Stacks address, and checks that the recovered address matches `postMetadata.content.author`. When `network` is omitted, the network (and SIP-018 `chain-id`) is inferred from `postMetadata.content.author` (`SP`/`SM` for mainnet, `ST`/`SN` for testnet); when `network` is provided, cross-network addresses are rejected.
+To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes `{ $schema, content }` with RFC 8785 (JCS), hashes it into the SIP-018 Clarity tuple (`{ action: "publish-post", id, hash }`), recovers the signer's Stacks address, and checks that the recovered address matches `postMetadata.content.author`. When `network` is omitted, the network (and SIP-018 `chain-id`) is inferred from `postMetadata.content.author` (`SP`/`SM` for mainnet, `ST`/`SN` for testnet); when `network` is provided, cross-network addresses are rejected.
 
 It returns a typed `Result` from `better-result` containing the verified Stacks address, public key, and signature on success, or an `InvalidSignatureError` if the signature is missing, malformed, tampered, on the wrong network, or signed by a different wallet than `content.author`.
 

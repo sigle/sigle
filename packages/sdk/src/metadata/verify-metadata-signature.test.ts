@@ -186,7 +186,7 @@ describe(verifyMetadataSignature, () => {
     );
   });
 
-  it("should return InvalidSignatureError when id or title is empty", () => {
+  it("should return InvalidSignatureError when id is empty", () => {
     const signedMetadata = createSignedPostMetadata();
 
     const missingId = verifyMetadataSignature({
@@ -197,16 +197,6 @@ describe(verifyMetadataSignature, () => {
     expect(missingId.isOk()).toBe(false);
     expect(unwrapErr(missingId).message).toBe(
       "Invalid signature: Metadata id is required",
-    );
-
-    const missingTitle = verifyMetadataSignature({
-      ...signedMetadata,
-      content: { ...signedMetadata.content, title: "" },
-    });
-
-    expect(missingTitle.isOk()).toBe(false);
-    expect(unwrapErr(missingTitle).message).toBe(
-      "Invalid signature: Metadata title is required",
     );
   });
 

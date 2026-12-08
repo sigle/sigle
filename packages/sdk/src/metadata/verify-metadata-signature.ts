@@ -71,14 +71,6 @@ export function verifyMetadataSignature<T extends VerifiableMetadata>(
     );
   }
 
-  if (!content.title) {
-    return Result.err(
-      new InvalidSignatureError({
-        error: "Invalid signature: Metadata title is required",
-      }),
-    );
-  }
-
   const authorNetwork = networkForAuthorAddress(author);
 
   if (!authorNetwork) {
