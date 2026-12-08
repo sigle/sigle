@@ -19,7 +19,11 @@ npm install @stacks/common @stacks/encryption @stacks/network @stacks/transactio
 
 ## Sign post metadata
 
-Post metadata is signed with **Stacks SIP-018 structured data** (`stx_signStructuredMessage`). The SDK canonicalizes `{ $schema, content }` using **RFC 8785 (JCS)**, hashes it with SHA-256, and returns the `{ domain, message }` Clarity tuples to pass to the Stacks wallet:
+Post metadata is signed with **Stacks SIP-018 structured data** (`stx_signStructuredMessage`). The SDK canonicalizes `{ $schema, content }` using **RFC 8785 (JCS)**, hashes it with SHA-256, and returns the `{ domain, message }` Clarity tuples to pass to the Stacks wallet. To request signatures from a Stacks browser wallet, install `@stacks/connect`:
+
+```bash
+npm install @stacks/connect
+```
 
 ```tsx
 import {
