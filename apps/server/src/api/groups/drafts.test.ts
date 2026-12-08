@@ -1,9 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  canonicalizeJson,
-  PostMetadataSchemaId,
-  serializeMetadataForSigning,
-} from "@sigle/sdk";
+import { canonicalizeJson, PostMetadataSchemaId } from "@sigle/sdk";
 import { eq } from "drizzle-orm";
 import {
   Deferred,
@@ -65,6 +61,7 @@ import {
   createTestSiwsCredentials,
   createTestUser,
   createTestWalletAddress,
+  signTestPostMetadata,
   signTestSiwsMessage,
 } from "@/test/helpers";
 import { makeTestServerLayer } from "@/test/server";
@@ -1226,15 +1223,15 @@ describe("drafts", () => {
           "does not match metadata author",
         );
 
-        // Signing canonical JCS JSON succeeds even when sent with arbitrary key order.
+        // Signing with SIP-018 over the canonical JCS hash succeeds even when sent with arbitrary key order.
         const canonicalResponse = yield* publishDraftRequest(
           client,
           "draft-order",
           {
             metadata: {
               ...metadataWithoutSignature,
-              signature: signTestSiwsMessage(
-                serializeMetadataForSigning(metadataWithoutSignature),
+              signature: signTestPostMetadata(
+                metadataWithoutSignature,
                 ownerWallet.privateKey,
               ),
             },
@@ -1277,8 +1274,8 @@ describe("drafts", () => {
           {
             metadata: {
               ...forgedAuthorPayload,
-              signature: signTestSiwsMessage(
-                serializeMetadataForSigning(forgedAuthorPayload),
+              signature: signTestPostMetadata(
+                forgedAuthorPayload,
                 ownerWallet.privateKey,
               ),
             },
@@ -1312,8 +1309,8 @@ describe("drafts", () => {
           {
             metadata: {
               ...mainnetPayload,
-              signature: signTestSiwsMessage(
-                serializeMetadataForSigning(mainnetPayload),
+              signature: signTestPostMetadata(
+                mainnetPayload,
                 mainnetWallet.privateKey,
               ),
             },

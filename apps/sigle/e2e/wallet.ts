@@ -1,10 +1,14 @@
 import type { BrowserContext } from "@playwright/test";
+import type { ClarityValue, TupleCV } from "@stacks/transactions";
 import { hashMessage } from "@stacks/encryption";
 import {
+  Cl,
+  ClarityType,
   compressPublicKey,
   getAddressFromPrivateKey,
   privateKeyToPublic,
   signMessageHashRsv,
+  signStructuredData,
 } from "@stacks/transactions";
 import { createHash } from "node:crypto";
 
@@ -54,8 +58,25 @@ export const signMessage = (wallet: TestWallet, message: string): string =>
     privateKey: wallet.privateKey,
   });
 
+/**
+ * Signs SIP-018 structured data the way a Stacks wallet answers
+ * `stx_signStructuredMessage`.
+ */
+export const signStructuredMessage = (
+  wallet: TestWallet,
+  payload: { readonly domain: TupleCV; readonly message: ClarityValue },
+): string =>
+  signStructuredData({
+    domain: payload.domain,
+    message: payload.message,
+    privateKey: wallet.privateKey,
+  });
+
 /** Methods of the wallet API the test wallet answers. */
-export type WalletMethod = "getAddresses" | "stx_signMessage";
+export type WalletMethod =
+  | "getAddresses"
+  | "stx_signMessage"
+  | "stx_signStructuredMessage";
 
 /**
  * JSON-RPC error code of a request the user rejected in their wallet, see
@@ -64,6 +85,7 @@ export type WalletMethod = "getAddresses" | "stx_signMessage";
 const USER_REJECTION = -32_000;
 
 interface WalletRequestParams {
+  readonly domain?: string;
   readonly message?: string;
 }
 
@@ -178,6 +200,26 @@ export const installWallet = async (
       return {
         result: {
           signature: signMessage(wallet, params.message),
+          publicKey: wallet.publicKey,
+        },
+      };
+    }
+
+    if (
+      method === "stx_signStructuredMessage" &&
+      params?.domain !== undefined &&
+      params?.message !== undefined
+    ) {
+      const domain = Cl.deserialize(params.domain);
+      const message = Cl.deserialize(params.message);
+
+      if (domain.type !== ClarityType.Tuple) {
+        throw new Error("Expected a Clarity tuple for SIP-018 domain");
+      }
+
+      return {
+        result: {
+          signature: signStructuredMessage(wallet, { domain, message }),
           publicKey: wallet.publicKey,
         },
       };

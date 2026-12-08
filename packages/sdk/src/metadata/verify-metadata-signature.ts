@@ -1,23 +1,18 @@
 import type { StacksNetworkName } from "@stacks/network";
 import { bytesToHex } from "@stacks/common";
-import { hashMessage, verifyMessageSignatureRsv } from "@stacks/encryption";
+import { hashSha256Sync, verifyMessageSignatureRsv } from "@stacks/encryption";
 import {
   createMessageSignature,
+  encodeStructuredDataBytes,
   publicKeyFromSignatureRsv,
   publicKeyToAddress,
 } from "@stacks/transactions";
 import { Result } from "better-result";
-import { serializeMetadataForSigning } from "./canonicalize.js";
-import { StacksAddressSchema } from "./common.js";
+import type { SignablePostMetadata } from "./signing.js";
 import { InvalidSignatureError } from "./errors.js";
+import { createPostSigningData, networkForAuthorAddress } from "./signing.js";
 
-export interface VerifiableMetadata {
-  $schema: string;
-  content: {
-    author: string;
-  };
-  signature?: string;
-}
+export type VerifiableMetadata = SignablePostMetadata;
 
 export interface VerifyMetadataSignatureOptions {
   /**
@@ -35,18 +30,6 @@ export interface VerifyMetadataSignatureResult {
   publicKey: string;
   signature: string;
 }
-
-const networkForAuthorAddress = (
-  author: string,
-): "mainnet" | "testnet" | undefined => {
-  if (!StacksAddressSchema.safeParse(author).success) {
-    return undefined;
-  }
-
-  return author.startsWith("SP") || author.startsWith("SM")
-    ? "mainnet"
-    : "testnet";
-};
 
 export function verifyMetadataSignature<T extends VerifiableMetadata>(
   metadata: T,
@@ -70,12 +53,28 @@ export function verifyMetadataSignature<T extends VerifiableMetadata>(
     );
   }
 
+  if (!content.id) {
+    return Result.err(
+      new InvalidSignatureError({
+        error: "Invalid signature: Metadata id is required",
+      }),
+    );
+  }
+
   const author = content.author;
 
   if (!author) {
     return Result.err(
       new InvalidSignatureError({
         error: "Invalid signature: Metadata author is required",
+      }),
+    );
+  }
+
+  if (!content.title) {
+    return Result.err(
+      new InvalidSignatureError({
+        error: "Invalid signature: Metadata title is required",
       }),
     );
   }
@@ -107,8 +106,12 @@ export function verifyMetadataSignature<T extends VerifiableMetadata>(
   const targetNetwork = options?.network ?? authorNetwork;
 
   try {
-    const message = serializeMetadataForSigning(metadata);
-    const messageHash = bytesToHex(hashMessage(message));
+    const { domain, message } = createPostSigningData(metadata, {
+      network: targetNetwork,
+    });
+    const encoded = encodeStructuredDataBytes({ domain, message });
+    const messageHashBytes = hashSha256Sync(encoded);
+    const messageHash = bytesToHex(messageHashBytes);
     const stacksSignature = createMessageSignature(signature);
 
     const publicKey = publicKeyFromSignatureRsv(
@@ -120,7 +123,7 @@ export function verifyMetadataSignature<T extends VerifiableMetadata>(
 
     const isSignatureValid = verifyMessageSignatureRsv({
       signature,
-      message,
+      message: messageHashBytes,
       publicKey,
     });
 

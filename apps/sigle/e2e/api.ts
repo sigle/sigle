@@ -2,15 +2,15 @@ import type { APIResponse, BrowserContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import {
   createPostMetadata,
+  createPostSigningData,
   PostMetadataSchemaId,
-  serializeMetadataForSigning,
 } from "@sigle/sdk";
 import { STACKS_TESTNET } from "@stacks/network";
 import { createSiwsMessage } from "sign-in-with-stacks";
 import { z } from "zod";
 import type { TestWallet } from "./wallet";
 import { API_URL, APP_URL } from "./env";
-import { signMessage, TEST_WALLET_ID } from "./wallet";
+import { signMessage, signStructuredMessage, TEST_WALLET_ID } from "./wallet";
 
 /**
  * Sends `data` to the API from the context, with its cookies and its client
@@ -141,7 +141,7 @@ export const publishStory = async (
   await send(context, "POST", `/api/drafts/${id}/publish`, {
     metadata: {
       ...metadata,
-      signature: signMessage(wallet, serializeMetadataForSigning(metadata)),
+      signature: signStructuredMessage(wallet, createPostSigningData(metadata)),
     },
   });
 

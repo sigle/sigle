@@ -1,10 +1,13 @@
 import type { Result } from "better-result";
 import { bytesToHex } from "@stacks/common";
 import { hashMessage } from "@stacks/encryption";
+import { ChainId } from "@stacks/network";
 import {
+  Cl,
   privateKeyToPublic,
   publicKeyToAddress,
   signMessageHashRsv,
+  signStructuredData,
 } from "@stacks/transactions";
 import { matchError } from "better-result";
 import { describe, expect, it } from "vite-plus/test";
@@ -13,6 +16,11 @@ import type { VerifyMetadataSignatureResult } from "./verify-metadata-signature.
 import { serializeMetadataForSigning } from "./canonicalize.js";
 import { PostMetadataSchemaId } from "./config.js";
 import { InvalidSignatureError } from "./errors.js";
+import {
+  createPostSigningData,
+  POST_SIGNING_DOMAIN_NAME,
+  POST_SIGNING_DOMAIN_VERSION,
+} from "./signing.js";
 import { verifyMetadataSignature } from "./verify-metadata-signature.js";
 
 // Consistent test private key (valid 32-byte hex + compressed byte)
@@ -56,11 +64,11 @@ function createSignedPostMetadata(
     },
   };
 
-  const message = serializeMetadataForSigning(metadataWithoutSignature);
-  const messageHash = bytesToHex(hashMessage(message));
+  const { domain, message } = createPostSigningData(metadataWithoutSignature);
 
-  const signature = signMessageHashRsv({
-    messageHash,
+  const signature = signStructuredData({
+    domain,
+    message,
     privateKey,
   });
 
@@ -149,7 +157,7 @@ describe(verifyMetadataSignature, () => {
         id: "post-test-123",
         author: EXPECTED_MAINNET_ADDRESS,
         title: "Hello World",
-        content: "# Content here",
+        body: "# Content here",
       },
     };
 
@@ -175,6 +183,30 @@ describe(verifyMetadataSignature, () => {
     expect(result.isOk()).toBe(false);
     expect(unwrapErr(result).message).toBe(
       "Invalid signature: Metadata $schema is required",
+    );
+  });
+
+  it("should return InvalidSignatureError when id or title is empty", () => {
+    const signedMetadata = createSignedPostMetadata();
+
+    const missingId = verifyMetadataSignature({
+      ...signedMetadata,
+      content: { ...signedMetadata.content, id: "" },
+    });
+
+    expect(missingId.isOk()).toBe(false);
+    expect(unwrapErr(missingId).message).toBe(
+      "Invalid signature: Metadata id is required",
+    );
+
+    const missingTitle = verifyMetadataSignature({
+      ...signedMetadata,
+      content: { ...signedMetadata.content, title: "" },
+    });
+
+    expect(missingTitle.isOk()).toBe(false);
+    expect(unwrapErr(missingTitle).message).toBe(
+      "Invalid signature: Metadata title is required",
     );
   });
 
@@ -205,21 +237,113 @@ describe(verifyMetadataSignature, () => {
   it("should return InvalidSignatureError when content is tampered", () => {
     const signedMetadata = createSignedPostMetadata();
 
-    const tamperedMetadata: PostMetadata = {
+    const tamperedTitle = verifyMetadataSignature({
       ...signedMetadata,
       content: {
         ...signedMetadata.content,
         title: "Tampered Title",
       },
+    });
+
+    expect(tamperedTitle.isOk()).toBe(false);
+    expect(unwrapErr(tamperedTitle)).toBeInstanceOf(InvalidSignatureError);
+    expect(unwrapErr(tamperedTitle).message).toBe(
+      "Invalid signature: Recovered address does not match metadata author",
+    );
+
+    const tamperedBody = verifyMetadataSignature({
+      ...signedMetadata,
+      content: {
+        ...signedMetadata.content,
+        body: "# Tampered body",
+      },
+    });
+
+    expect(tamperedBody.isOk()).toBe(false);
+    expect(unwrapErr(tamperedBody).message).toBe(
+      "Invalid signature: Recovered address does not match metadata author",
+    );
+  });
+
+  it("should reject a plain stx_signMessage signature over canonical JSON", () => {
+    const metadataWithoutSignature = {
+      $schema: PostMetadataSchemaId.LATEST,
+      content: {
+        id: "post-test-123",
+        author: EXPECTED_MAINNET_ADDRESS,
+        title: "Hello World",
+        body: "# Content here",
+      },
     };
 
-    const result = verifyMetadataSignature(tamperedMetadata);
+    const plainSignature = signMessageHashRsv({
+      messageHash: bytesToHex(
+        hashMessage(serializeMetadataForSigning(metadataWithoutSignature)),
+      ),
+      privateKey: TEST_PRIVATE_KEY,
+    });
+
+    const result = verifyMetadataSignature({
+      ...metadataWithoutSignature,
+      signature: plainSignature,
+    });
 
     expect(result.isOk()).toBe(false);
+    expect(unwrapErr(result).message).toBe(
+      "Invalid signature: Recovered address does not match metadata author",
+    );
+  });
 
-    const err = unwrapErr(result);
-    expect(err).toBeInstanceOf(InvalidSignatureError);
-    expect(err.message).toBe(
+  it("should reject a SIP-018 signature signed for a different domain or chain-id", () => {
+    const metadataWithoutSignature = {
+      $schema: PostMetadataSchemaId.LATEST,
+      content: {
+        id: "post-test-123",
+        author: EXPECTED_MAINNET_ADDRESS,
+        title: "Hello World",
+        body: "# Content here",
+      },
+    };
+
+    const { message } = createPostSigningData(metadataWithoutSignature);
+
+    const wrongDomainSignature = signStructuredData({
+      domain: Cl.tuple({
+        name: Cl.stringAscii("OtherApp"),
+        version: Cl.stringAscii(POST_SIGNING_DOMAIN_VERSION),
+        "chain-id": Cl.uint(ChainId.Mainnet),
+      }),
+      message,
+      privateKey: TEST_PRIVATE_KEY,
+    });
+
+    const wrongDomainResult = verifyMetadataSignature({
+      ...metadataWithoutSignature,
+      signature: wrongDomainSignature,
+    });
+
+    expect(wrongDomainResult.isOk()).toBe(false);
+    expect(unwrapErr(wrongDomainResult).message).toBe(
+      "Invalid signature: Recovered address does not match metadata author",
+    );
+
+    const wrongChainSignature = signStructuredData({
+      domain: Cl.tuple({
+        name: Cl.stringAscii(POST_SIGNING_DOMAIN_NAME),
+        version: Cl.stringAscii(POST_SIGNING_DOMAIN_VERSION),
+        "chain-id": Cl.uint(ChainId.Testnet),
+      }),
+      message,
+      privateKey: TEST_PRIVATE_KEY,
+    });
+
+    const wrongChainResult = verifyMetadataSignature({
+      ...metadataWithoutSignature,
+      signature: wrongChainSignature,
+    });
+
+    expect(wrongChainResult.isOk()).toBe(false);
+    expect(unwrapErr(wrongChainResult).message).toBe(
       "Invalid signature: Recovered address does not match metadata author",
     );
   });
@@ -245,7 +369,7 @@ describe(verifyMetadataSignature, () => {
         id: "post-test-123",
         author: EXPECTED_MAINNET_ADDRESS,
         title: "Hello World",
-        content: "# Content here",
+        body: "# Content here",
       },
       signature: "not-a-valid-hex-signature",
     };
@@ -325,7 +449,11 @@ describe(verifyMetadataSignature, () => {
   it("should support exhaustive pattern matching with better-result matchError", () => {
     const unsignedMetadata = {
       $schema: PostMetadataSchemaId.LATEST,
-      content: { id: "test", author: EXPECTED_MAINNET_ADDRESS },
+      content: {
+        id: "test",
+        author: EXPECTED_MAINNET_ADDRESS,
+        title: "Hello",
+      },
     };
 
     const result = verifyMetadataSignature(unsignedMetadata);

@@ -23,7 +23,7 @@ export const SignatureSchema = z
   })
   .meta({
     description:
-      "Stacks wallet signature over the RFC 8785 (JCS) canonical JSON metadata payload without `signature`, 130 hexadecimal characters (RSV).",
+      'Stacks SIP-018 structured data signature (130 hexadecimal characters, RSV) over `{ action: "publish-post", id, title, hash }` with domain `{ name: "Sigle", version: "1", "chain-id" }`, where `hash` is the SHA-256 digest of the RFC 8785 (JCS) canonical JSON metadata payload without `signature`.',
   });
 
 // BCP 47 language tags: a language, an optional script, an optional region and

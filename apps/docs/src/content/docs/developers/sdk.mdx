@@ -1,9 +1,9 @@
 ---
 title: "@sigle/sdk"
-description: Install and use @sigle/sdk to create, canonicalize, and verify Sigle post metadata and call the API with full TypeScript types.
+description: Install and use @sigle/sdk to create, prepare SIP-018 signing payloads, and verify Sigle post metadata and call the API with full TypeScript types.
 ---
 
-`@sigle/sdk` provides Zod schemas, RFC 8785 (JCS) canonical signing and verification helpers, protocol constants, bundled JSON Schemas, and generated OpenAPI TypeScript types for the Sigle API.
+`@sigle/sdk` provides Zod schemas, SIP-018 structured signing and verification helpers over RFC 8785 (JCS) canonical JSON, protocol constants, bundled JSON Schemas, and generated OpenAPI TypeScript types for the Sigle API.
 
 ## Installation
 
@@ -19,14 +19,15 @@ npm install @stacks/common @stacks/encryption @stacks/network @stacks/transactio
 
 ## Sign post metadata
 
-Post metadata is signed over its **RFC 8785 (JCS)** canonical JSON representation without the `signature` field (object keys recursively sorted by UTF-16 code unit order, no insignificant whitespace). Use `createPostMetadata` to validate your payload and `serializeMetadataForSigning` to produce the exact message string to pass to the Stacks wallet:
+Post metadata is signed with **Stacks SIP-018 structured data** (`stx_signStructuredMessage`). The SDK canonicalizes `{ $schema, content }` using **RFC 8785 (JCS)**, hashes it with SHA-256, and returns the `{ domain, message }` Clarity tuples to pass to the Stacks wallet:
 
 ```tsx
 import {
   createPostMetadata,
+  createPostSigningData,
   PostMetadataSchemaId,
-  serializeMetadataForSigning,
 } from "@sigle/sdk";
+import { request } from "@stacks/connect";
 
 const metadata = createPostMetadata({
   $schema: PostMetadataSchemaId.LATEST,
@@ -39,15 +40,19 @@ const metadata = createPostMetadata({
   },
 });
 
-const message = serializeMetadataForSigning(metadata);
-// Sign `message` with a Stacks wallet (`stx_signMessage`), then attach `signature`.
+const { domain, message } = createPostSigningData(metadata);
+const { signature } = await request("stx_signStructuredMessage", {
+  domain,
+  message,
+});
+// Attach `signature` to `metadata` before publishing.
 ```
 
 `createPostMetadata` throws a `ValidationError` if the payload does not match `PostMetadataSchema`. If you prefer non-throwing validation, use `PostMetadataSchema.safeParse(...)`, `UnsignedPostMetadataSchema`, or `SignedPostMetadataSchema` directly.
 
 ## Verify metadata signature
 
-To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes `{ $schema, content }` with RFC 8785 (JCS), recovers the signer's Stacks address, and checks that the recovered address matches `postMetadata.content.author`. When `network` is omitted, the network is inferred from `postMetadata.content.author` (`SP`/`SM` for mainnet, `ST`/`SN` for testnet); when `network` is provided, cross-network addresses are rejected.
+To verify the cryptographic signature of post metadata, use the `verifyMetadataSignature` function. It canonicalizes `{ $schema, content }` with RFC 8785 (JCS), hashes it into the SIP-018 Clarity tuple (`{ action: "publish-post", id, title, hash }`), recovers the signer's Stacks address, and checks that the recovered address matches `postMetadata.content.author`. When `network` is omitted, the network (and SIP-018 `chain-id`) is inferred from `postMetadata.content.author` (`SP`/`SM` for mainnet, `ST`/`SN` for testnet); when `network` is provided, cross-network addresses are rejected.
 
 It returns a typed `Result` from `better-result` containing the verified Stacks address, public key, and signature on success, or an `InvalidSignatureError` if the signature is missing, malformed, tampered, on the wrong network, or signed by a different wallet than `content.author`.
 
@@ -99,5 +104,7 @@ import postSchema from "@sigle/sdk/jsonschemas/posts/1.0.0.json" with { type: "j
 | `ContentWarning`                                    | Supported content warning values (`NSFW`, `SENSITIVE`, `SPOILER`).                |
 | `ArweaveTags`                                       | Arweave tag names used on Sigle transactions (`App-Name`, `Author`, `Post-Id`).   |
 | `TEG_NFT_ASSET_IDENTIFIER`                          | Stacks mainnet asset identifier for The Explorer Guild NFT collection.            |
+| `createPostSigningData`                             | Builds the SIP-018 `{ domain, message, contentHash }` signing payload for a post. |
+| `serializeMetadataForSigning`                       | Serializes `{ $schema, content }` as RFC 8785 (JCS) canonical JSON.               |
 | `canonicalizeJson`                                  | General RFC 8785 (JCS) JSON canonicalizer.                                        |
 | `parseSTX` / `formatSTX` / `parseBTC` / `formatBTC` | Unit conversion helpers between human-readable strings and base units (`bigint`). |
