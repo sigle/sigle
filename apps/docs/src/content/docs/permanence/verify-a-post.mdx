@@ -59,9 +59,9 @@ shasum -a 256 post.json
 
 **Verify the Bitcoin OpenTimestamps proof**
 
-Download the `.ots` file via **Download .ots** (or fetch `https://arweave.net/<ots-tx-id>` as `post.json.ots`). Each archived proof is anchored to a confirmed Bitcoin block, which you can verify in either of two ways:
+Download the `.ots` file via **Download .ots** (make sure the saved file ends in `.ots`, such as `post.json.ots`, or fetch it with `curl -L "https://arweave.net/<ots-tx-id>" -o post.json.ots`). Each archived proof is anchored to a confirmed Bitcoin block, which you can verify in either of two ways:
 
-- **In the browser**: open [opentimestamps.org](https://opentimestamps.org), drop `post.json.ots` and `post.json` into the verifier, and confirm the reported Bitcoin block height and timestamp.
+- **In the browser**: open [opentimestamps.org](https://opentimestamps.org), drop `post.json.ots` into the verifier first, then drop `post.json` when prompted for the stamped file to see the confirmed Bitcoin block height and date.
 - **From the command line**: run the official OpenTimestamps CLI (`opentimestamps-client`):
 
 ```bash
