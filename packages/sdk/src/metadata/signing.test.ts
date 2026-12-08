@@ -1,53 +1,97 @@
-import { utf8ToBytes } from "@stacks/common";
+import { bytesToHex, hexToBytes } from "@stacks/common";
 import { hashSha256Sync } from "@stacks/encryption";
-import { ChainId } from "@stacks/network";
-import { Cl } from "@stacks/transactions";
-import { describe, expect, it } from "vite-plus/test";
-import { serializeMetadataForSigning } from "./canonicalize.js";
-import { PostMetadataSchemaId } from "./config.js";
 import {
-  createPostSigningData,
-  POST_SIGNING_ACTION,
-  POST_SIGNING_DOMAIN_NAME,
-  POST_SIGNING_DOMAIN_VERSION,
-} from "./signing.js";
+  Cl,
+  encodeStructuredDataBytes,
+  serializeCVBytes,
+} from "@stacks/transactions";
+import { describe, expect, it } from "vite-plus/test";
+import { PostMetadataSchemaId } from "./config.js";
+import { createPostSigningData } from "./signing.js";
 
 const MAINNET_AUTHOR = "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39";
 const TESTNET_AUTHOR = "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W";
 
 describe(createPostSigningData, () => {
-  it("builds the minimal SIP-018 domain and message tuples for mainnet", () => {
-    const metadata = {
-      $schema: PostMetadataSchemaId.LATEST,
+  it("pins the v1.0.0 SIP-018 protocol encoding for mainnet and testnet", () => {
+    const mainnetMetadata = {
+      $schema: "https://json-schemas.sigle.io/posts/1.0.0.json",
       content: {
-        id: "post-123",
+        id: "post-test-123",
         author: MAINNET_AUTHOR,
-        title: "Hello 🚀 World",
+        title: "Hello World",
         body: "# Content here",
       },
     };
 
-    const { domain, message, contentHash } = createPostSigningData(metadata);
+    const mainnet = createPostSigningData(mainnetMetadata);
 
-    const expectedHash = hashSha256Sync(
-      utf8ToBytes(serializeMetadataForSigning(metadata)),
+    expect(bytesToHex(mainnet.contentHash)).toBe(
+      "58458b9a2b4c1108c71651fcd95c8374846b5b8cf26cddfa24e9dfe327ebb2af",
     );
-
-    expect(contentHash).toStrictEqual(expectedHash);
-    expect(domain).toStrictEqual(
+    expect(mainnet.domain).toStrictEqual(
       Cl.tuple({
-        name: Cl.stringAscii(POST_SIGNING_DOMAIN_NAME),
-        version: Cl.stringAscii(POST_SIGNING_DOMAIN_VERSION),
-        "chain-id": Cl.uint(ChainId.Mainnet),
+        name: Cl.stringAscii("Sigle"),
+        version: Cl.stringAscii("1"),
+        "chain-id": Cl.uint(1),
       }),
     );
-    expect(message).toStrictEqual(
+    expect(mainnet.message).toStrictEqual(
       Cl.tuple({
-        action: Cl.stringAscii(POST_SIGNING_ACTION),
-        id: Cl.stringAscii("post-123"),
-        hash: Cl.buffer(expectedHash),
+        action: Cl.stringAscii("publish-post"),
+        id: Cl.stringAscii("post-test-123"),
+        hash: Cl.buffer(
+          hexToBytes(
+            "58458b9a2b4c1108c71651fcd95c8374846b5b8cf26cddfa24e9dfe327ebb2af",
+          ),
+        ),
       }),
     );
+    expect(bytesToHex(serializeCVBytes(mainnet.domain))).toBe(
+      "0c0000000308636861696e2d69640100000000000000000000000000000001046e616d650d000000055369676c650776657273696f6e0d0000000131",
+    );
+    expect(bytesToHex(serializeCVBytes(mainnet.message))).toBe(
+      "0c0000000306616374696f6e0d0000000c7075626c6973682d706f73740468617368020000002058458b9a2b4c1108c71651fcd95c8374846b5b8cf26cddfa24e9dfe327ebb2af0269640d0000000d706f73742d746573742d313233",
+    );
+    expect(
+      bytesToHex(
+        hashSha256Sync(
+          encodeStructuredDataBytes({
+            domain: mainnet.domain,
+            message: mainnet.message,
+          }),
+        ),
+      ),
+    ).toBe("1f1dd9a191396a3ec034dad905003762e09e9e5f9f19abc8df47e25795c1f3d6");
+
+    const testnetMetadata = {
+      $schema: "https://json-schemas.sigle.io/posts/1.0.0.json",
+      content: {
+        id: "post-test-123",
+        author: TESTNET_AUTHOR,
+        title: "Hello World",
+        body: "# Content here",
+      },
+    };
+
+    const testnet = createPostSigningData(testnetMetadata);
+
+    expect(bytesToHex(testnet.contentHash)).toBe(
+      "10995b13bdbe1c9acf891e515014bbc82e77f4fa1005f1a23507329cd11f3eac",
+    );
+    expect(bytesToHex(serializeCVBytes(testnet.domain))).toBe(
+      "0c0000000308636861696e2d69640100000000000000000000000080000000046e616d650d000000055369676c650776657273696f6e0d0000000131",
+    );
+    expect(
+      bytesToHex(
+        hashSha256Sync(
+          encodeStructuredDataBytes({
+            domain: testnet.domain,
+            message: testnet.message,
+          }),
+        ),
+      ),
+    ).toBe("0cbc8771d1b5e375bc622fd6615e0716e88b8488dcf5e325c2deb6159ab0b72b");
   });
 
   it.each(["testnet", "devnet", "mocknet"] as const)(
@@ -67,9 +111,9 @@ describe(createPostSigningData, () => {
 
       expect(domain).toStrictEqual(
         Cl.tuple({
-          name: Cl.stringAscii(POST_SIGNING_DOMAIN_NAME),
-          version: Cl.stringAscii(POST_SIGNING_DOMAIN_VERSION),
-          "chain-id": Cl.uint(ChainId.Testnet),
+          name: Cl.stringAscii("Sigle"),
+          version: Cl.stringAscii("1"),
+          "chain-id": Cl.uint(2_147_483_648),
         }),
       );
     },

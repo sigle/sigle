@@ -79,6 +79,75 @@ function createSignedPostMetadata(
 }
 
 describe(verifyMetadataSignature, () => {
+  it("verifies pinned v1.0.0 SIP-018 protocol test vectors (mainnet and testnet)", () => {
+    // Frozen signatures generated from TEST_PRIVATE_KEY over the v1.0.0
+    // SIP-018 format: domain { name: "Sigle", version: "1", chain-id } and
+    // message { action: "publish-post", id, hash: sha256(JCS({ $schema, content })) }.
+    // Do not regenerate these values unless intentionally breaking Arweave
+    // post compatibility.
+    const mainnetVector = {
+      $schema: "https://json-schemas.sigle.io/posts/1.0.0.json",
+      content: {
+        id: "post-test-123",
+        author: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
+        title: "Hello World",
+        body: "# Content here",
+      },
+      signature:
+        "00a51fb8c3e2380749bf99fc815d985e6f9c3ffa9fece745ee429742f425781c511fb9d77880f5b4ab67c1f91e27bba9798998655e31f3bfff9f24253752471b01",
+    };
+
+    const mainnetResult = verifyMetadataSignature(mainnetVector, {
+      network: "mainnet",
+    });
+
+    expect(mainnetResult.isOk()).toBe(true);
+    expect(mainnetResult.unwrap()).toStrictEqual<VerifyMetadataSignatureResult>(
+      {
+        recoveredAddress: "SP2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8JF7TC39",
+        publicKey: TEST_PUBLIC_KEY,
+        signature: mainnetVector.signature,
+      },
+    );
+    expect(
+      signStructuredData({
+        ...createPostSigningData(mainnetVector),
+        privateKey: TEST_PRIVATE_KEY,
+      }),
+    ).toBe(mainnetVector.signature);
+
+    const testnetVector = {
+      $schema: "https://json-schemas.sigle.io/posts/1.0.0.json",
+      content: {
+        id: "post-test-123",
+        author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+        title: "Hello World",
+        body: "# Content here",
+      },
+      signature:
+        "96fdc34266c67be2099b9dd9e32be37835d967c3b4587e024006c660c2d05d2a082c37a72e53f21d3cca90a4f1566f4f04f83c1331a3334dc62b1ab854f8528a01",
+    };
+
+    const testnetResult = verifyMetadataSignature(testnetVector, {
+      network: "testnet",
+    });
+
+    expect(testnetResult.isOk()).toBe(true);
+    expect(testnetResult.unwrap()).toStrictEqual<VerifyMetadataSignatureResult>(
+      {
+        recoveredAddress: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+        publicKey: TEST_PUBLIC_KEY,
+        signature: testnetVector.signature,
+      },
+    );
+    expect(
+      signStructuredData({
+        ...createPostSigningData(testnetVector),
+        privateKey: TEST_PRIVATE_KEY,
+      }),
+    ).toBe(testnetVector.signature);
+  });
+
   it("should verify valid mainnet signature by inferring network from author", () => {
     const signedMetadata = createSignedPostMetadata();
 
