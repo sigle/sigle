@@ -76,23 +76,14 @@ COPY --from=installer --chown=node:node /app/apps/sigle/.next/standalone ./
 COPY --from=installer --chown=node:node /app/apps/sigle/.next/static ./apps/sigle/.next/static
 COPY --from=installer --chown=node:node /app/apps/sigle/public ./apps/sigle/public
 
-# V8 compile cache of the server's modules, so a start (every wake from
-# Railway's app sleeping) reads compiled code instead of compiling it again.
-# Written by starting the server once and loading its routes, as `node`: Node
-# keys the cache by uid. The routes call the server itself as the API, which
-# answers 404, so the build reaches neither the API nor PostHog. The pages it
-# rendered are dropped, so the image keeps only the build's.
+# Node reuses the code compiled here instead of compiling the server again on
+# every start, see warmup.mjs. The cache is kept per user, so it is written
+# as `node`, which runs the server.
 ENV NODE_COMPILE_CACHE=/app/.cache/node-compile
 RUN mkdir -p /app/.cache && chown node:node /app/.cache
+COPY --chown=node:node apps/sigle/warmup.mjs ./apps/sigle/warmup.mjs
 USER node
-RUN API_INTERNAL_URL=http://127.0.0.1:3000/warmup node apps/sigle/server.js & server=$!; \
-    for i in $(seq 100); do wget -qO /dev/null http://127.0.0.1:3000/health && break; sleep 0.1; done; \
-    for path in / /p/warmup /u/warmup /p/new /dashboard; do \
-      wget -qO /dev/null "http://127.0.0.1:3000$path"; \
-    done; \
-    kill -TERM $server; wait $server; \
-    rm -rf apps/sigle/.next/server/route-cache && \
-    test -n "$(ls -A /app/.cache/node-compile)"
+RUN node apps/sigle/warmup.mjs
 
 EXPOSE 3000
 CMD ["node", "apps/sigle/server.js"]
