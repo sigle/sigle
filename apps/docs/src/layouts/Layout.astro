@@ -76,13 +76,22 @@ const isHome = Astro.url.pathname === "/";
       )
     }
     <ClientRouter />
-    <!-- data-spa="auto" counts the client router's navigations as page views -->
     <script
       is:inline
       src="https://cdn.usefathom.com/script.js"
       data-site="SWRRJQGT"
-      data-spa="auto"
+      data-auto="false"
       defer></script>
+    <script>
+      // Count the first load and each client router navigation once, after the
+      // new page is in place. Fathom's SPA mode would also count heading links,
+      // and record the page being left on Back.
+      document.addEventListener("astro:page-load", () => {
+        (
+          window as Window & { fathom?: { trackPageview(): void } }
+        ).fathom?.trackPageview();
+      });
+    </script>
   </head>
   <body class="flex min-h-screen flex-col">
     <slot />
