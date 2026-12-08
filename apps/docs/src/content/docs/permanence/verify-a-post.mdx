@@ -1,0 +1,101 @@
+---
+title: Verify a Post Yourself
+description: Independently verify a Sigle post's Arweave archive, SHA-256 digest, Bitcoin OpenTimestamps proof, and Stacks SIP-018 signature.
+---
+
+Every published post on Sigle includes a provenance panel so readers can independently verify three things without trusting Sigle:
+
+- **Integrity**: the file archived on Arweave matches the SHA-256 digest anchored on Bitcoin.
+- **Timestamp**: verifiable proof of when the post existed, anchored to a Bitcoin block.
+- **Authorship**: the exact post metadata and Markdown body were signed by the author's Stacks wallet.
+
+## Step-by-step verification
+
+<Steps>
+
+<Step>
+
+**Open the provenance details on the post**
+
+Scroll to the provenance section on any published Sigle post and expand **Verify it yourself**. You will see:
+
+- **Arweave transaction**: the transaction ID of the signed post JSON and a **View on Arweave** link.
+- **SHA-256**: the hex SHA-256 digest of the exact JSON bytes uploaded to Arweave.
+- **OpenTimestamps proof**: once anchored on Bitcoin, the Arweave transaction ID of the `.ots` file and a **Download .ots** link.
+
+</Step>
+
+<Step>
+
+**Download the raw post JSON from Arweave**
+
+Click **View on Arweave** to inspect the raw JSON in your browser, or download it directly from any Arweave gateway:
+
+```bash
+curl -L "https://arweave.net/<arweave-tx-id>" -o post.json
+```
+
+<Callout>
+  Keep the exact raw bytes returned by the gateway — do not reformat or
+  pretty-print `post.json`, as the SHA-256 hash and `.ots` proof commit to the
+  exact uploaded file.
+</Callout>
+
+</Step>
+
+<Step>
+
+**Verify the SHA-256 digest**
+
+Compute the SHA-256 hash of `post.json` locally and confirm it matches the **SHA-256** value shown on the post:
+
+```bash
+shasum -a 256 post.json
+```
+
+</Step>
+
+<Step>
+
+**Verify the Bitcoin OpenTimestamps proof**
+
+Download the `.ots` file via **Download .ots** (or fetch `https://arweave.net/<ots-tx-id>` as `post.json.ots`). Each archived proof is anchored to a confirmed Bitcoin block, which you can verify in either of two ways:
+
+- **In the browser**: open [opentimestamps.org](https://opentimestamps.org), drop `post.json.ots` and `post.json` into the verifier, and confirm the reported Bitcoin block height and timestamp.
+- **From the command line**: run the official OpenTimestamps CLI (`opentimestamps-client`):
+
+```bash
+ots verify post.json.ots
+```
+
+</Step>
+
+<Step>
+
+**Verify the author's Stacks SIP-018 signature**
+
+Confirm offline that the `signature` field in `post.json` was produced by `content.author` using [`@sigle/sdk`](/developers/sdk):
+
+```ts
+import { readFileSync } from "node:fs";
+import { verifyMetadataSignature } from "@sigle/sdk";
+
+const postMetadata = JSON.parse(readFileSync("post.json", "utf8"));
+const result = verifyMetadataSignature(postMetadata);
+
+if (result.isErr()) {
+  throw new Error(result.error.message);
+}
+
+console.log("Verified author:", result.value.recoveredAddress);
+```
+
+`verifyMetadataSignature` canonicalizes `{ $schema, content }` with RFC 8785, builds the SIP-018 `{ action: "publish-post", id, hash }` tuple, recovers the signing Stacks address, and checks that it matches `content.author` on the expected network.
+
+</Step>
+
+</Steps>
+
+## Verifying previous versions
+
+If a post has been edited after publishing, expand **Verify it yourself** and look under **Previous versions** (`v1`, `v2`, …). Each earlier revision is stored in its own Arweave transaction with its own Bitcoin OpenTimestamps proof, and can be downloaded and verified using the exact same steps above.

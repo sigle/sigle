@@ -1,0 +1,62 @@
+---
+title: How Sigle Works
+description: Learn how Sigle combines Stacks SIP-018 signatures, Arweave permanent storage, and Bitcoin OpenTimestamps proofs.
+---
+
+Sigle is built so your writing does not depend on any single server staying online. Every published post combines three independent cryptographic guarantees: a **Stacks SIP-018 signature**, permanent storage on **Arweave**, and a **Bitcoin OpenTimestamps** proof.
+
+## Publishing lifecycle
+
+```mermaid
+sequenceDiagram
+    participant Writer as Writer & Stacks Wallet
+    participant Sigle as Sigle API & Workers
+    participant Arweave as Arweave
+    participant OTS as OpenTimestamps & Bitcoin
+
+    Writer->>Writer: Sign SIP-018 structured message<br/>(action, post id, SHA-256 hash)
+    Writer->>Sigle: Submit signed post JSON
+    Sigle->>Sigle: Validate schema & signature
+    Sigle->>Arweave: Archive signed JSON<br/>(App-Name, Author, Post-Id)
+    Sigle->>OTS: Submit SHA-256 digest of uploaded JSON
+    OTS-->>Sigle: Bitcoin block confirmation (typically a few hours)
+    Sigle->>Arweave: Archive .ots proof<br/>(Original-Tx, Type)
+```
+
+## 1. Cryptographic authorship (Stacks SIP-018)
+
+When you publish a post, your Stacks wallet signs a human-readable **SIP-018 structured message** containing three fields:
+
+- `action`: `"publish-post"`
+- `id`: your post's permanent identifier
+- `hash`: the SHA-256 digest of the canonical post metadata JSON (`{ $schema, content }`)
+
+Because this is an off-chain wallet signature, publishing requires no STX tokens and no gas fees. Anyone holding the published JSON can recompute the hash, recover the signing Stacks address offline, and confirm it matches `content.author` — nobody, including Sigle, can forge a post under your address or silently alter your words.
+
+## 2. Permanent storage and revisions (Arweave)
+
+After verifying your signature, Sigle uploads the signed JSON document permanently to **Arweave**, tagged with `App-Name`, `Author`, and `Post-Id`.
+
+- **Revisions**: Editing a published post signs and archives a brand-new Arweave transaction sharing the same `Author` and `Post-Id`. Sigle displays the latest revision on your blog and links every earlier version in the post's provenance drawer.
+- **Hiding a post**: You can hide a story from your Sigle blog, profile, and RSS feed at any time, but the signed record on Arweave remains permanent.
+
+## 3. Verifiable timestamps (Bitcoin OpenTimestamps)
+
+Right after archiving your post on Arweave, Sigle submits the SHA-256 hash of the uploaded JSON to **OpenTimestamps**, which anchors it to a Bitcoin block (usually within a few hours).
+
+Once confirmed on Bitcoin, Sigle verifies the proof and archives the `.ots` file permanently on Arweave (`Original-Tx` pointing to the post transaction), giving you verifiable proof of when the post existed. Every published revision receives its own Bitcoin timestamp proof.
+
+## What happens if Sigle shuts down?
+
+Your published writing stays online and verifiable:
+
+- **Full content**: The complete Markdown body, title, tags, metadata, and signature live on Arweave and can be fetched from any Arweave gateway.
+- **Authorship**: Your SIP-018 signature can be verified offline using only the Arweave JSON file.
+- **Timestamp**: Your `.ots` proof can be checked against the Bitcoin blockchain without contacting Sigle.
+
+<Callout type="idea">
+  Want to test this on a live post? Follow the step-by-step walkthrough in
+  [Verify a post yourself](/permanence/verify-a-post), or see the exact schema
+  and tag specification in [Post metadata & Arweave
+  format](/developers/protocol-and-schemas).
+</Callout>
