@@ -1,0 +1,16 @@
+{
+  "name": "@sigle/json-schemas",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "rm -rf dist && cp -R public dist && cp -R node_modules/@sigle/sdk/jsonschemas/. dist/",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
+  },
+  "dependencies": {
+    "@sigle/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}

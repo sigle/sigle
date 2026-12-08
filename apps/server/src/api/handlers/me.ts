@@ -47,10 +47,15 @@ export const getLimits = Effect.gen(function* () {
   const db = yield* Database;
   const now = new Date();
 
-  const publish = yield* findUserPublishUsage(db, { userId: user.id, now });
+  const limit = PUBLISH_LIMITS[user.plan];
+  const publish = yield* findUserPublishUsage(db, {
+    userId: user.id,
+    now,
+    limit,
+  });
 
   return {
-    publish: toDailyLimit(PUBLISH_LIMITS[user.plan], publish),
+    publish: toDailyLimit(limit, publish),
     publishMaxBytes: PUBLISH_MAX_BYTES[user.plan],
   };
 });

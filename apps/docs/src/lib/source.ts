@@ -34,3 +34,9 @@ export const docsLlms = llms(source, {
 
 ${await page.data.getText("processed")}`,
 });
+
+/**
+ * The path of a page's share image under `/og/`, without `.png`: like
+ * `writing/getting-started`, and `index` for `/`
+ */
+export const ogImageSlug = (slugs: Array<string>) => slugs.join("/") || "index";
