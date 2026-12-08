@@ -109,7 +109,7 @@ pnpm --filter=@sigle/docs preview
 
 ## JSON Schemas
 
-The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. `apps/json-schemas` serves the schemas the SDK generates (`packages/sdk/jsonschemas`) from a Cloudflare Worker (`sigle-json-schemas`) as static assets on `json-schemas.sigle.io`, configured by [`apps/json-schemas/wrangler.jsonc`](../apps/json-schemas/wrangler.jsonc). Its build copies them to `dist`, with a `_headers` file that lets browsers fetch them from any origin.
+The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. `apps/json-schemas` serves the schemas the SDK generates (`packages/sdk/jsonschemas`) from a Cloudflare Worker (`sigle-schemas`) as static assets on `json-schemas.sigle.io`, configured by [`apps/json-schemas/wrangler.jsonc`](../apps/json-schemas/wrangler.jsonc). Its build copies them to `dist`, with a `_headers` file that lets browsers fetch them from any origin.
 
 Workers Builds deploys it like the documentation, with these build settings:
 

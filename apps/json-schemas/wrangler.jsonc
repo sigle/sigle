@@ -4,7 +4,7 @@
 // docs/deployment.md.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "sigle-json-schemas",
+  "name": "sigle-schemas",
   "compatibility_date": "2026-12-07",
   // Served on json-schemas.sigle.io only: no workers.dev URL, and no preview
   // URLs (preview builds are off in Workers Builds)
