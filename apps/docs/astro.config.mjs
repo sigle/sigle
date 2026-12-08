@@ -8,6 +8,9 @@ import { defineConfig } from "astro/config";
 // https://astro.build/config
 export default defineConfig({
   site: "https://docs.sigle.io",
+  // Matches the links Fumadocs writes, and how Cloudflare serves the pages
+  // (`html_handling` in wrangler.jsonc)
+  trailingSlash: "never",
   integrations: [
     fumadocs({
       components: "./src/components/mdx.tsx",

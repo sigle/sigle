@@ -13,10 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PUBLISH_LIMITS } from "@/lib/plans";
 
 const UNLOCKED_FEATURES = [
-  `${PUBLISH_LIMITS.pro} posts per day`,
+  "Publish more each day",
   "Upload images to your posts",
   "Add cover images to your posts",
 ];

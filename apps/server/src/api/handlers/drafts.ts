@@ -629,6 +629,7 @@ export const publishDraft = (
         const usage = yield* findUserPublishUsage(db, {
           userId: user.id,
           now,
+          limit,
           excludeDraftId: draftId,
         });
 
@@ -636,9 +637,10 @@ export const publishDraft = (
           return yield* failOverDailyLimit(
             usage,
             now,
+            // The messages leave out the Pro limit, which may change.
             plan === "free"
-              ? `You can publish ${limit} posts per day on the Free plan. Try again later, or upgrade to Pro to publish up to ${PUBLISH_LIMITS.pro} posts per day.`
-              : `You can publish ${limit} posts per day on the Pro plan. Try again later.`,
+              ? `You can publish ${limit === 1 ? "1 post" : `${limit} posts`} per day on the Free plan. Try again later, or upgrade to Pro to publish more each day.`
+              : "You reached the daily publish limit of the Pro plan. Try again later.",
           );
         }
 
@@ -650,6 +652,7 @@ export const publishDraft = (
         const globalUsage = yield* findPlanPublishUsage(db, {
           plan,
           now,
+          limit: globalLimit,
           excludeDraftId: draftId,
         });
 

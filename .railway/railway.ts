@@ -34,23 +34,6 @@ export default defineRailway(() => {
     sizeMB: 5000,
   });
 
-  const docs = service("docs", {
-    source: sigle,
-    build: {
-      buildCommand: "pnpm build --filter='@sigle/docs'",
-      buildEnvironment: "V3",
-      builder: "RAILPACK",
-      watchPatterns: ["/apps/docs/**", "/packages/sdk/**", "/pnpm-lock.yaml"],
-    },
-    replicas: { [REGION]: 1 },
-    deploy: {
-      limitOverride: { containers: { cpu: 0.5, memoryBytes: 500_000_000 } },
-      sleepApplication: true,
-    },
-    networking: { privateNetworkEndpoint: "sigle-75430ad9" },
-    env: { RAILPACK_SPA_OUTPUT_DIR: "apps/docs/dist" },
-  });
-
   const web = service("web", {
     source: sigle,
     build: {
@@ -148,6 +131,6 @@ export default defineRailway(() => {
   // Variables are managed, the CLI's default: this file owns every variable of
   // the services it declares. `variables: { managed }` is not in the SDK types.
   return project("sigle-v2", {
-    resources: [docs, web, server, serverVolume],
+    resources: [web, server, serverVolume],
   });
 });

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
-import type { Story } from "./api";
+import type { SignInOptions, Story } from "./api";
 import type { InstalledWallet } from "./wallet";
 import { createDraft, editStory, publishStory, signInWithApi } from "./api";
 import { createTestWallet, installWallet, TEST_WALLET_NAME } from "./wallet";
@@ -45,7 +45,7 @@ interface Fixtures {
    * Signs in with the wallet of the test without the UI, faster, see
    * `signInWithApi`.
    */
-  signInWithApi: () => Promise<void>;
+  signInWithApi: (options?: SignInOptions) => Promise<void>;
   /**
    * Creates a draft of the signed-in wallet without the editor, faster, see
    * `createDraft`. Returns its ID.
@@ -147,7 +147,7 @@ export const test = base.extend<Fixtures>({
     await provide(() => signInWithWallet(page));
   },
   signInWithApi: async ({ context, wallet }, provide) => {
-    await provide(() => signInWithApi(context, wallet));
+    await provide((options) => signInWithApi(context, wallet, options));
   },
   createDraft: async ({ context }, provide) => {
     await provide((story) => createDraft(context, story));

@@ -88,6 +88,34 @@ const StorageRoutesLayer = HttpRouter.add(
     }),
 );
 
+/**
+ * Addresses on the Pro plan, see `PRO_ADDRESSES`. Each test has a wallet of
+ * its own, so a test on Pro adds its address here before checking its plan,
+ * see `signInWithApi`. The config keeps this array, so an address added after
+ * the start counts.
+ */
+const proAddresses: Array<string> = [];
+
+const PRO_ADDRESSES_PATH = "/e2e/pro-addresses";
+
+/** Puts the address at the end of the path on the Pro plan. */
+const ProAddressesRoutesLayer = HttpRouter.add(
+  "POST",
+  `${PRO_ADDRESSES_PATH}/*`,
+  (request) =>
+    Effect.sync(() => {
+      proAddresses.push(
+        decodeURIComponent(
+          new URL(request.url, "http://localhost").pathname.slice(
+            PRO_ADDRESSES_PATH.length + 1,
+          ),
+        ),
+      );
+
+      return HttpServerResponse.empty({ status: 204 });
+    }),
+);
+
 const E2eServerLayer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* e2eConfig;
@@ -95,7 +123,11 @@ const E2eServerLayer = Layer.unwrap(
     const storageUrl = `${config.API_URL}${STORAGE_PATH}`;
 
     return HttpRouter.serve(
-      Layer.mergeAll(ApiRoutesLayer, StorageRoutesLayer),
+      Layer.mergeAll(
+        ApiRoutesLayer,
+        StorageRoutesLayer,
+        ProAddressesRoutesLayer,
+      ),
     ).pipe(
       Layer.provide(NodeHttpServer.layer(createServer, { port: config.PORT })),
       provideTestServices(
@@ -105,6 +137,7 @@ const E2eServerLayer = Layer.unwrap(
           R2_PUBLIC_URL: storageUrl,
           CLIENT_IP_HEADER: Option.some(E2E_CLIENT_IP_HEADER),
           RAILWAY_PRIVATE_DOMAIN: Option.some(E2E_PRIVATE_DOMAIN),
+          PRO_ADDRESSES: proAddresses,
         },
         [],
         {

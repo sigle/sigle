@@ -33,6 +33,14 @@ const send = async (
   return response;
 };
 
+export interface SignInOptions {
+  /**
+   * The plan of the account, Free by default. Pro puts the wallet in the
+   * API's `PRO_ADDRESSES`, as holding an Explorer Guild NFT does on mainnet.
+   */
+  readonly plan?: "free" | "pro";
+}
+
 /**
  * Signs in the context with `wallet` as the website does, through Sign in
  * with Stacks, without its UI: the tests of the UI are in `auth.test.ts`.
@@ -41,7 +49,17 @@ const send = async (
 export const signInWithApi = async (
   context: BrowserContext,
   wallet: TestWallet,
+  { plan = "free" }: SignInOptions = {},
 ): Promise<void> => {
+  if (plan === "pro") {
+    await send(
+      context,
+      "POST",
+      `/e2e/pro-addresses/${encodeURIComponent(wallet.address)}`,
+      {},
+    );
+  }
+
   const nonce = await send(context, "POST", "/api/auth/siws/nonce", {});
   const message = createSiwsMessage({
     address: wallet.address,
@@ -57,6 +75,10 @@ export const signInWithApi = async (
     message,
     signature: signMessage(wallet, message),
   });
+
+  if (plan === "pro") {
+    await send(context, "POST", "/api/me/plan/refresh", {});
+  }
 
   // Signing in through the UI selects the wallet in Stacks Connect, which
   // sends it the requests to sign that follow, such as a publish.
