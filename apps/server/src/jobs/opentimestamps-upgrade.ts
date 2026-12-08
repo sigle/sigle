@@ -161,7 +161,6 @@ export const processOpenTimestampsUpgradeJob = (
         otsTxId: uploaded.id,
         pendingProof: null,
         bitcoinBlockHeight: verification.blockHeight,
-        bitcoinBlockHash: verification.blockHash ?? null,
         bitcoinTimestamp: new Date(verification.blockTime * 1000),
         updatedAt: new Date(),
       })

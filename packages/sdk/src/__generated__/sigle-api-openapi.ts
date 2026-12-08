@@ -899,8 +899,6 @@ export interface components {
       otsTxId: string | null;
       /** @description Bitcoin block height containing the timestamp attestation once `upgraded`, or `null`. */
       bitcoinBlockHeight: number | null;
-      /** @description Bitcoin block hash containing the timestamp attestation once `upgraded`, or `null`. */
-      bitcoinBlockHash: string | null;
       /** @description ISO 8601 timestamp of the attesting Bitcoin block once `upgraded`, or `null`. */
       bitcoinTimestamp: string | null;
     };

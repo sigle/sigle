@@ -1,0 +1,1 @@
+ALTER TABLE `post_ots` DROP COLUMN `bitcoin_block_hash`;

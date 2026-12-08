@@ -99,10 +99,6 @@ export const PostOpenTimestamps = Schema.Struct({
     description:
       "Bitcoin block height containing the timestamp attestation once `upgraded`, or `null`.",
   }),
-  bitcoinBlockHash: Schema.NullOr(Schema.String).annotate({
-    description:
-      "Bitcoin block hash containing the timestamp attestation once `upgraded`, or `null`.",
-  }),
   bitcoinTimestamp: Schema.NullOr(DateTime).pipe(
     Schema.annotateEncoded({
       description:
