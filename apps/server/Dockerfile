@@ -80,17 +80,16 @@ ENV DATABASE_PATH=/data/sigle.db
 
 WORKDIR /app/apps/server
 
-# Node reuses the code it compiled here instead of compiling the bundle again
-# on every start. Importing the bundle loads it without starting the server.
-# The cache is kept per user, so it is made for root, which runs the server
-# on Railway, and for `server`, the image's default user.
+# Node reuses the code compiled here instead of compiling the bundle again on
+# every start, see warmup.mjs. The cache is kept per user, so it is made for
+# root, which runs the server on Railway, and for `server`, the image's
+# default user.
 ENV NODE_COMPILE_CACHE=/app/.node-compile-cache
-ARG WARM_COMPILE_CACHE="import { flushCompileCache } from 'node:module'; await import('./dist/main.mjs'); flushCompileCache(); process.exit(0)"
-RUN node --input-type=module -e "$WARM_COMPILE_CACHE" && \
-    chown server:nodejs "$NODE_COMPILE_CACHE"
+COPY apps/server/warmup.mjs ./warmup.mjs
+RUN node warmup.mjs && chown server:nodejs "$NODE_COMPILE_CACHE"
 
 USER server
-RUN node --input-type=module -e "$WARM_COMPILE_CACHE"
+RUN node warmup.mjs
 
 # Configuration is read from the environment, see src/config.ts. The committed
 # .env.<railway environment> file adds the non-secret values; variables already
