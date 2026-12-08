@@ -1,7 +1,7 @@
 "use client";
 
 import type { paths } from "@sigle/sdk";
-import { canonicalizeJson, serializeMetadataForSigning } from "@sigle/sdk";
+import { canonicalizeJson, createPostSigningData } from "@sigle/sdk";
 import { publicKeyToAddress } from "@stacks/transactions";
 import { IconArrowLeft, IconRefresh } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -333,7 +333,9 @@ export const PublishDialog = ({
         let signer: string;
 
         try {
-          const message = serializeMetadataForSigning(metadata);
+          const { domain, message } = createPostSigningData(metadata, {
+            network: env.NEXT_PUBLIC_STACKS_ENV,
+          });
 
           // Imported on publish, so the editor's server render and first
           // load skip the wallet SDK.
@@ -345,7 +347,8 @@ export const PublishDialog = ({
             return;
           }
 
-          const response = await request("stx_signMessage", {
+          const response = await request("stx_signStructuredMessage", {
+            domain,
             message,
           });
 

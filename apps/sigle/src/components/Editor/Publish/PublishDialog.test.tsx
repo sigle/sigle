@@ -1,4 +1,4 @@
-import { PostMetadataSchemaId } from "@sigle/sdk";
+import { createPostSigningData, PostMetadataSchemaId } from "@sigle/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -55,17 +55,22 @@ vi.mock(import("./wait-for-publish-completion"), () => ({
   waitForPublishCompletion: vi.fn(),
 }));
 
-vi.mock(import("../utils"), () => ({
-  generateSigleMetadataFromForm: vi.fn().mockReturnValue({
-    $schema: PostMetadataSchemaId.LATEST,
-    content: { body: "x" },
-  }),
-}));
-
 // The testnet address of the account, and the public key it signs with.
 const AUTHOR = "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W";
 const AUTHOR_PUBLIC_KEY =
   "02530b77ba609f67e4069a4f04c165944e4d92fbddb73a3e67ad364de203a2c590";
+
+vi.mock(import("../utils"), () => ({
+  generateSigleMetadataFromForm: vi.fn().mockReturnValue({
+    $schema: PostMetadataSchemaId.LATEST,
+    content: {
+      id: "d1",
+      author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+      title: "A story title",
+      body: "x",
+    },
+  }),
+}));
 
 vi.mock(import("@stacks/connect"), () => ({
   request,
@@ -428,10 +433,10 @@ describe("PublishDialog", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("publishes the metadata signed by its author using JCS canonical JSON", async () => {
+  it("publishes the metadata signed by its author using SIP-018 structured data", async () => {
     const user = userEvent.setup();
     waitForCompletion.mockReturnValue(new Promise(() => {}));
-    vi.mocked(generateSigleMetadataFromForm).mockReturnValueOnce({
+    const metadata = {
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "d1",
@@ -439,7 +444,8 @@ describe("PublishDialog", () => {
         title: "A story title",
         body: "Some story content",
       },
-    });
+    };
+    vi.mocked(generateSigleMetadataFromForm).mockReturnValueOnce(metadata);
 
     renderDialog();
 
@@ -451,8 +457,12 @@ describe("PublishDialog", () => {
     expect(generateSigleMetadataFromForm).toHaveBeenCalledWith(
       expect.objectContaining({ author: AUTHOR }),
     );
-    expect(request).toHaveBeenCalledWith("stx_signMessage", {
-      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","body":"Some story content","id":"d1","title":"A story title"}}`,
+    const { domain, message } = createPostSigningData(metadata, {
+      network: "testnet",
+    });
+    expect(request).toHaveBeenCalledWith("stx_signStructuredMessage", {
+      domain,
+      message,
     });
   });
 

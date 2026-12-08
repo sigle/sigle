@@ -1,6 +1,6 @@
 ---
 title: Post Metadata & Arweave Format
-description: Specification for Sigle's v1.0.0 post metadata JSON Schema, RFC 8785 canonical signing, and Arweave tags.
+description: Specification for Sigle's v1.0.0 post metadata JSON Schema, SIP-018 structured signing over RFC 8785 canonical JSON, and Arweave tags.
 ---
 
 Every published post on Sigle is stored on Arweave as a self-contained JSON document conforming to an open Draft 2020-12 JSON Schema and signed by the author's Stacks wallet.
@@ -17,11 +17,11 @@ The schema is also bundled inside `@sigle/sdk` at `@sigle/sdk/jsonschemas/posts/
 
 ### Top-level structure
 
-| Field       | Type     | Required    | Description                                                                                         |
-| ----------- | -------- | ----------- | --------------------------------------------------------------------------------------------------- |
-| `$schema`   | `string` | Yes         | Schema URI (`https://json-schemas.sigle.io/posts/1.0.0.json`).                                      |
-| `content`   | `object` | Yes         | Post content and metadata signed by the author.                                                     |
-| `signature` | `string` | When signed | Stacks wallet RSV signature (130 hex characters) over the canonical JSON of `{ $schema, content }`. |
+| Field       | Type     | Required    | Description                                                                                             |
+| ----------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| `$schema`   | `string` | Yes         | Schema URI (`https://json-schemas.sigle.io/posts/1.0.0.json`).                                          |
+| `content`   | `object` | Yes         | Post content and metadata signed by the author.                                                         |
+| `signature` | `string` | When signed | Stacks SIP-018 structured data RSV signature (130 hex characters) committing to `{ $schema, content }`. |
 
 ### `content` fields
 
@@ -68,15 +68,21 @@ The schema is also bundled inside `@sigle/sdk` at `@sigle/sdk/jsonschemas/posts/
 }
 ```
 
-## Canonical signing (RFC 8785)
+## Canonical signing (RFC 8785 + SIP-018)
 
-Before signing, the metadata object `{ $schema, content }` (excluding `signature` and any unknown top-level properties) is serialized using **RFC 8785 (JSON Canonicalization Scheme / JCS)**:
+Sigle signs posts using **Stacks Signed Structured Data ([SIP-018](https://github.com/stacksgov/sips/blob/main/sips/sip-018/sip-018-signed-structured-data.md))** over a compact Clarity tuple that commits to the SHA-256 hash of the canonical metadata JSON:
 
-- Object keys are recursively sorted by UTF-16 code unit order.
-- No insignificant whitespace is included.
-- Numbers and strings follow standard ECMAScript serialization.
+1. **Canonicalize `{ $schema, content }`** (excluding `signature` and any unknown top-level properties) using **RFC 8785 (JSON Canonicalization Scheme / JCS)**:
+   - Object keys are recursively sorted by UTF-16 code unit order.
+   - No insignificant whitespace is included.
+   - Numbers and strings follow standard ECMAScript serialization.
+2. **Hash the UTF-8 canonical JSON** with SHA-256 to obtain a 32-byte `hash`.
+3. **Build the SIP-018 domain and message Clarity tuples**:
+   - **Domain**: `{ name: "Sigle", version: "1", chain-id: u1 }` on mainnet (`u2147483648` on testnet/devnet).
+   - **Message**: `{ action: "publish-post", id: <string-ascii>, hash: <buff 32> }`.
+4. **Sign with `stx_signStructuredMessage`** and attach the resulting 130-character RSV hex signature as the top-level `signature` property.
 
-The resulting UTF-8 string is signed with Stacks message signing (`stx_signMessage`), and the resulting RSV hex signature is attached as the top-level `signature` property. Use `serializeMetadataForSigning` and `verifyMetadataSignature` in [`@sigle/sdk`](/developers/sdk/) to guarantee byte-for-byte compatibility.
+Because every field in the signed Clarity tuple is derived deterministically from `{ $schema, content }`, any offline verifier holding only the Arweave JSON can verify the signature without server state. Use `createPostSigningData` and `verifyMetadataSignature` in [`@sigle/sdk`](/developers/sdk/) to guarantee byte-for-byte compatibility.
 
 ## Arweave transaction tags
 
