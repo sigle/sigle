@@ -7,10 +7,18 @@ interface Props {
   description?: string;
   /** ISO date of the page's last commit, for the sitemap */
   lastModified?: string;
+  /** The page's Markdown version, like `/writing/getting-started.md` */
+  markdownUrl?: string;
+  /** Keeps the page out of search results, like the 404 page */
+  noindex?: boolean;
+  /** The 1200×630 share image, like `/og/index.png` */
+  image?: string;
 }
 
-const { title, description, lastModified } = Astro.props;
+const { title, description, lastModified, markdownUrl, noindex, image } =
+  Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const isHome = Astro.url.pathname === "/";
 ---
 
 <html lang="en" transition:animate="none">
@@ -19,20 +27,62 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{`${title} | Sigle`}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="canonical" href={canonical} />
+    {
+      noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <link rel="canonical" href={canonical} />
+      )
+    }
+    {
+      markdownUrl && (
+        <link rel="alternate" type="text/markdown" href={markdownUrl} />
+      )
+    }
     <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <!-- Fumadocs' neutral page background in each theme -->
+    <meta
+      name="theme-color"
+      content="#f5f5f5"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#121212"
+      media="(prefers-color-scheme: dark)"
+    />
     <meta property="og:title" content={title} />
-    <meta property="og:type" content="article" />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={isHome ? "website" : "article"} />
+    {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:site_name" content="Sigle" />
+    <meta property="og:locale" content="en_US" />
     {description && <meta property="og:description" content={description} />}
+    {
+      image && (
+        <>
+          <meta property="og:image" content={new URL(image, Astro.site)} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={title} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
     {
       lastModified && (
         <meta property="article:modified_time" content={lastModified} />
       )
     }
     <ClientRouter />
+    <!-- data-spa="auto" counts the client router's navigations as page views -->
+    <script
+      is:inline
+      src="https://cdn.usefathom.com/script.js"
+      data-site="SWRRJQGT"
+      data-spa="auto"
+      defer></script>
   </head>
   <body class="flex min-h-screen flex-col">
     <slot />

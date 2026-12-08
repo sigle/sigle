@@ -2,7 +2,7 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import { Docs } from "@/components/docs";
 import Layout from "@/layouts/Layout.astro";
-import { source } from "@/lib/source";
+import { ogImageSlug, source } from "@/lib/source";
 
 export const prerender = true;
 
@@ -19,12 +19,15 @@ const { body: Content, toc } = await page.data.load();
 const pageTree = await source.serializePageTree(source.getPageTree());
 const lastModified = page.data.lastModified?.toISOString();
 const contentPath = `apps/docs/src/content/docs/${page.path}`;
+const markdownUrl = page.url === "/" ? "/index.md" : `${page.url}.md`;
 ---
 
 <Layout
   title={page.data.title}
   description={page.data.description}
   lastModified={lastModified}
+  markdownUrl={markdownUrl}
+  image={`/og/${ogImageSlug(page.slugs)}.png`}
 >
   <Docs
     client:load
@@ -36,7 +39,7 @@ const contentPath = `apps/docs/src/content/docs/${page.path}`;
     description={page.data.description}
     toc={toc}
     editUrl={`https://github.com/sigle/sigle/edit/main/${contentPath}`}
-    markdownUrl={page.url === "/" ? "/index.md" : `${page.url}.md`}
+    markdownUrl={markdownUrl}
     githubUrl={`https://github.com/sigle/sigle/blob/main/${contentPath}`}
     lastModified={lastModified}
   >
