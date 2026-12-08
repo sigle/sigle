@@ -85,11 +85,20 @@ const isHome = Astro.url.pathname === "/";
     <script>
       // Count the first load and each client router navigation once, after the
       // new page is in place. Fathom's SPA mode would also count heading links,
-      // and record the page being left on Back.
-      document.addEventListener("astro:page-load", () => {
+      // and record the page being left on Back. A prerendered page counts once
+      // the user opens it.
+      const track = () =>
         (
           window as Window & { fathom?: { trackPageview(): void } }
         ).fathom?.trackPageview();
+      document.addEventListener("astro:page-load", () => {
+        if (document.prerendering) {
+          document.addEventListener("prerenderingchange", track, {
+            once: true,
+          });
+        } else {
+          track();
+        }
       });
     </script>
   </head>
