@@ -70,7 +70,6 @@ The API rate limits clients by IP, but these calls come from the website for eve
 - Tracing is switched on per service with `tracing` in [`.railway/railway.ts`](../.railway/railway.ts). On the next deploy Railway adds the `OTEL_*` variables the apps export with.
 - The server exports its Effect spans with Effect's OTLP exporter (`apps/server/src/services/telemetry.ts`). It also needs `OTEL_TRACES_EXPORTER=otlp`, which Railway doesn't set, so it is set in `.railway/railway.ts`.
 - The website exports Next.js spans with `@vercel/otel` (`apps/sigle/src/instrumentation.ts`), and sends the trace context to the API on server-side `fetch` calls.
-- Both apps keep 1 trace in 10 (`OTEL_TRACES_SAMPLER=traceidratio`, `OTEL_TRACES_SAMPLER_ARG=0.1` in `.railway/railway.ts`). The edge marks every request it forwards as sampled, so a parent-based sampler would keep them all. Both decide from the trace ID with the same computation, so a kept trace has the spans of both apps. To trace one request, see [Force or suppress a trace](https://docs.railway.com/observability/tracing#force-or-suppress-a-trace): a forced request is still kept only if its trace ID falls in the 10%.
 - Without the `OTEL_*` variables, such as in local development, neither app exports anything.
 - Errors are reported to PostHog error tracking, separately from the traces.
 
