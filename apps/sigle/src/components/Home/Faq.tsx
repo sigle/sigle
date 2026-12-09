@@ -32,7 +32,9 @@ export const HomeFaq = () => (
           className="grid gap-3 border-b border-border py-6 md:grid-cols-[2fr_3fr] md:gap-12"
         >
           <dt className="text-base font-medium text-pretty">{item.question}</dt>
-          <dd className="text-pretty text-muted-foreground">{item.answer}</dd>
+          <dd className="text-sm text-pretty text-muted-foreground">
+            {item.answer}
+          </dd>
         </div>
       ))}
     </dl>

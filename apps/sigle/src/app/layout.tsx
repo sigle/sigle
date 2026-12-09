@@ -11,9 +11,6 @@ export const metadata: Metadata = {
   title: "Sigle | Where Web3 stories come to life",
   description:
     "Sigle is a decentralised open-source platform empowering Web3 creators. Write, share and lock your stories on the blockchain.",
-  openGraph: {
-    images: [`${env.NEXT_PUBLIC_APP_URL}/images/share.png`],
-  },
   robots: {
     follow: false,
     index: false,

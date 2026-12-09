@@ -39,9 +39,9 @@ export const PLAN_FEATURES: Record<"free" | "pro", Array<PlanFeature>> = {
   ],
   pro: [
     { label: "Everything in Free" },
-    { label: "Custom domain", isComingSoon: true },
     { label: "Upload images and cover images" },
     { label: "Verified Explorer Guild badge" },
-    { label: "Early access to new features" },
+    { label: "Custom domain", isComingSoon: true },
+    { label: "Supports Sigle's development" },
   ],
 };
