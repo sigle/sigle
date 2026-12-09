@@ -54,6 +54,12 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Search engines skip every environment but mainnet, such as testnet, so
+  // their copies of posts and profiles don't compete with mainnet's. The
+  // header overrides the robots tags of pages.
+  ...(process.env.NEXT_PUBLIC_STACKS_ENV === "mainnet"
+    ? []
+    : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
 ];
 
 const nextConfig: NextConfig = {
