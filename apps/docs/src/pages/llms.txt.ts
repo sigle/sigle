@@ -3,11 +3,12 @@ import { source } from "@/lib/source";
 
 const SECTION_LABELS = new Map([
   ["writing", "Writing on Sigle"],
+  ["permanence", "Permanence & Verification"],
   ["developers", "Developers"],
   ["resources", "Resources"],
 ]);
 
-const SECTION_ORDER = ["writing", "developers", "resources"];
+const SECTION_ORDER = ["writing", "permanence", "developers", "resources"];
 
 export const GET: APIRoute = async ({ site }) => {
   const baseUrl = site ?? new URL("https://docs.sigle.io");
