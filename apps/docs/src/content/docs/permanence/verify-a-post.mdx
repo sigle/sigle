@@ -62,7 +62,7 @@ shasum -a 256 post.json
 Download the `.ots` file via **Download .ots** (make sure the saved file ends in `.ots`, such as `post.json.ots`, or fetch it with `curl -L "https://arweave.net/<ots-tx-id>" -o post.json.ots`). Each archived proof is anchored to a confirmed Bitcoin block, which you can verify in either of two ways:
 
 - **In the browser**: open [opentimestamps.org](https://opentimestamps.org), drop `post.json.ots` into the verifier first, then drop `post.json` when prompted for the stamped file to see the confirmed Bitcoin block height and date.
-- **From the command line**: run the official OpenTimestamps CLI (`opentimestamps-client`):
+- **From the command line**: if you run a Bitcoin Core node, use the official OpenTimestamps CLI (`opentimestamps-client`) — otherwise use [opentimestamps.org](https://opentimestamps.org) above:
 
 ```bash
 ots verify post.json.ots
@@ -98,4 +98,4 @@ console.log("Verified author:", result.value.recoveredAddress);
 
 ## Verifying previous versions
 
-If a post has been edited after publishing, expand **Verify it yourself** and look under **Previous versions** (`v1`, `v2`, …). Each earlier revision is stored in its own Arweave transaction with its own Bitcoin OpenTimestamps proof, and can be downloaded and verified using the exact same steps above.
+If a post has been edited after publishing, expand **Verify it yourself** and look under **Previous versions** (`v1`, `v2`, …). Each earlier revision has its own **View on Arweave** and **Download .ots** links. Because the **SHA-256** shown on the post is for the latest version, skip the SHA-256 comparison step and verify the earlier revision's JSON directly against its matching `.ots` proof and SIP-018 signature.
