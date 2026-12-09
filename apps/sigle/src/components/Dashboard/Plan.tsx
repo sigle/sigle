@@ -113,8 +113,10 @@ export const Plan = () => {
             features.
           </p>
 
+          {/* The steps share their rows, so their buttons line up whatever
+              follows them. */}
           <ol className="mt-4 grid gap-8 border-t border-border pt-6 md:grid-cols-2">
-            <li className="flex flex-col">
+            <li className="flex flex-col md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0">
               <span className="font-mono text-sm text-muted-foreground">
                 01
               </span>
@@ -140,9 +142,22 @@ export const Plan = () => {
                 Browse on Gamma
                 <IconArrowUpRight size={16} />
               </Button>
+              <p className="mt-3 text-sm text-muted-foreground">
+                New to NFTs?{" "}
+                <a
+                  href={appConfig.buyExplorerNftGuideUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-foreground underline underline-offset-4"
+                  onClick={() => posthog.capture("upgrade_guide_clicked")}
+                >
+                  Follow our step-by-step guide
+                </a>
+                .
+              </p>
             </li>
 
-            <li className="flex flex-col">
+            <li className="flex flex-col md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0">
               <span className="font-mono text-sm text-muted-foreground">
                 02
               </span>

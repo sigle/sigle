@@ -7,4 +7,5 @@ export const appConfig = {
   discordUrl: "https://discord.gg/X2Dbz3xbrs",
   explorerGuildMarketplaceUrl:
     "https://gamma.io/stacks/collections/the-explorer-guild/items",
+  buyExplorerNftGuideUrl: "https://docs.sigle.io/writing/buy-an-explorer-nft",
 };
