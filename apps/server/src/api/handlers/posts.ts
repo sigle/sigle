@@ -196,7 +196,6 @@ export const getPost = (postId: string) =>
               otsContentHash: postOts.contentHash,
               otsTxId: postOts.otsTxId,
               bitcoinBlockHeight: postOts.bitcoinBlockHeight,
-              bitcoinBlockHash: postOts.bitcoinBlockHash,
               bitcoinTimestamp: postOts.bitcoinTimestamp,
             })
             .from(postRevision)
@@ -230,7 +229,6 @@ export const getPost = (postId: string) =>
               contentHash: row.otsContentHash,
               otsTxId: row.otsTxId,
               bitcoinBlockHeight: row.bitcoinBlockHeight,
-              bitcoinBlockHash: row.bitcoinBlockHash,
               bitcoinTimestamp:
                 row.bitcoinTimestamp === null
                   ? null
