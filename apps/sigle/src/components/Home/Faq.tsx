@@ -1,10 +1,3 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-
 const QUESTIONS = [
   {
     question: "What happens to my posts if Sigle shuts down?",
@@ -32,21 +25,16 @@ export const HomeFaq = () => (
   <section className="mx-auto mt-24 max-w-5xl px-4 md:mt-32">
     <h2 className="mb-6 headline text-3xl">Questions</h2>
 
-    <Accordion className="border-t border-border">
+    <dl className="border-t border-border">
       {QUESTIONS.map((item) => (
-        <AccordionItem
+        <div
           key={item.question}
-          value={item.question}
-          className="border-b border-border"
+          className="grid gap-3 border-b border-border py-6 md:grid-cols-[2fr_3fr] md:gap-12"
         >
-          <AccordionTrigger className="py-5 text-base hover:no-underline">
-            {item.question}
-          </AccordionTrigger>
-          <AccordionContent className="max-w-2xl pb-5 text-pretty text-muted-foreground">
-            {item.answer}
-          </AccordionContent>
-        </AccordionItem>
+          <dt className="text-base font-medium text-pretty">{item.question}</dt>
+          <dd className="text-pretty text-muted-foreground">{item.answer}</dd>
+        </div>
       ))}
-    </Accordion>
+    </dl>
   </section>
 );
