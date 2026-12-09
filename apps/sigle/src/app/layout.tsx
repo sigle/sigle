@@ -8,24 +8,16 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   applicationName: "Sigle",
-  title: "Sigle — Open-Source Blogging for Web3 Writers",
+  title: "Sigle | Where Web3 stories come to life",
   description:
-    "Minimalist, open-source blogging platform for Web3 writers. Sign posts with a Stacks wallet, archive permanently on Arweave, and timestamp on Bitcoin.",
-  openGraph: {
-    type: "website",
-    siteName: "Sigle",
-    title: "Sigle — Open-Source Blogging for Web3 Writers",
-    description:
-      "Minimalist, open-source blogging platform for Web3 writers. Sign posts with a Stacks wallet, archive permanently on Arweave, and timestamp on Bitcoin.",
-    url: "/",
-  },
+    "Sigle is a decentralised open-source platform empowering Web3 creators. Write, share and lock your stories on the blockchain.",
   robots: {
     follow: false,
     index: false,
   },
   twitter: {
     creator: "@sigleapp",
-    site: "@sigleapp",
+    site: "www.sigle.io",
     card: "summary_large_image",
   },
 };
