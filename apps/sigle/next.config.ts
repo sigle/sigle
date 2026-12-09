@@ -89,11 +89,12 @@ const nextConfig: NextConfig = {
     ],
   },
   serverExternalPackages: ["@stacks/connect"],
-  // The open graph image of posts reads its fonts from disk at runtime, which
+  // The open graph images read their fonts from disk at runtime, which
   // file tracing doesn't follow: without them, the standalone server of the
-  // Docker image fails to render it. Keys are globs, so `*` stands for
+  // Docker image fails to render them. Keys are globs, so `*` stands for
   // `[postId]`.
   outputFileTracingIncludes: {
+    "/opengraph-image": ["./assets/fonts/*.ttf"],
     "/p/*/opengraph-image": ["./assets/fonts/*.ttf"],
   },
   // When two entries set the same header for a path, the last one wins.
