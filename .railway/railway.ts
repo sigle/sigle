@@ -150,9 +150,7 @@ export default defineRailway((ctx) => {
       // Kept secret so only the server can send to that project.
       POSTHOG_API_KEY: preserve(),
       R2_ACCESS_KEY_ID: preserve(),
-      R2_BUCKET: preserve(),
       R2_ENDPOINT: preserve(),
-      R2_PUBLIC_URL: preserve(),
       R2_SECRET_ACCESS_KEY: preserve(),
     },
   });
