@@ -128,9 +128,11 @@ export default defineRailway(() => {
     },
   });
 
-  // Variables are managed, the CLI's default: this file owns every variable of
-  // the services it declares. `variables: { managed }` is not in the SDK types.
   return project("sigle-v2", {
     resources: [web, server, serverVolume],
+    // This file owns every variable of the services it declares (the
+    // default, stated here so it isn't changed by accident): a variable on
+    // Railway must be declared or marked `preserve()`, or apply deletes it.
+    variables: { managed: true },
   });
 });

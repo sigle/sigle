@@ -216,8 +216,8 @@ importers:
         specifier: runtime:^26.9.0
         version: runtime:26.13.1
       railway:
-        specifier: 3.20.3
-        version: 3.20.3
+        specifier: 3.21.0
+        version: 3.21.0
       syncpack:
         specifier: 15.5.0
         version: 15.5.0
@@ -7454,8 +7454,8 @@ packages:
   radix3@1.1.2:
     resolution: {integrity: sha512-b484I/7b8rDEdSDKckSSBA8knMpcdsXudlE/LNL639wFoHKwLbEkQFZHWEYwDC0wa0FKUcCY+GAF73Z7wxNVFA==}
 
-  railway@3.20.3:
-    resolution: {integrity: sha512-60vn4PjzEtxQnxem1PElXttsvyT+kypTAcgHtxkOAuVMn5F2+75uCXQCZDXuqdeFawOBnhynYOgzX5EoUHj+uw==}
+  railway@3.21.0:
+    resolution: {integrity: sha512-4ZSV7ve/ccw/RS9QPKs8npGwfbKogA+SrKx3DWBNqEM65VvUU53lSM8ciI5jkNDOTibp1+z+JcX4ukkPqCDxTw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -15560,7 +15560,7 @@ snapshots:
 
   radix3@1.1.2: {}
 
-  railway@3.20.3:
+  railway@3.21.0:
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.13.2)
       graphql: 16.13.2
