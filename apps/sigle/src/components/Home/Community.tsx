@@ -3,17 +3,17 @@ import { appConfig } from "@/config";
 
 const PANELS = [
   {
-    title: "Engage on GitHub",
+    title: "Don't trust, verify.",
     description:
-      "Don't trust, verify. Sigle is open source: read the code, contribute to the development, or give us a star.",
-    action: "Go to GitHub",
+      "Sigle is open source (MIT) and built in the open. Read the code, open an issue, or self-host your own instance.",
+    action: "View on GitHub",
     href: appConfig.githubUrl,
   },
   {
-    title: "Join us on Discord",
+    title: "Questions or feedback?",
     description:
-      "A community of writers and builders helping each other shape the next generation of writing platforms.",
-    action: "Join the Discord",
+      "Drop by Discord to report a bug, ask a question, or share what you're writing.",
+    action: "Join Discord",
     href: appConfig.discordUrl,
   },
 ];
@@ -34,7 +34,7 @@ export const HomeCommunitySection = () => (
             className="mt-6 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
           >
             {panel.action}
-            <IconArrowUpRight size={14} />
+            <IconArrowUpRight size={14} aria-hidden="true" />
           </a>
         </div>
       ))}
