@@ -5,19 +5,29 @@ import { cn } from "@/lib/cn";
 import { inter, newsreader } from "./fonts";
 import { Providers } from "./providers";
 
+const SITE_TITLE = "Sigle — Web3 writing platform for Web3 writers";
+const SITE_DESCRIPTION =
+  "Open-source blogging for Web3 creators, crypto analysts, builders and more. Publish permanently under your .btc name — nobody can alter or erase your work.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   applicationName: "Sigle",
-  title: "Sigle | Where Web3 stories come to life",
-  description:
-    "Sigle is a decentralised open-source platform empowering Web3 creators. Write, share and lock your stories on the blockchain.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Sigle",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
   robots: {
     follow: false,
     index: false,
   },
   twitter: {
     creator: "@sigleapp",
-    site: "www.sigle.io",
+    site: "@sigleapp",
     card: "summary_large_image",
   },
 };
