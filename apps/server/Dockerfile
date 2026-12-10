@@ -1,13 +1,17 @@
 ARG NODE_VERSION=26
 
 # A stage of its own, so Dependabot can update the Litestream version
-FROM litestream/litestream:0.5.18 AS litestream
+FROM litestream/litestream:0.5.19 AS litestream
 
 FROM node:${NODE_VERSION}-alpine AS base
 
 WORKDIR /app
 
 ENV NODE_ENV="production"
+
+# --- Tools stage: pnpm and turbo, which only the build stages need ---
+
+FROM base AS tools
 
 # Install pnpm and turbo at the versions pinned in the root package.json
 ENV PNPM_HOME="/pnpm"
@@ -20,13 +24,13 @@ RUN TURBO_VERSION=$(grep -o '"turbo": "[^"]*' package.json | cut -d'"' -f4) && \
 
 # --- Prune stage: keep only the server and the workspace packages it uses ---
 
-FROM base AS pruner
+FROM tools AS pruner
 COPY . .
 RUN turbo prune @sigle/server --docker
 
 # --- Build stage ---
 
-FROM base AS builder
+FROM tools AS builder
 
 # Install the dependencies first, they change less often than the source
 COPY --from=pruner /app/out/json/ .
@@ -40,6 +44,11 @@ RUN pnpm install --frozen-lockfile --prod=false --filter @sigle/server...
 COPY --from=pruner /app/out/full/ .
 RUN turbo run build --filter=@sigle/server...
 
+# The bundle imports sharp, its only dependency left out (see vite.config.ts).
+# pnpm links a package's dependencies beside it, so this copies sharp with its
+# own: the libvips binaries for this platform and the packages it requires.
+RUN cp -RL "$(dirname "$(realpath apps/server/node_modules/sharp)")" /app/runtime-modules
+
 # --- Runner stage ---
 
 FROM base AS runner
@@ -47,12 +56,8 @@ FROM base AS runner
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 server
 
-# Production dependencies only. The SDK is bundled into dist/main.mjs.
-COPY --from=pruner /app/out/json/ .
-COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-COPY .pnpmfile.mjs .pnpmfile.mjs
-RUN npm pkg delete scripts.prepare
-RUN pnpm install --frozen-lockfile --prod --filter @sigle/server
+# dist/main.mjs bundles every dependency but sharp
+COPY --from=builder /app/runtime-modules ./apps/server/node_modules
 
 # Ships the database to R2 when `LITESTREAM_BUCKET` is set; see `start.sh`.
 # The binary is static, so it runs on Alpine.
@@ -61,6 +66,8 @@ COPY apps/server/litestream.yml /etc/litestream.yml
 
 # The server applies the Drizzle migrations from ./drizzle on startup
 COPY --from=builder --chown=server:nodejs /app/apps/server/dist ./apps/server/dist
+# The server finds ./drizzle next to its package.json
+COPY --from=pruner /app/out/json/apps/server/package.json ./apps/server/package.json
 COPY --from=pruner --chown=server:nodejs /app/out/full/apps/server/drizzle ./apps/server/drizzle
 # Copied by name: a glob would also pick up local files such as .env.development.local
 COPY --chown=server:nodejs apps/server/.env.testnet ./apps/server/.env.testnet
@@ -72,8 +79,18 @@ COPY --chown=server:nodejs --chmod=0755 apps/server/start.sh ./apps/server/start
 RUN mkdir /data && chown server:nodejs /data
 ENV DATABASE_PATH=/data/sigle.db
 
-USER server
 WORKDIR /app/apps/server
+
+# Node reuses the code compiled here instead of compiling the bundle again on
+# every start, see warmup.mjs. The cache is kept per user, so it is made for
+# root, which runs the server on Railway, and for `server`, the image's
+# default user.
+ENV NODE_COMPILE_CACHE=/app/.node-compile-cache
+COPY apps/server/warmup.mjs ./warmup.mjs
+RUN node warmup.mjs && chown server:nodejs "$NODE_COMPILE_CACHE"
+
+USER server
+RUN node warmup.mjs
 
 # Configuration is read from the environment, see src/config.ts. The committed
 # .env.<railway environment> file adds the non-secret values; variables already

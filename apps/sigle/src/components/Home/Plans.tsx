@@ -38,7 +38,9 @@ const PlanAction = ({
 
 export const HomePlans = () => (
   <section className="mx-auto mt-24 max-w-5xl px-4 md:mt-32">
-    <h2 className="mb-6 headline text-3xl">Free to start, Pro for holders</h2>
+    <h2 className="mb-6 headline text-3xl">
+      Free to start, Pro with an Explorer NFT
+    </h2>
 
     <PlanComparison
       actions={{

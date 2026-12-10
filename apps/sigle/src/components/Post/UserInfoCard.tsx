@@ -44,7 +44,7 @@ export const PostUserInfoCard = ({ post }: PostUserInfoCardProps) => {
         ) : null}
         <NextLink
           href={profileHref}
-          className="mt-3 inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+          className="mt-3 flex w-fit items-center gap-1 text-sm underline-offset-4 hover:underline"
         >
           More from {name}
           <IconArrowRight size={14} />

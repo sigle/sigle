@@ -25,7 +25,7 @@ import { Markdown } from "@tiptap/markdown";
 import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import { useParams } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 import { UpgradeDialog } from "@/components/Shared/UpgradeDialog";
@@ -190,21 +190,25 @@ export const EditorTipTap = ({
     ].filter((extension) => extension !== undefined),
     content: getValues().content || "<p></p>",
     contentType: getValues().content ? "markdown" : "html",
-    // Expose the editor to the parent so we can use it to get the content
     onCreate: ({ editor }) => {
       const contentMarkdown = editor.getMarkdown();
 
       if (getValues("content") !== contentMarkdown) {
         setValue("content", contentMarkdown);
       }
-
-      setEditor(editor);
     },
     onUpdate: ({ editor }) => {
       const contentMarkdown = editor.getMarkdown();
       setValue("content", contentMarkdown);
     },
   });
+
+  // Share the editor this component renders. Not from `onCreate`: in React
+  // strict mode, the editor of the discarded first render is created too, and
+  // destroyed right after, which would leave the store a destroyed editor.
+  useEffect(() => {
+    setEditor(editor);
+  }, [editor, setEditor]);
 
   return (
     <div className="prose pb-5 lg:prose-lg dark:prose-invert prose-h1:headline prose-h2:headline prose-h3:headline prose-h4:headline">

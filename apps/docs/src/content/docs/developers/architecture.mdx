@@ -49,7 +49,7 @@ flowchart LR
 
 ## Publishing pipeline
 
-1. **Sign**: When publishing a draft, the author signs the canonical post metadata with their Stacks wallet.
+1. **Sign**: When publishing a draft, the author signs a SIP-018 structured message committing to the SHA-256 hash of the canonical post metadata with their Stacks wallet.
 2. **Validate & archive**: `@sigle/server` verifies the metadata and signature, uploads the signed JSON to Arweave, and records the published post.
 3. **Timestamp**: Background workers submit the SHA-256 hash of the uploaded post to OpenTimestamps calendars and, once anchored in a Bitcoin block, archive the upgraded `.ots` proof on Arweave.
 

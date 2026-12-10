@@ -1,10 +1,11 @@
-import type { PostAttributes } from "@sigle/sdk";
-import { PostMetadataSchemaId, serializeMetadataForSigning } from "@sigle/sdk";
+import type { PostAttributes, SignablePostMetadata } from "@sigle/sdk";
+import { createPostSigningData, PostMetadataSchemaId } from "@sigle/sdk";
 import { hashMessage } from "@stacks/encryption";
 import {
   getAddressFromPrivateKey,
   makeRandomPrivKey,
   signMessageHashRsv,
+  signStructuredData,
 } from "@stacks/transactions";
 import { makeSignature } from "better-auth/crypto";
 import { Duration, Effect, Redacted, Schedule } from "effect";
@@ -284,7 +285,6 @@ export const createTestPostOts = (options: {
   readonly pendingProof?: Buffer | null;
   readonly otsTxId?: string | null;
   readonly bitcoinBlockHeight?: number | null;
-  readonly bitcoinBlockHash?: string | null;
   readonly bitcoinTimestamp?: Date | null;
   readonly updatedAt?: Date;
 }) =>
@@ -301,7 +301,6 @@ export const createTestPostOts = (options: {
         pendingProof: options.pendingProof ?? null,
         otsTxId: options.otsTxId ?? null,
         bitcoinBlockHeight: options.bitcoinBlockHeight ?? null,
-        bitcoinBlockHash: options.bitcoinBlockHash ?? null,
         bitcoinTimestamp: options.bitcoinTimestamp ?? null,
         updatedAt: options.updatedAt,
       })
@@ -356,6 +355,19 @@ export const signTestSiwsMessage = (
     messageHash: Buffer.from(hashMessage(message)).toString("hex"),
     privateKey,
   });
+
+export const signTestPostMetadata = <T extends SignablePostMetadata>(
+  metadata: T,
+  privateKey: string,
+): string => {
+  const { domain, message } = createPostSigningData(metadata);
+
+  return signStructuredData({
+    domain,
+    message,
+    privateKey,
+  });
+};
 
 interface TestPostMetadataContent {
   id: string;
@@ -423,8 +435,8 @@ export const createSignedTestPostMetadata = (options: {
     content,
   };
 
-  const signature = signTestSiwsMessage(
-    serializeMetadataForSigning(metadataWithoutSignature),
+  const signature = signTestPostMetadata(
+    metadataWithoutSignature,
     options.privateKey,
   );
 

@@ -43,7 +43,7 @@ See the [Scalar reference](https://api.sigle.io/_scalar) for full request/respon
 
 Publishing a draft to Arweave is asynchronous:
 
-1. Build and validate the post metadata with [`@sigle/sdk`](/developers/sdk/), canonicalize it with `serializeMetadataForSigning`, and sign it with the author's Stacks wallet.
+1. Build and validate the post metadata with [`@sigle/sdk`](/developers/sdk/), prepare the SIP-018 payload with `createPostSigningData`, and sign it with the author's Stacks wallet (`stx_signStructuredMessage`).
 2. Submit `{ metadata }` to `POST /api/drafts/{draftId}/publish`.
 3. On success, the API returns `202 Accepted` with `{ draftId, status: "pending" }` and a `Location` header pointing to `GET /api/drafts/{draftId}/publish`.
 4. Poll `GET /api/drafts/{draftId}/publish` until `status` reaches `completed` (returning `postId` and `arweaveTxId`) or `failed`.

@@ -520,7 +520,7 @@ export interface components {
          */
         contentWarning?: "NSFW" | "SENSITIVE" | "SPOILER";
       };
-      /** @description Stacks wallet signature over the RFC 8785 (JCS) canonical JSON metadata payload without `signature`, 130 hexadecimal characters (RSV). */
+      /** @description Stacks SIP-018 structured data signature (130 hexadecimal characters, RSV) over `{ action: "publish-post", id, hash }` with domain `{ name: "Sigle", version: "1", "chain-id" }`, where `hash` is the SHA-256 digest of the RFC 8785 (JCS) canonical JSON metadata payload without `signature`. */
       signature: string;
     };
     /** @description Full draft belonging to the authenticated user, including Markdown content. */
@@ -899,8 +899,6 @@ export interface components {
       otsTxId: string | null;
       /** @description Bitcoin block height containing the timestamp attestation once `upgraded`, or `null`. */
       bitcoinBlockHeight: number | null;
-      /** @description Bitcoin block hash containing the timestamp attestation once `upgraded`, or `null`. */
-      bitcoinBlockHash: string | null;
       /** @description ISO 8601 timestamp of the attesting Bitcoin block once `upgraded`, or `null`. */
       bitcoinTimestamp: string | null;
     };

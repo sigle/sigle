@@ -177,7 +177,7 @@ test.describe("publishing", () => {
     await page.goto(`/p/${draftId}/edit`);
     await expect(titleField(page)).toHaveValue(draft.title);
 
-    const rejected = wallet.rejectNext("stx_signMessage");
+    const rejected = wallet.rejectNext("stx_signStructuredMessage");
     await startPublish(page);
     await rejected;
 

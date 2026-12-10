@@ -379,7 +379,6 @@ export const postOts = sqliteTable(
     // Arweave transaction id of the upgraded `.ots` proof.
     otsTxId: text("ots_tx_id"),
     bitcoinBlockHeight: integer("bitcoin_block_height"),
-    bitcoinBlockHash: text("bitcoin_block_hash"),
     bitcoinTimestamp: timestamp("bitcoin_timestamp"),
     createdAt: timestamp("created_at").$defaultFn(now).notNull(),
     updatedAt: timestamp("updated_at").$defaultFn(now).notNull(),

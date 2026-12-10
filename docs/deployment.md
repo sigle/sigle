@@ -7,14 +7,13 @@ The website and the API are hosted on [Railway](https://railway.com/), in the `s
 | `web`    | `apps/sigle`  | `www.sigle.io`   | `testnet.sigle.io`     |
 | `server` | `apps/server` | `api.sigle.io`   | `testnet-api.sigle.io` |
 
-Both environments deploy the same commits of `main`. The documentation is a single static site at `docs.sigle.io` on Cloudflare, see [Documentation website](#documentation-website).
+Both environments deploy the same commits of `main`. The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website). The metadata JSON Schemas are served the same way at `json-schemas.sigle.io`, see [JSON Schemas](#json-schemas).
 
 The `mainnet` environment is configured here but not created yet. Before its first `railway config apply`:
 
 - Create the `mainnet` environment in the `sigle-v2` project, and add `www.sigle.io` and `api.sigle.io` to its services in the Railway dashboard.
 - Move the v1 Gaia API off `api.sigle.io`, and point `LEGACY_GAIA_API_URL` in `apps/sigle/src/app/api/migration/legacy-api.ts` to its new host: the migration route calls it there.
 - Serve the mainnet uploads bucket on `files.sigle.io`, the `CDN_URL` in `apps/sigle/.env.mainnet`, and set the server's `R2_PUBLIC_URL` to it. The website only optimizes images from that host.
-- Add the mainnet PostHog values (`NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `POSTHOG_PROJECT_ID`) to `apps/sigle/.env.mainnet`. Without them the website sends no events or errors and uploads no source maps.
 - Store the mainnet secrets in 1Password Environments, add their IDs to `TARGETS` in `scripts/sync-railway-env.sh`, then copy them to the new services with `scripts/sync-railway-env.sh mainnet`.
 
 ## Deploys
@@ -113,4 +112,27 @@ To check the site as Cloudflare serves it, build it and run it in Wrangler's loc
 ```sh
 pnpm build --filter=@sigle/docs
 pnpm --filter=@sigle/docs preview
+```
+
+## JSON Schemas
+
+The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. `apps/json-schemas` serves the schemas the SDK generates (`packages/sdk/jsonschemas`) from a Cloudflare Worker (`sigle-schemas`) as static assets on `json-schemas.sigle.io`, configured by [`apps/json-schemas/wrangler.jsonc`](../apps/json-schemas/wrangler.jsonc). Its build copies them to `dist`, with a `_headers` file that lets browsers fetch them from any origin.
+
+Workers Builds deploys it like the documentation, with these build settings:
+
+| Setting           | Value                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Root directory    | `apps/json-schemas`                                                                     |
+| Build command     | `cd ../.. && pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas` |
+| Deploy command    | `npx wrangler deploy`                                                                   |
+| Build watch paths | `apps/json-schemas/*`, `packages/sdk/jsonschemas/*`                                     |
+| Build variables   | `NODE_VERSION=26`                                                                       |
+
+The first deploy creates the `json-schemas.sigle.io` DNS record. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
+
+To check the schemas as Cloudflare serves them:
+
+```sh
+pnpm build --filter=@sigle/json-schemas
+pnpm --filter=@sigle/json-schemas preview
 ```

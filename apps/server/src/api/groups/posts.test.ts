@@ -347,7 +347,6 @@ describe("posts", () => {
           contentHash: "b".repeat(64),
           otsTxId: "ots-tx",
           bitcoinBlockHeight: 900_000,
-          bitcoinBlockHash: "block-hash",
           bitcoinTimestamp: new Date("2026-01-01T02:00:00.000Z"),
         });
 
@@ -385,7 +384,6 @@ describe("posts", () => {
               contentHash: "b".repeat(64),
               otsTxId: "ots-tx",
               bitcoinBlockHeight: 900_000,
-              bitcoinBlockHash: "block-hash",
               bitcoinTimestamp: "2026-01-01T02:00:00.000Z",
             },
             revisions: [
@@ -399,7 +397,6 @@ describe("posts", () => {
                   contentHash: "b".repeat(64),
                   otsTxId: "ots-tx",
                   bitcoinBlockHeight: 900_000,
-                  bitcoinBlockHash: "block-hash",
                   bitcoinTimestamp: "2026-01-01T02:00:00.000Z",
                 },
               },

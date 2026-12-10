@@ -76,7 +76,14 @@ COPY --from=installer --chown=node:node /app/apps/sigle/.next/standalone ./
 COPY --from=installer --chown=node:node /app/apps/sigle/.next/static ./apps/sigle/.next/static
 COPY --from=installer --chown=node:node /app/apps/sigle/public ./apps/sigle/public
 
+# Node reuses the code compiled here instead of compiling the server again on
+# every start, see warmup.mjs. The cache is kept per user, so it is written
+# as `node`, which runs the server.
+ENV NODE_COMPILE_CACHE=/app/.cache/node-compile
+RUN mkdir -p /app/.cache && chown node:node /app/.cache
+COPY --chown=node:node apps/sigle/warmup.mjs ./apps/sigle/warmup.mjs
 USER node
+RUN node apps/sigle/warmup.mjs
 
 EXPOSE 3000
 CMD ["node", "apps/sigle/server.js"]

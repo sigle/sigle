@@ -111,8 +111,9 @@ export function canonicalizeJson(value: unknown): string {
 
 /**
  * Serializes metadata (`$schema` and `content`, excluding `signature` and any
- * extra top-level properties) as RFC 8785 (JCS) canonical JSON for Stacks
- * wallet signing and signature verification.
+ * extra top-level properties) as RFC 8785 (JCS) canonical JSON. The UTF-8
+ * SHA-256 digest of this string is committed in the SIP-018 structured signing
+ * payload (`createPostSigningData`) and verified by `verifyMetadataSignature`.
  */
 export function serializeMetadataForSigning(metadata: {
   $schema: string;

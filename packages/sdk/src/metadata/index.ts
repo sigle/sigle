@@ -10,6 +10,8 @@ export * from "./media.js";
 
 export * from "./post.js";
 
+export * from "./signing.js";
+
 export { ValidationError } from "./utils.js";
 
 export * from "./verify-metadata-signature.js";

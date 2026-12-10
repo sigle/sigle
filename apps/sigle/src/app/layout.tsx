@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { appConfig } from "@/config";
 import { env } from "@/env";
 import { cn } from "@/lib/cn";
 import { inter, newsreader } from "./fonts";
@@ -8,19 +9,15 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   applicationName: "Sigle",
-  title: "Sigle | Where Web3 stories come to life",
-  description:
-    "Sigle is a decentralised open-source platform empowering Web3 creators. Write, share and lock your stories on the blockchain.",
-  openGraph: {
-    images: [`${env.NEXT_PUBLIC_APP_URL}/images/share.png`],
-  },
+  title: appConfig.siteTitle,
+  description: appConfig.siteDescription,
   robots: {
     follow: false,
     index: false,
   },
   twitter: {
     creator: "@sigleapp",
-    site: "www.sigle.io",
+    site: "@sigleapp",
     card: "summary_large_image",
   },
 };

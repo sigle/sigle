@@ -4,11 +4,16 @@ export default defineConfig(({ mode }) => ({
   pack: {
     entry: ["src/main.ts"],
     format: ["esm"],
+    // One file: a split chunk drops the named exports of a CommonJS package
+    // re-exported with `export *`, such as `undici` in
+    // `@effect/platform-node/Undici`.
+    outputOptions: { codeSplitting: false },
     deps: {
-      // The SDK is a workspace package that resolves its peers (zod, @stacks)
-      // from its own devDependencies. Bundling it makes them resolve from this
-      // app's dependencies in a production install.
-      alwaysBundle: ["@sigle/sdk"],
+      // Every dependency but sharp, which loads a native binary, is bundled:
+      // the image then ships no other node_modules (see the Dockerfile), and
+      // Node starts faster when it resolves and compiles one tree-shaken file
+      // instead of thousands of package files.
+      alwaysBundle: [/^(?!sharp(\/|$))/],
     },
   },
   resolve: {

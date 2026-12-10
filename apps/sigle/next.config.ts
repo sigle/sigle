@@ -54,10 +54,22 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Search engines skip every environment but mainnet, such as testnet, so
+  // their copies of posts and profiles don't compete with mainnet's. The
+  // header overrides the robots tags of pages.
+  ...(process.env.NEXT_PUBLIC_STACKS_ENV === "mainnet"
+    ? []
+    : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
 ];
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  agentRules: false,
+  // Railway's edge compresses responses for clients that accept it, so the
+  // server doesn't gzip every page again on its single CPU, which costs it
+  // two thirds of its throughput on static pages. Egress is billed before
+  // the edge compresses, so it costs more bytes.
+  compress: false,
   images: {
     // The optimizer refuses images from this machine unless allowed to. Only
     // the end-to-end tests have their CDN there, served by the test API.
@@ -77,11 +89,12 @@ const nextConfig: NextConfig = {
     ],
   },
   serverExternalPackages: ["@stacks/connect"],
-  // The open graph image of posts reads its fonts from disk at runtime, which
+  // The open graph images read their fonts from disk at runtime, which
   // file tracing doesn't follow: without them, the standalone server of the
-  // Docker image fails to render it. Keys are globs, so `*` stands for
+  // Docker image fails to render them. Keys are globs, so `*` stands for
   // `[postId]`.
   outputFileTracingIncludes: {
+    "/opengraph-image": ["./assets/fonts/*.ttf"],
     "/p/*/opengraph-image": ["./assets/fonts/*.ttf"],
   },
   // When two entries set the same header for a path, the last one wins.

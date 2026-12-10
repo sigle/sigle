@@ -1,4 +1,4 @@
-import { PostMetadataSchemaId } from "@sigle/sdk";
+import { createPostSigningData, PostMetadataSchemaId } from "@sigle/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,18 +18,35 @@ import { generateSigleMetadataFromForm } from "../utils";
 import { PublishDialog } from "./PublishDialog";
 import { waitForPublishCompletion } from "./wait-for-publish-completion";
 
-const { mutateAsync, push, request, queryData } = vi.hoisted(() => ({
+const {
+  capture,
+  mutateAsync,
+  push,
+  request,
+  queryData,
+  queryErrors,
+  queryPending,
+} = vi.hoisted(() => ({
+  capture: vi.fn(),
   mutateAsync: vi.fn(),
   push: vi.fn(),
   request: vi.fn(),
-  // Data of the `useQuery` calls by path, none loaded by default.
+  // Data, error, and pending flags of the `useQuery` calls by path.
   queryData: new Map<string, unknown>(),
+  queryErrors: new Set<string>(),
+  queryPending: new Set<string>(),
 }));
 
 vi.mock(import("./PublishReview"), () => ({
-  PublishReview: ({ onPublish }: { onPublish: () => void }) => (
+  PublishReview: ({
+    isFirstPublish,
+    onPublish,
+  }: {
+    isFirstPublish?: boolean;
+    onPublish: () => void;
+  }) => (
     <button type="button" onClick={onPublish}>
-      Publish now
+      {isFirstPublish ? "Continue" : "Publish now"}
     </button>
   ),
 }));
@@ -38,17 +55,22 @@ vi.mock(import("./wait-for-publish-completion"), () => ({
   waitForPublishCompletion: vi.fn(),
 }));
 
-vi.mock(import("../utils"), () => ({
-  generateSigleMetadataFromForm: vi.fn().mockReturnValue({
-    $schema: PostMetadataSchemaId.LATEST,
-    content: { body: "x" },
-  }),
-}));
-
 // The testnet address of the account, and the public key it signs with.
 const AUTHOR = "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W";
 const AUTHOR_PUBLIC_KEY =
   "02530b77ba609f67e4069a4f04c165944e4d92fbddb73a3e67ad364de203a2c590";
+
+vi.mock(import("../utils"), () => ({
+  generateSigleMetadataFromForm: vi.fn().mockReturnValue({
+    $schema: PostMetadataSchemaId.LATEST,
+    content: {
+      id: "d1",
+      author: "ST2PT21HM9BNTN8JNQ5CV5YKDGXDSMPPS8J9VSX0W",
+      title: "A story title",
+      body: "x",
+    },
+  }),
+}));
 
 vi.mock(import("@stacks/connect"), () => ({
   request,
@@ -64,6 +86,8 @@ vi.mock(import("@/lib/sigle"), async (importOriginal) => {
       useMutation: vi.fn().mockReturnValue({ mutateAsync }),
       useQuery: vi.fn().mockImplementation((_method: string, path: string) => ({
         data: queryData.get(path),
+        isError: queryErrors.has(path),
+        isPending: queryPending.has(path),
       })),
     },
   };
@@ -75,7 +99,7 @@ vi.mock(import("next/navigation"), () => ({
 
 vi.mock(import("posthog-js/react"), () => ({
   usePostHog: vi.fn().mockReturnValue({
-    capture: vi.fn(),
+    capture,
   }),
 }));
 
@@ -157,6 +181,8 @@ describe("PublishDialog", () => {
     useEditorStore.getState().reset();
     useMultiStepToastStore.getState().reset();
     queryData.clear();
+    queryErrors.clear();
+    queryPending.clear();
   });
 
   it("Retry after an accepted publish follows it without signing again", async () => {
@@ -407,10 +433,10 @@ describe("PublishDialog", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("publishes the metadata signed by its author using JCS canonical JSON", async () => {
+  it("publishes the metadata signed by its author using SIP-018 structured data", async () => {
     const user = userEvent.setup();
     waitForCompletion.mockReturnValue(new Promise(() => {}));
-    vi.mocked(generateSigleMetadataFromForm).mockReturnValueOnce({
+    const metadata = {
       $schema: PostMetadataSchemaId.LATEST,
       content: {
         id: "d1",
@@ -418,7 +444,8 @@ describe("PublishDialog", () => {
         title: "A story title",
         body: "Some story content",
       },
-    });
+    };
+    vi.mocked(generateSigleMetadataFromForm).mockReturnValueOnce(metadata);
 
     renderDialog();
 
@@ -430,8 +457,12 @@ describe("PublishDialog", () => {
     expect(generateSigleMetadataFromForm).toHaveBeenCalledWith(
       expect.objectContaining({ author: AUTHOR }),
     );
-    expect(request).toHaveBeenCalledWith("stx_signMessage", {
-      message: `{"$schema":"${PostMetadataSchemaId.LATEST}","content":{"author":"${AUTHOR}","body":"Some story content","id":"d1","title":"A story title"}}`,
+    const { domain, message } = createPostSigningData(metadata, {
+      network: "testnet",
+    });
+    expect(request).toHaveBeenCalledWith("stx_signStructuredMessage", {
+      domain,
+      message,
     });
   });
 
@@ -499,5 +530,146 @@ describe("PublishDialog", () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/dashboard/published");
     }, NAVIGATION_TIMEOUT);
+  });
+
+  it("walks first-time publishers through the permanence notice before signing", async () => {
+    const user = userEvent.setup();
+    queryData.set("/api/me/posts", {
+      results: [],
+      limit: 1,
+      offset: 0,
+      total: 0,
+    });
+    waitForCompletion.mockResolvedValueOnce(
+      Result.ok({ postId: "d1", arweaveTxId: "tx-first" }),
+    );
+
+    renderDialog();
+
+    expect(
+      screen.getByText("Review your story details before publishing."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Publishing your first story" }),
+    ).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+    expect(capture).toHaveBeenCalledWith("first_publish_explainer_viewed", {
+      postId: "d1",
+    });
+
+    const signButton = screen.getByRole("button", { name: "Sign & publish" });
+    expect(signButton).toBeDisabled();
+
+    await user.click(screen.getByRole("checkbox"));
+    expect(signButton).toBeEnabled();
+
+    await user.click(signButton);
+
+    expect(capture).toHaveBeenCalledWith("first_publish_explainer_confirmed", {
+      postId: "d1",
+    });
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledOnce();
+    });
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/p/d1?published=true");
+    }, NAVIGATION_TIMEOUT);
+  });
+
+  it("lets first-time publishers go back to review or keep as draft", async () => {
+    const user = userEvent.setup();
+    queryData.set("/api/me/posts", {
+      results: [],
+      limit: 1,
+      offset: 0,
+      total: 0,
+    });
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Back to review" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Ready to publish?" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+    expect(capture).toHaveBeenCalledWith("first_publish_explainer_dismissed", {
+      postId: "d1",
+    });
+    expect(useEditorStore.getState().publishOpen).toBe(false);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("skips the first-publish notice for returning publishers", async () => {
+    const user = userEvent.setup();
+    queryData.set("/api/me/posts", {
+      results: [],
+      limit: 1,
+      offset: 0,
+      total: 2,
+    });
+    waitForCompletion.mockReturnValue(new Promise(() => {}));
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledOnce();
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Publishing your first story" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the permanence notice when the post-count query fails", async () => {
+    const user = userEvent.setup();
+    queryErrors.add("/api/me/posts");
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Publishing your first story" }),
+    ).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("waits when the post-count query is still pending", async () => {
+    const user = userEvent.setup();
+    queryPending.add("/api/me/posts");
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    expect(request).not.toHaveBeenCalled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("heading", { name: "Publishing your first story" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the free signature reassurance while waiting on the wallet", async () => {
+    const user = userEvent.setup();
+    request.mockReturnValue(new Promise(() => {}));
+
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Publish now" }));
+
+    expect(
+      await screen.findByText(
+        "Free message signature — no transaction or gas fee.",
+      ),
+    ).toBeInTheDocument();
   });
 });
