@@ -1,6 +1,6 @@
-import type { Locator, Page } from "@playwright/test";
-import { join } from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { expectImageLoaded, picturePath } from "./images";
 
 const profile = {
   name: "Ada Writer",
@@ -9,27 +9,10 @@ const profile = {
   twitter: "adawrites",
 };
 
-/** A PNG of the website, uploaded as the profile picture. */
-const picturePath = join(
-  import.meta.dirname,
-  "../public/images/icon-192x192.png",
-);
-
 const openSettings = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   await page.waitForURL("/dashboard/settings");
-};
-
-/** The browser decoded the image: it is displayed, not a broken image. */
-const expectImageLoaded = async (image: Locator): Promise<void> => {
-  await expect(image).toBeVisible();
-
-  await expect
-    .poll(() =>
-      image.evaluate((element: HTMLImageElement) => element.naturalWidth),
-    )
-    .toBeGreaterThan(0);
 };
 
 test.describe("profile settings", () => {
