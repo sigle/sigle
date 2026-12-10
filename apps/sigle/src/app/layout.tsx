@@ -1,26 +1,16 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { appConfig } from "@/config";
 import { env } from "@/env";
 import { cn } from "@/lib/cn";
 import { inter, newsreader } from "./fonts";
 import { Providers } from "./providers";
 
-const SITE_TITLE = "Sigle — Web3 writing platform for Web3 writers";
-const SITE_DESCRIPTION =
-  "Open-source blogging for Web3 creators, crypto analysts, builders and more. Publish permanently under your .btc name — nobody can alter or erase your work.";
-
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   applicationName: "Sigle",
-  title: SITE_TITLE,
-  description: SITE_DESCRIPTION,
-  openGraph: {
-    type: "website",
-    siteName: "Sigle",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    url: "/",
-  },
+  title: appConfig.siteTitle,
+  description: appConfig.siteDescription,
   robots: {
     follow: false,
     index: false,
