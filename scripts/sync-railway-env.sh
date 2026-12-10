@@ -20,6 +20,7 @@ TARGETS="
 testnet server nno43tjcaj3qr4lh2xheon5xmu
 testnet web 67vnasjviroe2a6by4jdb5veaa
 mainnet server ds434rtrxtlzfvos7ewc3lo2ce
+mainnet web rmjmhkmetc7b3zgfdavvy25l7a
 "
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
