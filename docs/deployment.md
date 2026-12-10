@@ -13,7 +13,7 @@ The `mainnet` environment is configured here but not created yet. Before its fir
 
 - Create the `mainnet` environment in the `sigle-v2` project, and add `www.sigle.io` and `api.sigle.io` to its services in the Railway dashboard.
 - Move the v1 Gaia API off `api.sigle.io`, and point `LEGACY_GAIA_API_URL` in `apps/sigle/src/app/api/migration/legacy-api.ts` to its new host: the migration route calls it there.
-- Serve the mainnet uploads bucket on `files.sigle.io`, the `CDN_URL` in `apps/sigle/.env.mainnet` and `R2_PUBLIC_URL` in `apps/server/.env.mainnet`, and add its name as `R2_BUCKET` in that file. The website only optimizes images from that host.
+- Serve the mainnet uploads bucket, `sigle-mainnet`, on `files.sigle.io`: the `CDN_URL` in `apps/sigle/.env.mainnet` and `R2_PUBLIC_URL` in `apps/server/.env.mainnet`. The website only optimizes images from that host.
 - Store the mainnet secrets in 1Password Environments, add their IDs to `TARGETS` in `scripts/sync-railway-env.sh`, then copy them to the new services with `scripts/sync-railway-env.sh mainnet`.
 
 ## Deploys
