@@ -2,22 +2,22 @@ const QUESTIONS = [
   {
     question: "What happens to my posts if Sigle shuts down?",
     answer:
-      "They stay online. The full text of every published post is stored on Arweave, signed by your wallet and timestamped on Bitcoin. Anyone can read it from an Arweave gateway and verify that you wrote it, without going through Sigle.",
+      "They stay online. The full Markdown text and metadata of every published post live on Arweave, signed by your wallet and timestamped on Bitcoin. Anyone can read it from an Arweave gateway and verify your signature and .ots proof without Sigle.",
   },
   {
     question: "Do I need crypto or a .btc name?",
     answer:
-      "You need a Stacks wallet, such as Leather or Xverse, but no tokens: signing in and publishing only ask your wallet to sign a message, so there are no fees. A .btc name is optional, and you can publish under your wallet address. The one exception is Pro, which is unlocked by holding an Explorer Guild NFT.",
+      "You need a Stacks wallet like Leather or Xverse, but no tokens and no fees. Signing in and publishing only sign an off-chain message. A .btc name is optional, and you can also publish under your wallet address.",
   },
   {
     question: "Can I edit or delete a post after publishing?",
     answer:
-      "You can edit a post (which publishes a fresh revision) or unpublish/hide it from your Sigle blog at any time. However, because Arweave is a permanent archive, any previously published version remains on the Arweave network, so only hit publish when you're ready for a post to be public.",
+      "You can edit a post (which archives a new revision) or hide it from your Sigle blog and RSS feed anytime. Because Arweave is permanent, previously published versions remain on the network, so only publish when you're ready for a post to be public.",
   },
   {
-    question: "What happened to my old Sigle posts stored on Gaia?",
+    question: "What happened to my old Sigle posts on Gaia?",
     answer:
-      "When Stacks retired Gaia storage, we archived existing public Sigle blogs so writers wouldn't lose their work. Connect your original Stacks wallet to download a free .zip backup of your posts or import them straight into the new Sigle as drafts.",
+      "When Stacks retired Gaia storage, we archived existing public blogs so writers wouldn't lose their work. Connect your original wallet to download a .zip backup or import your old posts into the new Sigle as drafts.",
   },
 ];
 

@@ -1,7 +1,7 @@
 export const appConfig = {
-  siteTitle: "Sigle — Web3 writing platform for Web3 writers",
+  siteTitle: "Sigle | Web3 writing platform for Web3 writers",
   siteDescription:
-    "Open-source blogging for Web3 creators, crypto analysts, builders and more. Publish permanently under your .btc name — nobody can alter or erase your work.",
+    "Open-source blogging for Web3 creators, crypto analysts, builders and more. Publish permanently under your .btc name. Nobody can alter or erase your work.",
   docsUrl: "https://docs.sigle.io",
   blogUrl: "https://blog.sigle.io",
   feedbackUrl: "https://sigle.canny.io/feature-requests",
