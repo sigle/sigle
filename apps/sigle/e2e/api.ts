@@ -33,10 +33,27 @@ const send = async (
   return response;
 };
 
+/**
+ * Puts the wallet in the API's `PRO_ADDRESSES`, as holding an Explorer Guild
+ * NFT does on mainnet. Its account stays on its plan until the API checks it
+ * again, as on `/api/me/plan/refresh`.
+ */
+export const giveExplorerNft = async (
+  context: BrowserContext,
+  wallet: TestWallet,
+): Promise<void> => {
+  await send(
+    context,
+    "POST",
+    `/e2e/pro-addresses/${encodeURIComponent(wallet.address)}`,
+    {},
+  );
+};
+
 export interface SignInOptions {
   /**
-   * The plan of the account, Free by default. Pro puts the wallet in the
-   * API's `PRO_ADDRESSES`, as holding an Explorer Guild NFT does on mainnet.
+   * The plan of the account, Free by default. Pro gives the wallet an
+   * Explorer Guild NFT, see `giveExplorerNft`.
    */
   readonly plan?: "free" | "pro";
 }
@@ -52,12 +69,7 @@ export const signInWithApi = async (
   { plan = "free" }: SignInOptions = {},
 ): Promise<void> => {
   if (plan === "pro") {
-    await send(
-      context,
-      "POST",
-      `/e2e/pro-addresses/${encodeURIComponent(wallet.address)}`,
-      {},
-    );
+    await giveExplorerNft(context, wallet);
   }
 
   const nonce = await send(context, "POST", "/api/auth/siws/nonce", {});
