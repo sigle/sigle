@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@ardrive/turbo-upload": "0.7.0",
-    "@distilled.cloud/s3": "1.0.0-rc.20",
+    "@distilled.cloud/s3": "1.0.0-rc.23",
     "@effect/platform-node": "4.2.1",
     "@effect/sql-sqlite-node": "4.2.1",
     "@otskit/client": "0.7.2",
