@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { giveExplorerNft } from "./api";
 import { contentField, publishDraft, startDraft, writeDraft } from "./editor";
 import { expect, test } from "./fixtures";
@@ -173,17 +174,38 @@ test.describe("pro plan", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("/");
 
+    // The save of the draft once the image is uploaded, holding the stored
+    // cover and image. Registered first, as the save can answer before the
+    // image is decoded.
+    const imageSaved = page.waitForResponse((response) => {
+      const request = response.request();
+
+      if (
+        request.method() !== "PATCH" ||
+        !request.url().includes("/api/drafts/") ||
+        !response.ok()
+      ) {
+        return false;
+      }
+
+      const draft = z
+        .object({ content: z.string(), coverImage: z.string().nullable() })
+        .safeParse(request.postDataJSON());
+
+      return (
+        draft.success &&
+        draft.data.content.includes(`](${STORAGE_URL}/`) &&
+        draft.data.coverImage?.startsWith(`${STORAGE_URL}/`) === true
+      );
+    });
+
     const imageChooser = page.waitForEvent("filechooser");
     await page.getByRole("option", { name: "Image", exact: true }).click();
     await (await imageChooser).setFiles(picturePath);
 
-    const editorImage = contentField(page).locator(storedImage);
+    await expectImageLoaded(contentField(page).locator(storedImage));
 
-    await expectImageLoaded(editorImage);
-
-    // The image changed the content once its upload answered, so the save
-    // after it stores the cover and the image.
-    await expect(page.getByText("Saving…")).toBeVisible();
+    await imageSaved;
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
     const postId = await publishDraft(page);
