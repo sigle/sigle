@@ -4,5 +4,6 @@ dist
 .env*
 !.env.development
 !.env.test
+!.env.mainnet
 !.env.testnet
 !.env.testnet.local

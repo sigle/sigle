@@ -71,6 +71,7 @@ COPY --from=pruner /app/out/json/apps/server/package.json ./apps/server/package.
 COPY --from=pruner --chown=server:nodejs /app/out/full/apps/server/drizzle ./apps/server/drizzle
 # Copied by name: a glob would also pick up local files such as .env.development.local
 COPY --chown=server:nodejs apps/server/.env.testnet ./apps/server/.env.testnet
+COPY --chown=server:nodejs apps/server/.env.mainnet ./apps/server/.env.mainnet
 COPY --chown=server:nodejs --chmod=0755 apps/server/start.sh ./apps/server/start.sh
 
 # The SQLite database lives on the volume mounted at /data. Railway mounts
