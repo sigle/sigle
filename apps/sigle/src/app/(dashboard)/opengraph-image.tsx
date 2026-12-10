@@ -5,7 +5,7 @@ import { ArweaveLogo } from "@/images/ArweaveLogo";
 import { BitcoinLogo } from "@/images/BitcoinLogo";
 import { LogoImage } from "@/images/Logo";
 
-export const alt = "Sigle — Write once. Own it forever.";
+export const alt = "Sigle | Web3 writing platform for Web3 writers";
 
 export const size = {
   width: 1200,
@@ -47,7 +47,7 @@ export default function Image() {
           textWrap: "balance",
         }}
       >
-        Write once. Own it forever.
+        Web3 writing platform for Web3 writers
       </div>
 
       <div

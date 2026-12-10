@@ -28,7 +28,7 @@ const PostPreview = () => (
     </p>
     <p className="mt-5 text-sm/relaxed text-pretty text-muted-foreground">
       Every Web2 platform eventually changes the rules or shuts down. You wrote
-      it — you should actually own it, forever.
+      it, you should actually own it.
     </p>
     <ul className="mt-6 space-y-2 border-t border-border pt-4 text-sm">
       {PROOFS.map((proof) => (
@@ -57,8 +57,8 @@ export const HomeHero = () => {
         </h1>
         <p className="mt-5 text-pretty text-muted-foreground">
           Open-source blogging for Web3 creators, crypto analysts, builders and
-          more. Publish permanently under your .btc name — no lock-in, and
-          nobody can alter or erase your work.
+          more. Publish permanently under your .btc name, with no lock-in.
+          Nobody can alter or erase your work.
         </p>
 
         <div className="mt-8">
@@ -66,7 +66,7 @@ export const HomeHero = () => {
             <>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button size="lg" className="h-11 px-5" onClick={login}>
-                  Start writing — it&apos;s free
+                  Start writing - it&apos;s free
                 </Button>
                 <a
                   href={`${appConfig.docsUrl}/permanence/how-sigle-works`}
