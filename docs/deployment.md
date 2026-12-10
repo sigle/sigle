@@ -42,6 +42,8 @@ railway config plan   # preview the changes
 railway config apply  # apply them
 ```
 
+These commands need Railway CLI 5.42.1 or newer: since `railway` 3.21.0 (the root `package.json`), the IaC engine ships in the CLI, and older CLIs stop with an upgrade error.
+
 Railway does not read this file when deploying, so merging a change does nothing until it is applied.
 
 ## Environment variables
