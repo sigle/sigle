@@ -1,7 +1,7 @@
 ARG NODE_VERSION=26
 
 # A stage of its own, so Dependabot can update the Litestream version
-FROM litestream/litestream:0.5.18 AS litestream
+FROM litestream/litestream:0.5.19 AS litestream
 
 FROM node:${NODE_VERSION}-alpine AS base
 
