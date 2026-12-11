@@ -186,6 +186,9 @@ export default defineRailway((ctx) => {
     healthcheck: "/health",
     replicas: { [REGION]: 1 },
     deploy: {
+      // A small Rust proxy that streams each image from the bucket without
+      // buffering it, so it needs little memory.
+      limitOverride: { containers: { cpu: 1, memoryBytes: 256_000_000 } },
       sleepApplication: true,
       restartPolicyMaxRetries: 5,
     },
