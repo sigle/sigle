@@ -149,6 +149,8 @@ export default defineRailway((ctx) => {
       // Secrets, set from 1Password by scripts/sync-railway-env.sh. A secret
       // added to 1Password must also be listed here or the next apply
       // deletes it.
+      // Wallet addresses allowed to use the admin jobs API
+      ADMIN_ADDRESSES: preserve(),
       ARWEAVE_PRIVATE_KEY: preserve(),
       AUTH_SECRET: preserve(),
       // Optional, raises the Hiro API rate limits
