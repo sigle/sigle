@@ -1,9 +1,10 @@
+// @ts-check
+
 import sitemap from "@astrojs/sitemap";
 import fumadocs, { serializeSitemap } from "@fumadocs/astro";
 import { remarkMdxMermaid } from "@fumadocs/satteri/remark-mdx-mermaid";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
-// @ts-check
 import { appendFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -31,8 +32,8 @@ const noindexMarkdown = {
 // https://astro.build/config
 export default defineConfig({
   site: "https://docs.sigle.io",
-  // Matches the links Fumadocs writes, and how Railway serves the pages
-  // (`trailingSlash` in the root vercel.json)
+  // Matches the links Fumadocs writes. Railway also serves `/page/`, and each
+  // page's canonical URL points search engines to `/page`.
   trailingSlash: "never",
   integrations: [
     fumadocs({

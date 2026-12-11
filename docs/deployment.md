@@ -90,7 +90,7 @@ Without them, such as in local and CI builds, nothing is uploaded. A failed uplo
 
 `apps/docs` is a static Astro site, served by the `docs` service as a static Railway Website, like the [JSON Schemas](#json-schemas).
 
-Pages are served without a trailing slash (`/developers/api`), and `/developers/api/` redirects there, set by the root `vercel.json`. The root `Staticfile` makes unknown pages return 404 instead of the home page.
+The root `Staticfile` makes unknown pages return 404 instead of the home page.
 
 ## JSON Schemas
 

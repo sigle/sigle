@@ -140,12 +140,11 @@ export default defineRailway(() => {
       builder: "RAILPACK",
       buildCommand:
         "pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas",
-      // Staticfile and vercel.json configure the routing of both Websites
+      // Staticfile turns off the index.html fallback of both Websites
       watchPatterns: [
         "/apps/json-schemas/**",
         "/packages/sdk/jsonschemas/**",
         "/Staticfile",
-        "/vercel.json",
       ],
     },
     env: {
@@ -169,7 +168,6 @@ export default defineRailway(() => {
         "/packages/sdk/**",
         "/pnpm-lock.yaml",
         "/Staticfile",
-        "/vercel.json",
       ],
     },
     env: {
