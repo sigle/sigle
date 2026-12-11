@@ -1,6 +1,10 @@
 # Response headers of the Railway Website. The build adds a rule for each
 # Markdown copy of a page (`/*.md` is not supported), see astro.config.mjs.
 
+# Astro names these files after a hash of their content
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /llms.txt
   X-Robots-Tag: noindex
 
