@@ -12,13 +12,6 @@ The website and the API are hosted on [Railway](https://railway.com/), in the `s
 
 Both environments deploy the same commits of `main`. The documentation and the metadata JSON Schemas are static Railway Websites, see [Documentation website](#documentation-website) and [JSON Schemas](#json-schemas). They run in both environments, but only mainnet's have custom domains; testnet's keep their Railway-generated domains.
 
-The `mainnet` environment is configured here but not created yet. Before its first `railway config apply`:
-
-- Create the `mainnet` environment in the `sigle-v2` project, and add `www.sigle.io`, `api.sigle.io` and `files.sigle.io` to its services in the Railway dashboard.
-- Move `docs.sigle.io` and `json-schemas.sigle.io` from the testnet `docs` and `json-schemas` services to the mainnet ones, in the dashboard: remove each from testnet, then add it on mainnet. The configuration never removes a custom domain, so applying it to testnet leaves them in place. Each site is down from the removal until the mainnet one serves it.
-- Set Settings > Website type to "Static site" on the mainnet `docs` and `json-schemas` services, as on testnet.
-- Copy the mainnet secrets to the new services with `scripts/sync-railway-env.sh mainnet`.
-
 ## Deploys
 
 Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web`, `server` and `files` are built from their `Dockerfile`.
