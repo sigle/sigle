@@ -136,6 +136,30 @@ export default defineRailway(() => {
     },
   });
 
+  // Serves the uploads bucket publicly (apps/files). Image keys contain a
+  // hash of their content, so the edge caches them for good.
+  const files = service("files", {
+    source: sigle,
+    build: {
+      builder: "DOCKERFILE",
+      dockerfilePath: "/apps/files/Dockerfile",
+      watchPatterns: ["/apps/files/**"],
+    },
+    healthcheck: "/health",
+    replicas: { [REGION]: 1 },
+    deploy: {
+      sleepApplication: true,
+      restartPolicyMaxRetries: 5,
+    },
+    cdn: { enabled: true },
+    env: {
+      S3_ACCESS_KEY_ID: ref(uploads, "ACCESS_KEY_ID"),
+      S3_BUCKET: ref(uploads, "BUCKET"),
+      S3_ENDPOINT: ref(uploads, "ENDPOINT"),
+      S3_SECRET_ACCESS_KEY: ref(uploads, "SECRET_ACCESS_KEY"),
+    },
+  });
+
   // The JSON Schemas of the SDK (packages/sdk/jsonschemas), whose URLs are the
   // `$schema` of signed metadata. A Railway Website: Railway serves `dist`
   // from its CDN with no container. IaC can't declare Websites yet, so the
@@ -184,7 +208,7 @@ export default defineRailway(() => {
   });
 
   return project("sigle-v2", {
-    resources: [web, server, serverVolume, jsonSchemas, docs, uploads],
+    resources: [web, server, serverVolume, files, jsonSchemas, docs, uploads],
     // This file owns every variable of the services it declares (the
     // default, stated here so it isn't changed by accident): a variable on
     // Railway must be declared or marked `preserve()`, or apply deletes it.
