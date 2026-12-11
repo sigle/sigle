@@ -128,8 +128,29 @@ export default defineRailway(() => {
     },
   });
 
+  // The JSON Schemas of the SDK (packages/sdk/jsonschemas), whose URLs are the
+  // `$schema` of signed metadata. A Railway Website: Railway serves `dist`
+  // from its CDN with no container. IaC can't declare Websites yet, so the
+  // dashboard sets Settings > Website type to "Static site", see
+  // docs/deployment.md.
+  const jsonSchemas = service("json-schemas", {
+    source: sigle,
+    domains: ["json-schemas.sigle.io"],
+    build: {
+      builder: "RAILPACK",
+      buildCommand:
+        "pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas",
+      watchPatterns: ["/apps/json-schemas/**", "/packages/sdk/jsonschemas/**"],
+    },
+    env: {
+      // Railpack takes the repository for a Vite site (the root
+      // vite.config.ts) and would serve `dist` at the root.
+      RAILPACK_SPA_OUTPUT_DIR: "apps/json-schemas/dist",
+    },
+  });
+
   return project("sigle-v2", {
-    resources: [web, server, serverVolume],
+    resources: [web, server, serverVolume, jsonSchemas],
     // This file owns every variable of the services it declares (the
     // default, stated here so it isn't changed by accident): a variable on
     // Railway must be declared or marked `preserve()`, or apply deletes it.
