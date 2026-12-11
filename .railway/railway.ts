@@ -1,4 +1,5 @@
 import {
+  bucket,
   defineRailway,
   github,
   preserve,
@@ -175,8 +176,12 @@ export default defineRailway(() => {
     },
   });
 
+  // Uploaded profile and post images. Buckets are private: the files service
+  // serves them publicly. Amsterdam is the bucket region closest to REGION.
+  const uploads = bucket("uploads", { region: "ams" });
+
   return project("sigle-v2", {
-    resources: [web, server, serverVolume, jsonSchemas, docs],
+    resources: [web, server, serverVolume, jsonSchemas, docs, uploads],
     // This file owns every variable of the services it declares (the
     // default, stated here so it isn't changed by accident): a variable on
     // Railway must be declared or marked `preserve()`, or apply deletes it.
