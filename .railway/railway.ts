@@ -124,8 +124,9 @@ export default defineRailway(() => {
       LITESTREAM_BUCKET: preserve(),
       LITESTREAM_ENDPOINT: preserve(),
       LITESTREAM_SECRET_ACCESS_KEY: preserve(),
-      // Key of the server's own PostHog project, for its events and errors.
-      // Kept secret so only the server can send to that project.
+      // Key of the website's PostHog project (NEXT_PUBLIC_POSTHOG_KEY in
+      // apps/sigle/.env.<environment>), so the server's events and errors
+      // join the website's on the user ID.
       POSTHOG_API_KEY: preserve(),
       // Uploaded images go to the uploads bucket. S3_PUBLIC_URL, where they
       // are served, is in apps/server/.env.<environment>.
