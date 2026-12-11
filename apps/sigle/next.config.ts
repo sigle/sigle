@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { withPostHogConfig } from "@posthog/nextjs-config";
 import { appConfig } from "./src/config";
 
-// Public URL of the server-v2 image CDN (`R2_PUBLIC_URL` on the server), which
+// Public URL of the uploaded files (`S3_PUBLIC_URL` on the server), which
 // serves uploaded profile and post images.
 if (!process.env.CDN_URL) {
   throw new Error("CDN_URL is required");

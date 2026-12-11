@@ -39,7 +39,7 @@ export interface TestServerOptions {
 /**
  * Provides a served API with everything but its HTTP server: the job queues,
  * a fresh in-memory database, and test layers for the services that call
- * outside the process (Arweave, R2, BNS, OpenTimestamps and PostHog).
+ * outside the process (Arweave, object storage, BNS, OpenTimestamps and PostHog).
  */
 export const provideTestServices =
   (

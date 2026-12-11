@@ -28,7 +28,7 @@ dbs:
       type: s3
       bucket: ${LITESTREAM_BUCKET}
       path: litestream
-      endpoint: ${R2_ENDPOINT}
+      endpoint: ${LITESTREAM_ENDPOINT}
       region: auto
       force-path-style: true
       access-key-id: ${LITESTREAM_ACCESS_KEY_ID}

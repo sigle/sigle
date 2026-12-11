@@ -18,7 +18,7 @@ const makeTestStorageLayer = (
   uploader: StorageUploader,
 ): Layer.Layer<StorageService> =>
   Layer.effect(StorageService, makeStorageService(uploader)).pipe(
-    Layer.provide(AppConfig.layerTest({ R2_PUBLIC_URL: "https://cdn.test/" })),
+    Layer.provide(AppConfig.layerTest({ S3_PUBLIC_URL: "https://cdn.test/" })),
   );
 
 interface RecordedUpload {

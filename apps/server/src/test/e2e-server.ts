@@ -12,7 +12,7 @@ import { provideTestServices } from "@/test/server";
  * The API for the website's end-to-end tests (`apps/sigle/e2e`): the same
  * composition as the endpoint tests, served on a real port for a browser.
  *
- * Arweave, R2, BNS, OpenTimestamps and PostHog are their test layers, and on
+ * Arweave, object storage, BNS, OpenTimestamps and PostHog are their test layers, and on
  * testnet the plan check never calls the Stacks API, so nothing leaves the
  * machine. Sessions, signatures, limits and jobs are the real ones. The
  * database is in memory, and so are the uploaded files, which this server
@@ -59,7 +59,7 @@ const uploadWithUniqueId = Effect.sync((): ArweaveUploadResult => {
   };
 });
 
-/** Path the uploaded files are served under, as the R2 public URL serves them. */
+/** Path the uploaded files are served under, as the public storage URL serves them. */
 const STORAGE_PATH = "/e2e/storage";
 
 const uploadedFiles = makeStorageTestRecorder();
@@ -134,7 +134,7 @@ const E2eServerLayer = Layer.unwrap(
         {
           ...config,
           ARWEAVE_GATEWAY_URL,
-          R2_PUBLIC_URL: storageUrl,
+          S3_PUBLIC_URL: storageUrl,
           CLIENT_IP_HEADER: Option.some(E2E_CLIENT_IP_HEADER),
           RAILWAY_PRIVATE_DOMAIN: Option.some(E2E_PRIVATE_DOMAIN),
           PRO_ADDRESSES: proAddresses,

@@ -25,7 +25,7 @@ Backups are off while `LITESTREAM_BUCKET` is unset. The backup token (`LITESTREA
 
 When the volume has no database, such as a new or wiped volume, `start.sh` restores the latest backup before starting the server. To roll back to the latest backup, wipe `server-volume` from its settings in the Railway dashboard; Railway redeploys the service, which restores it.
 
-To read the database at an earlier point, restore a copy with the backup credentials, for example on your machine with `R2_ENDPOINT` and the `LITESTREAM_*` variables set:
+To read the database at an earlier point, restore a copy with the backup credentials, for example on your machine with the `LITESTREAM_*` variables set:
 
 ```sh
 litestream restore -config apps/server/litestream.yml -timestamp 2026-11-02T10:00:00Z -o sigle.db "$DATABASE_PATH"
