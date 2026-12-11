@@ -112,10 +112,6 @@ pnpm --filter=@sigle/docs preview
 
 ## JSON Schemas
 
-The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. The `json-schemas` service serves the schemas the SDK generates (`packages/sdk/jsonschemas`) as a static [Railway Website](https://docs.railway.com/websites): Railway's CDN serves the files with no running container, for free. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
+The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. The `json-schemas` service serves the schemas the SDK generates (`packages/sdk/jsonschemas`) as a static Railway Website. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
 
-The `apps/json-schemas` build copies the schemas to `dist`, with a `_headers` file that lets browsers fetch them from any origin. Its build command, watch paths, domain and output directory (`RAILPACK_SPA_OUTPUT_DIR`) are in `.railway/railway.ts`. The output directory has to be set: Railpack takes the repository for a Vite site, because of the root `vite.config.ts`, and would look for `dist` at the root.
-
-Railway IaC can't declare a Website yet, so **Settings** > **Website type** is set to **Static site** in the dashboard, and `railway config apply` leaves it alone. Railway only offers to switch a service to a Website once it has a public domain.
-
-`json-schemas.sigle.io` is a DNS-only `CNAME` to the service (not proxied by Cloudflare), with Railway's `TXT` verification record. Railway issues its certificate. To check a deploy before it reaches the domain, use the service's `json-schemas-testnet.up.railway.app` domain.
+Railway IaC can't declare a Website yet, so the service's **Website type** is set to **Static site** in the dashboard.
