@@ -21,8 +21,44 @@ const TRACE_SAMPLING_ENV = {
   OTEL_TRACES_SAMPLER_ARG: "0.1",
 };
 
-export default defineRailway(() => {
-  // Deploys wait for the GitHub checks of the commit to pass
+// Public domains of each Railway environment. The apps read their URLs from
+// the committed `.env.<environment>` files, which must match these. Railway
+// configuration cannot register a custom domain: add a new one to its service
+// in the dashboard first, or the plan fails.
+const DOMAINS = {
+  mainnet: {
+    web: ["www.sigle.io"],
+    server: ["api.sigle.io"],
+    files: ["files.sigle.io"],
+    docs: ["docs.sigle.io"],
+    jsonSchemas: ["json-schemas.sigle.io"],
+  },
+  testnet: {
+    web: ["testnet.sigle.io"],
+    server: ["testnet-api.sigle.io"],
+    files: ["testnet-files.sigle.io"],
+    // The static sites keep their Railway-generated domains on testnet
+    docs: [],
+    jsonSchemas: [],
+  },
+};
+
+export default defineRailway((ctx) => {
+  // Refuses other environments rather than giving them another one's domains
+  const environment = ctx.isEnvironment("mainnet")
+    ? "mainnet"
+    : ctx.isEnvironment("testnet")
+      ? "testnet"
+      : undefined;
+  if (!environment) {
+    throw new Error(
+      `No configuration for the Railway environment "${ctx.environmentName ?? ctx.environment}"`,
+    );
+  }
+  const domains = DOMAINS[environment];
+
+  // Both environments deploy every push to main, once the GitHub checks of
+  // the commit pass
   const sigle = github("sigle/sigle", { branch: "main", checkSuites: true });
 
   // The server's SQLite database, mounted at /data (`DATABASE_PATH` in the
@@ -55,7 +91,7 @@ export default defineRailway(() => {
       sleepApplication: true,
       restartPolicyMaxRetries: 5,
     },
-    domains: ["testnet.sigle.io"],
+    domains: domains.web,
     networking: { privateNetworkEndpoint: "sigle-030004d6" },
     // Railway adds the OTEL_* variables on the next deploy, and
     // src/instrumentation.ts exports the app's spans with them.
@@ -93,7 +129,7 @@ export default defineRailway(() => {
       // the commits of the last minute once the server has exited.
       drainingSeconds: 30,
     },
-    domains: ["testnet-api.sigle.io"],
+    domains: domains.server,
     networking: { privateNetworkEndpoint: "sigle" },
     volumeMounts: { "/data": serverVolume },
     // Railway adds the OTEL_* variables on the next deploy. Effect's exporter
@@ -113,8 +149,12 @@ export default defineRailway(() => {
       // Secrets, set from 1Password by scripts/sync-railway-env.sh. A secret
       // added to 1Password must also be listed here or the next apply
       // deletes it.
+      // Wallet addresses allowed to use the admin jobs API
+      ADMIN_ADDRESSES: preserve(),
       ARWEAVE_PRIVATE_KEY: preserve(),
       AUTH_SECRET: preserve(),
+      // Testnet wallets on the Pro plan, ignored on mainnet
+      PRO_ADDRESSES: preserve(),
       // Optional, raises the Hiro API rate limits
       HIRO_API_KEY: preserve(),
       // Litestream backups: an R2 bucket of their own, off Railway, with an
@@ -142,7 +182,7 @@ export default defineRailway(() => {
       dockerfilePath: "/apps/files/Dockerfile",
       watchPatterns: ["/apps/files/**"],
     },
-    domains: ["testnet-files.sigle.io"],
+    domains: domains.files,
     healthcheck: "/health",
     replicas: { [REGION]: 1 },
     deploy: {
@@ -165,7 +205,7 @@ export default defineRailway(() => {
   // docs/deployment.md.
   const jsonSchemas = service("json-schemas", {
     source: sigle,
-    domains: ["json-schemas.sigle.io"],
+    domains: domains.jsonSchemas,
     build: {
       builder: "RAILPACK",
       buildCommand:
@@ -189,7 +229,7 @@ export default defineRailway(() => {
   // Website like json-schemas.
   const docs = service("docs", {
     source: sigle,
-    domains: ["docs.sigle.io"],
+    domains: domains.docs,
     build: {
       builder: "RAILPACK",
       buildCommand:
