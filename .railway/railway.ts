@@ -30,11 +30,16 @@ const DOMAINS = {
     web: ["www.sigle.io"],
     server: ["api.sigle.io"],
     files: ["files.sigle.io"],
+    docs: ["docs.sigle.io"],
+    jsonSchemas: ["json-schemas.sigle.io"],
   },
   testnet: {
     web: ["testnet.sigle.io"],
     server: ["testnet-api.sigle.io"],
     files: ["testnet-files.sigle.io"],
+    // The static sites keep their Railway-generated domains on testnet
+    docs: [],
+    jsonSchemas: [],
   },
 };
 
@@ -199,7 +204,7 @@ export default defineRailway((ctx) => {
   // docs/deployment.md.
   const jsonSchemas = service("json-schemas", {
     source: sigle,
-    domains: ["json-schemas.sigle.io"],
+    domains: domains.jsonSchemas,
     build: {
       builder: "RAILPACK",
       buildCommand:
@@ -223,7 +228,7 @@ export default defineRailway((ctx) => {
   // Website like json-schemas.
   const docs = service("docs", {
     source: sigle,
-    domains: ["docs.sigle.io"],
+    domains: domains.docs,
     build: {
       builder: "RAILPACK",
       buildCommand:
@@ -242,16 +247,7 @@ export default defineRailway((ctx) => {
   });
 
   return project("sigle-v2", {
-    // The documentation and the JSON Schemas don't depend on the network, so
-    // a single copy of each runs in testnet.
-    resources: [
-      web,
-      server,
-      serverVolume,
-      files,
-      uploads,
-      ...(environment === "testnet" ? [jsonSchemas, docs] : []),
-    ],
+    resources: [web, server, serverVolume, files, jsonSchemas, docs, uploads],
     // This file owns every variable of the services it declares (the
     // default, stated here so it isn't changed by accident): a variable on
     // Railway must be declared or marked `preserve()`, or apply deletes it.
