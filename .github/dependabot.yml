@@ -35,8 +35,16 @@ updates:
       github-actions:
         patterns: ["*"]
 
+  - package-ecosystem: cargo
+    directory: /apps/files
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns: ["*"]
+
   - package-ecosystem: docker
-    directory: /apps/server
+    directories: ["/apps/server", "/apps/files"]
     schedule:
       interval: weekly
     ignore:
