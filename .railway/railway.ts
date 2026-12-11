@@ -145,6 +145,7 @@ export default defineRailway(() => {
       dockerfilePath: "/apps/files/Dockerfile",
       watchPatterns: ["/apps/files/**"],
     },
+    domains: ["testnet-files.sigle.io"],
     healthcheck: "/health",
     replicas: { [REGION]: 1 },
     deploy: {

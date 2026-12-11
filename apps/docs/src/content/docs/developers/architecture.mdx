@@ -31,7 +31,7 @@ flowchart LR
         direction TB
         Arweave["Arweave<br/>(Posts & .ots proofs)"]
         Bitcoin["Bitcoin & OpenTimestamps"]
-        R2["Cloudflare R2<br/>(Images)"]
+        Images["Railway bucket<br/>(Images)"]
         Stacks["Stacks<br/>(BNS V2 & Explorer Guild NFTs)"]
     end
 
@@ -40,7 +40,7 @@ flowchart LR
     API --> DB
     API --> Workers
     Workers --> DB
-    API --> R2
+    API --> Images
     API --> Stacks
     Workers --> Arweave
     Workers --> Bitcoin
@@ -57,5 +57,5 @@ flowchart LR
 
 - **Published posts**: Stored permanently on Arweave as wallet-signed JSON, readable independently of Sigle.
 - **Timestamp proofs**: Anchored on Bitcoin via OpenTimestamps, with the `.ots` proof archived on Arweave.
-- **Images**: Stored on Cloudflare R2 (external `https://`, `ipfs://`, and `ar://` URLs are also supported for cover images).
+- **Images**: Stored in a Railway bucket and served through Railway's CDN (external `https://`, `ipfs://`, and `ar://` URLs are also supported for cover images).
 - **Drafts & profiles**: Stored in Sigle's SQLite database. Profiles can be pre-filled from a user's BNS V2 name on Stacks.

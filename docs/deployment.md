@@ -2,18 +2,19 @@
 
 The website and the API are hosted on [Railway](https://railway.com/), in the `sigle-v2` project. Its `testnet` environment runs:
 
-| Service        | App                 | Domain                  |
-| -------------- | ------------------- | ----------------------- |
-| `web`          | `apps/sigle`        | `testnet.sigle.io`      |
-| `server`       | `apps/server`       | `testnet-api.sigle.io`  |
-| `docs`         | `apps/docs`         | `docs.sigle.io`         |
-| `json-schemas` | `apps/json-schemas` | `json-schemas.sigle.io` |
+| Service        | App                 | Domain                   |
+| -------------- | ------------------- | ------------------------ |
+| `web`          | `apps/sigle`        | `testnet.sigle.io`       |
+| `server`       | `apps/server`       | `testnet-api.sigle.io`   |
+| `docs`         | `apps/docs`         | `docs.sigle.io`          |
+| `json-schemas` | `apps/json-schemas` | `json-schemas.sigle.io`  |
+| `files`        | `apps/files`        | `testnet-files.sigle.io` |
 
 The documentation and the metadata JSON Schemas are static Railway Websites, see [Documentation website](#documentation-website) and [JSON Schemas](#json-schemas).
 
 ## Deploys
 
-Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web` and `server` are built from their `Dockerfile`.
+Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web`, `server` and `files` are built from their `Dockerfile`.
 
 `server` has a volume, so Railway stops the running deployment before starting the new one: the API is down for a few seconds on each deploy, and the service runs a single replica.
 
@@ -34,6 +35,10 @@ litestream restore -config apps/server/litestream.yml -timestamp 2026-11-02T10:0
 Set `DATABASE_PATH` to any path, it only picks the database entry in the config. Restore points begin at the oldest daily snapshot still kept.
 
 `server` sleeps after 5 to 10 minutes without outbound traffic. Its background jobs (publishing, OpenTimestamps upgrades, thumbhashes, retries) and periodic reconciliations wait until the next request wakes it.
+
+## Uploaded images
+
+The server stores uploaded images in the `uploads` Railway bucket, which is private. The `files` service (`apps/files`, in Rust) serves them, and Railway's edge caches them: each image key contains a hash of its content, so a file never changes.
 
 ## Railway configuration
 
