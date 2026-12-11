@@ -4,6 +4,7 @@ import {
   github,
   preserve,
   project,
+  ref,
   service,
   volume,
 } from "railway/iac";
@@ -34,6 +35,10 @@ export default defineRailway(() => {
     region: REGION,
     sizeMB: 5000,
   });
+
+  // Uploaded profile and post images. Buckets are private: the files service
+  // serves them publicly. Amsterdam is the bucket region closest to REGION.
+  const uploads = bucket("uploads", { region: "ams" });
 
   const web = service("web", {
     source: sigle,
@@ -112,20 +117,22 @@ export default defineRailway(() => {
       AUTH_SECRET: preserve(),
       // Optional, raises the Hiro API rate limits
       HIRO_API_KEY: preserve(),
-      // Litestream backups: an R2 bucket of their own, with an API token
-      // allowed to read and write that bucket only. Backups are off while
-      // LITESTREAM_BUCKET is unset, see apps/server/start.sh.
+      // Litestream backups: an R2 bucket of their own, off Railway, with an
+      // API token allowed to read and write that bucket only. Backups are off
+      // while LITESTREAM_BUCKET is unset, see apps/server/start.sh.
       LITESTREAM_ACCESS_KEY_ID: preserve(),
       LITESTREAM_BUCKET: preserve(),
+      LITESTREAM_ENDPOINT: preserve(),
       LITESTREAM_SECRET_ACCESS_KEY: preserve(),
       // Key of the server's own PostHog project, for its events and errors.
       // Kept secret so only the server can send to that project.
       POSTHOG_API_KEY: preserve(),
-      R2_ACCESS_KEY_ID: preserve(),
-      R2_BUCKET: preserve(),
-      R2_ENDPOINT: preserve(),
-      R2_PUBLIC_URL: preserve(),
-      R2_SECRET_ACCESS_KEY: preserve(),
+      // Uploaded images go to the uploads bucket. S3_PUBLIC_URL, where they
+      // are served, is in apps/server/.env.<environment>.
+      S3_ACCESS_KEY_ID: ref(uploads, "ACCESS_KEY_ID"),
+      S3_BUCKET: ref(uploads, "BUCKET"),
+      S3_ENDPOINT: ref(uploads, "ENDPOINT"),
+      S3_SECRET_ACCESS_KEY: ref(uploads, "SECRET_ACCESS_KEY"),
     },
   });
 
@@ -175,10 +182,6 @@ export default defineRailway(() => {
       RAILPACK_SPA_OUTPUT_DIR: "apps/docs/dist",
     },
   });
-
-  // Uploaded profile and post images. Buckets are private: the files service
-  // serves them publicly. Amsterdam is the bucket region closest to REGION.
-  const uploads = bucket("uploads", { region: "ams" });
 
   return project("sigle-v2", {
     resources: [web, server, serverVolume, jsonSchemas, docs, uploads],

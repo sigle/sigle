@@ -63,7 +63,7 @@ cd apps/server && pnpm drizzle-kit generate --name <migration-name>
 
 ### Run the end-to-end tests
 
-The website has a [Playwright](https://playwright.dev/) suite in `apps/sigle/e2e`. It drives a browser against a production build of the website and the real API, and calls no outside service: the API runs with an in-memory database and test doubles for Arweave, R2, BNS, OpenTimestamps and PostHog (`apps/server/src/test/e2e-server.ts`), and the browser gets a wallet that signs with a throwaway testnet key (`apps/sigle/e2e/wallet.ts`).
+The website has a [Playwright](https://playwright.dev/) suite in `apps/sigle/e2e`. It drives a browser against a production build of the website and the real API, and calls no outside service: the API runs with an in-memory database and test doubles for Arweave, object storage, BNS, OpenTimestamps and PostHog (`apps/server/src/test/e2e-server.ts`), and the browser gets a wallet that signs with a throwaway testnet key (`apps/sigle/e2e/wallet.ts`).
 
 Install the browser once:
 
