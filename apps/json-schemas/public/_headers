@@ -1,5 +1,5 @@
-# Cloudflare static asset headers, see
-# https://developers.cloudflare.com/workers/static-assets/headers/
+# Response headers of the Railway Website, see
+# https://docs.railway.com/websites#_redirects-and-_headers
 
 # Validators and editors running in a browser fetch the schemas from other
 # origins.

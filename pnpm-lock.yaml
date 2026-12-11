@@ -306,10 +306,6 @@ importers:
       '@sigle/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-    devDependencies:
-      wrangler:
-        specifier: 4.171.0
-        version: 4.171.0(@types/node@26.6.11)(vitest@5.1.1)
 
   apps/server:
     dependencies:

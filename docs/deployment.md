@@ -2,12 +2,13 @@
 
 The website and the API are hosted on [Railway](https://railway.com/), in the `sigle-v2` project. Its `testnet` environment runs:
 
-| Service  | App           | Domain                 |
-| -------- | ------------- | ---------------------- |
-| `web`    | `apps/sigle`  | `testnet.sigle.io`     |
-| `server` | `apps/server` | `testnet-api.sigle.io` |
+| Service        | App                 | Domain                  |
+| -------------- | ------------------- | ----------------------- |
+| `web`          | `apps/sigle`        | `testnet.sigle.io`      |
+| `server`       | `apps/server`       | `testnet-api.sigle.io`  |
+| `json-schemas` | `apps/json-schemas` | `json-schemas.sigle.io` |
 
-The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website). The metadata JSON Schemas are served the same way at `json-schemas.sigle.io`, see [JSON Schemas](#json-schemas).
+The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website). The metadata JSON Schemas are a static Railway Website, see [JSON Schemas](#json-schemas).
 
 ## Deploys
 
@@ -111,23 +112,6 @@ pnpm --filter=@sigle/docs preview
 
 ## JSON Schemas
 
-The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. `apps/json-schemas` serves the schemas the SDK generates (`packages/sdk/jsonschemas`) from a Cloudflare Worker (`sigle-schemas`) as static assets on `json-schemas.sigle.io`, configured by [`apps/json-schemas/wrangler.jsonc`](../apps/json-schemas/wrangler.jsonc). Its build copies them to `dist`, with a `_headers` file that lets browsers fetch them from any origin.
+The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. The `json-schemas` service serves the schemas the SDK generates (`packages/sdk/jsonschemas`) as a static Railway Website. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
 
-Workers Builds deploys it like the documentation, with these build settings:
-
-| Setting           | Value                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| Root directory    | `apps/json-schemas`                                                                     |
-| Build command     | `cd ../.. && pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas` |
-| Deploy command    | `npx wrangler deploy`                                                                   |
-| Build watch paths | `apps/json-schemas/*`, `packages/sdk/jsonschemas/*`                                     |
-| Build variables   | `NODE_VERSION=26`                                                                       |
-
-The first deploy creates the `json-schemas.sigle.io` DNS record. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
-
-To check the schemas as Cloudflare serves them:
-
-```sh
-pnpm build --filter=@sigle/json-schemas
-pnpm --filter=@sigle/json-schemas preview
-```
+Railway IaC can't declare a Website yet, so the service's **Website type** is set to **Static site** in the dashboard.
