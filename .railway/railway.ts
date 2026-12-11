@@ -153,6 +153,8 @@ export default defineRailway((ctx) => {
       ADMIN_ADDRESSES: preserve(),
       ARWEAVE_PRIVATE_KEY: preserve(),
       AUTH_SECRET: preserve(),
+      // Testnet wallets on the Pro plan, ignored on mainnet
+      PRO_ADDRESSES: preserve(),
       // Optional, raises the Hiro API rate limits
       HIRO_API_KEY: preserve(),
       // Litestream backups: an R2 bucket of their own, off Railway, with an
