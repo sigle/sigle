@@ -4,7 +4,7 @@ import type { MouseEventHandler } from "react";
 import { IconPhoto, IconTrash } from "@tabler/icons-react";
 import { useParams } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
@@ -99,32 +99,6 @@ export const EditorCoverImage = ({
     },
     [postId, loadingUploadImage, posthog, setValue, setPreview, uploadImage],
   );
-
-  // The Gaia cover of a draft is uploaded once. `onDrop` changes with the
-  // upload state, so without this a failed upload would start the next one.
-  const gaiaUploadAttempt = useRef<string | null>(null);
-
-  // This is required for the migration process from Gaia.
-  // It can be removed once it's done.
-  useEffect(() => {
-    const autoUploadImage = async () => {
-      const attempt = `${postId}:${watchCoverImage}`;
-
-      if (
-        canUploadImages &&
-        watchCoverImage?.startsWith("https://gaia.blockstack.org/hub/") &&
-        gaiaUploadAttempt.current !== attempt
-      ) {
-        gaiaUploadAttempt.current = attempt;
-        const response = await fetch(watchCoverImage);
-        const blob = await response.blob();
-        const file = new File([blob], "cover-image", { type: blob.type });
-        onDrop([file]);
-      }
-    };
-
-    void autoUploadImage();
-  }, [canUploadImages, postId, watchCoverImage, onDrop]);
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,

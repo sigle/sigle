@@ -1,8 +1,10 @@
 import {
+  bucket,
   defineRailway,
   github,
   preserve,
   project,
+  ref,
   service,
   volume,
 } from "railway/iac";
@@ -27,10 +29,12 @@ const DOMAINS = {
   mainnet: {
     web: ["www.sigle.io"],
     server: ["api.sigle.io"],
+    files: ["files.sigle.io"],
   },
   testnet: {
     web: ["testnet.sigle.io"],
     server: ["testnet-api.sigle.io"],
+    files: ["testnet-files.sigle.io"],
   },
 };
 
@@ -62,6 +66,10 @@ export default defineRailway((ctx) => {
     region: REGION,
     sizeMB: 5000,
   });
+
+  // Uploaded profile and post images. Buckets are private: the files service
+  // serves them publicly. Amsterdam is the bucket region closest to REGION.
+  const uploads = bucket("uploads", { region: "ams" });
 
   const web = service("web", {
     source: sigle,
@@ -140,24 +148,111 @@ export default defineRailway((ctx) => {
       AUTH_SECRET: preserve(),
       // Optional, raises the Hiro API rate limits
       HIRO_API_KEY: preserve(),
-      // Litestream backups: an R2 bucket of their own, with an API token
-      // allowed to read and write that bucket only. Backups are off while
-      // LITESTREAM_BUCKET is unset, see apps/server/start.sh.
+      // Litestream backups: an R2 bucket of their own, off Railway, with an
+      // API token allowed to read and write that bucket only. Backups are off
+      // while LITESTREAM_BUCKET is unset, see apps/server/start.sh.
       LITESTREAM_ACCESS_KEY_ID: preserve(),
       LITESTREAM_BUCKET: preserve(),
+      LITESTREAM_ENDPOINT: preserve(),
       LITESTREAM_SECRET_ACCESS_KEY: preserve(),
       // Key of the server's own PostHog project, for its events and errors.
       // Kept secret so only the server can send to that project.
       POSTHOG_API_KEY: preserve(),
-      R2_ACCESS_KEY_ID: preserve(),
-      R2_ENDPOINT: preserve(),
-      R2_SECRET_ACCESS_KEY: preserve(),
+      // Uploaded images go to the uploads bucket. S3_PUBLIC_URL, where they
+      // are served, is in apps/server/.env.<environment>.
+      S3_ACCESS_KEY_ID: ref(uploads, "ACCESS_KEY_ID"),
+      S3_BUCKET: ref(uploads, "BUCKET"),
+      S3_ENDPOINT: ref(uploads, "ENDPOINT"),
+      S3_SECRET_ACCESS_KEY: ref(uploads, "SECRET_ACCESS_KEY"),
     },
   });
 
-  // Variables are managed, the CLI's default: this file owns every variable of
-  // the services it declares. `variables: { managed }` is not in the SDK types.
+  // Serves the uploads bucket publicly (apps/files). Image keys contain a
+  // hash of their content, so the edge caches them for good.
+  const files = service("files", {
+    source: sigle,
+    build: {
+      builder: "DOCKERFILE",
+      dockerfilePath: "/apps/files/Dockerfile",
+      watchPatterns: ["/apps/files/**"],
+    },
+    domains: domains.files,
+    healthcheck: "/health",
+    replicas: { [REGION]: 1 },
+    deploy: {
+      sleepApplication: true,
+      restartPolicyMaxRetries: 5,
+    },
+    cdn: { enabled: true },
+    env: {
+      S3_ACCESS_KEY_ID: ref(uploads, "ACCESS_KEY_ID"),
+      S3_BUCKET: ref(uploads, "BUCKET"),
+      S3_ENDPOINT: ref(uploads, "ENDPOINT"),
+      S3_SECRET_ACCESS_KEY: ref(uploads, "SECRET_ACCESS_KEY"),
+    },
+  });
+
+  // The JSON Schemas of the SDK (packages/sdk/jsonschemas), whose URLs are the
+  // `$schema` of signed metadata. A Railway Website: Railway serves `dist`
+  // from its CDN with no container. IaC can't declare Websites yet, so the
+  // dashboard sets Settings > Website type to "Static site", see
+  // docs/deployment.md.
+  const jsonSchemas = service("json-schemas", {
+    source: sigle,
+    domains: ["json-schemas.sigle.io"],
+    build: {
+      builder: "RAILPACK",
+      buildCommand:
+        "pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas",
+      // Staticfile turns off the index.html fallback of both Websites
+      watchPatterns: [
+        "/apps/json-schemas/**",
+        "/packages/sdk/jsonschemas/**",
+        "/Staticfile",
+      ],
+    },
+    env: {
+      // Railpack takes the repository for a Vite site (the root
+      // vite.config.ts) and would serve `dist` at the root.
+      RAILPACK_SPA_OUTPUT_DIR: "apps/json-schemas/dist",
+    },
+  });
+
+  // The documentation (apps/docs), a static Astro site served as a Railway
+  // Website like json-schemas.
+  const docs = service("docs", {
+    source: sigle,
+    domains: ["docs.sigle.io"],
+    build: {
+      builder: "RAILPACK",
+      buildCommand:
+        "pnpm install --frozen-lockfile && pnpm build --filter=@sigle/docs",
+      watchPatterns: [
+        "/apps/docs/**",
+        "/packages/sdk/**",
+        "/pnpm-lock.yaml",
+        "/Staticfile",
+      ],
+    },
+    env: {
+      RAILPACK_SPA_OUTPUT_DIR: "apps/docs/dist",
+    },
+  });
+
   return project("sigle-v2", {
-    resources: [web, server, serverVolume],
+    // The documentation and the JSON Schemas don't depend on the network, so
+    // a single copy of each runs in testnet.
+    resources: [
+      web,
+      server,
+      serverVolume,
+      files,
+      uploads,
+      ...(environment === "testnet" ? [jsonSchemas, docs] : []),
+    ],
+    // This file owns every variable of the services it declares (the
+    // default, stated here so it isn't changed by accident): a variable on
+    // Railway must be declared or marked `preserve()`, or apply deletes it.
+    variables: { managed: true },
   });
 });

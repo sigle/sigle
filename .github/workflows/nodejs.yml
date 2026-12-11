@@ -134,6 +134,26 @@ jobs:
             apps/sigle/test-results/
           retention-days: 7
 
+  # The files service (apps/files), a Rust crate outside the pnpm workspace.
+  files:
+    name: Files service
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/files
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- --deny warnings
+
+      - name: Test
+        run: cargo test --locked
+
   # Railway builds these images on deploy, after the checks pass. Building
   # and starting them here catches a broken image before it blocks a deploy.
   # Only when a file the image build reads beyond the source changes, so the
@@ -153,7 +173,14 @@ jobs:
             port: 3001
             # The non-secret values come from .env.testnet, the secrets from
             # the committed development values, see the start step.
-            run-args: --env RAILWAY_ENVIRONMENT_NAME=testnet --env AUTH_SECRET --env ARWEAVE_PRIVATE_KEY --env R2_ENDPOINT --env R2_ACCESS_KEY_ID --env R2_SECRET_ACCESS_KEY --env R2_BUCKET --env R2_PUBLIC_URL
+            run-args: --env RAILWAY_ENVIRONMENT_NAME=testnet --env AUTH_SECRET --env ARWEAVE_PRIVATE_KEY --env S3_ENDPOINT --env S3_ACCESS_KEY_ID --env S3_SECRET_ACCESS_KEY --env S3_BUCKET
+          - service: files
+            dockerfile: apps/files/Dockerfile
+            args: ""
+            inputs: ^apps/files/
+            port: 8080
+            # The health check doesn't reach the bucket
+            run-args: --env S3_ENDPOINT=https://s3.example.com --env S3_BUCKET=smoke --env S3_ACCESS_KEY_ID=smoke --env S3_SECRET_ACCESS_KEY=smoke
           - service: web
             dockerfile: apps/sigle/Dockerfile
             # Railway passes the name of the environment it deploys to.

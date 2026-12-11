@@ -8,7 +8,6 @@ const dashboardPages = [
   { path: "/dashboard/published", heading: "Published" },
   { path: "/dashboard/plan", heading: "Plan" },
   { path: "/dashboard/settings", heading: "Settings" },
-  { path: "/dashboard/migration", heading: "Migration" },
 ];
 
 const authenticationRequired = (page: Page) =>

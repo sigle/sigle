@@ -2,23 +2,24 @@
 
 The website and the API are hosted on [Railway](https://railway.com/), in the `sigle-v2` project. It has two environments, which run the same services:
 
-| Service  | App           | `mainnet` domain | `testnet` domain       |
-| -------- | ------------- | ---------------- | ---------------------- |
-| `web`    | `apps/sigle`  | `www.sigle.io`   | `testnet.sigle.io`     |
-| `server` | `apps/server` | `api.sigle.io`   | `testnet-api.sigle.io` |
+| Service        | App                 | `mainnet` domain | `testnet` domain         |
+| -------------- | ------------------- | ---------------- | ------------------------ |
+| `web`          | `apps/sigle`        | `www.sigle.io`   | `testnet.sigle.io`       |
+| `server`       | `apps/server`       | `api.sigle.io`   | `testnet-api.sigle.io`   |
+| `files`        | `apps/files`        | `files.sigle.io` | `testnet-files.sigle.io` |
+| `docs`         | `apps/docs`         |                  | `docs.sigle.io`          |
+| `json-schemas` | `apps/json-schemas` |                  | `json-schemas.sigle.io`  |
 
-Both environments deploy the same commits of `main`. The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website). The metadata JSON Schemas are served the same way at `json-schemas.sigle.io`, see [JSON Schemas](#json-schemas).
+Both environments deploy the same commits of `main`. The documentation and the metadata JSON Schemas don't depend on the network, so they run once, in `testnet`, as static Railway Websites, see [Documentation website](#documentation-website) and [JSON Schemas](#json-schemas).
 
 The `mainnet` environment is configured here but not created yet. Before its first `railway config apply`:
 
-- Create the `mainnet` environment in the `sigle-v2` project, and add `www.sigle.io` and `api.sigle.io` to its services in the Railway dashboard.
-- Move the v1 Gaia API off `api.sigle.io`, and point `LEGACY_GAIA_API_URL` in `apps/sigle/src/app/api/migration/legacy-api.ts` to its new host: the migration route calls it there.
-- Serve the mainnet uploads bucket, `sigle-mainnet`, on `files.sigle.io`: the `CDN_URL` in `apps/sigle/.env.mainnet` and `R2_PUBLIC_URL` in `apps/server/.env.mainnet`. The website only optimizes images from that host.
-- Store the mainnet secrets in 1Password Environments, add their IDs to `TARGETS` in `scripts/sync-railway-env.sh`, then copy them to the new services with `scripts/sync-railway-env.sh mainnet`.
+- Create the `mainnet` environment in the `sigle-v2` project, and add `www.sigle.io`, `api.sigle.io` and `files.sigle.io` to its services in the Railway dashboard.
+- Copy the mainnet secrets to the new services with `scripts/sync-railway-env.sh mainnet`.
 
 ## Deploys
 
-Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web` and `server` are built from their `Dockerfile`.
+Railway deploys a service on every push to `main` that changes one of its watched paths, once the GitHub checks of the commit pass. `web`, `server` and `files` are built from their `Dockerfile`.
 
 `server` has a volume, so Railway stops the running deployment before starting the new one: the API is down for a few seconds on each deploy, and the service runs a single replica.
 
@@ -30,7 +31,7 @@ Backups are off while `LITESTREAM_BUCKET` is unset. The backup token (`LITESTREA
 
 When the volume has no database, such as a new or wiped volume, `start.sh` restores the latest backup before starting the server. To roll back to the latest backup, wipe `server-volume` from its settings in the Railway dashboard; Railway redeploys the service, which restores it.
 
-To read the database at an earlier point, restore a copy with the backup credentials, for example on your machine with `R2_ENDPOINT` and the `LITESTREAM_*` variables set:
+To read the database at an earlier point, restore a copy with the backup credentials, for example on your machine with the `LITESTREAM_*` variables set:
 
 ```sh
 litestream restore -config apps/server/litestream.yml -timestamp 2026-11-02T10:00:00Z -o sigle.db "$DATABASE_PATH"
@@ -40,6 +41,10 @@ Set `DATABASE_PATH` to any path, it only picks the database entry in the config.
 
 `server` sleeps after 5 to 10 minutes without outbound traffic. Its background jobs (publishing, OpenTimestamps upgrades, thumbhashes, retries) and periodic reconciliations wait until the next request wakes it.
 
+## Uploaded images
+
+The server stores uploaded images in the `uploads` Railway bucket, which is private. The `files` service (`apps/files`, in Rust) serves them, and Railway's edge caches them: each image key contains a hash of its content, so a file never changes.
+
 ## Railway configuration
 
 The services, their build and deploy settings, domains and variables are defined in [`.railway/railway.ts`](../.railway/railway.ts) ([Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)). Change the file instead of the Railway dashboard, then sync it:
@@ -48,6 +53,8 @@ The services, their build and deploy settings, domains and variables are defined
 railway config plan   # preview the changes
 railway config apply  # apply them
 ```
+
+These commands need Railway CLI 5.42.1 or newer: since `railway` 3.21.0 (the root `package.json`), the IaC engine ships in the CLI, and older CLIs stop with an upgrade error.
 
 Railway does not read this file when deploying, so merging a change does nothing until it is applied, to each environment. The file sets the domains of each environment and refuses any other environment; select one with `railway environment <name>` before planning. A new custom domain must first be added to its service in the Railway dashboard, since the configuration cannot register one.
 
@@ -91,48 +98,12 @@ Without them, such as in local and CI builds, nothing is uploaded. A failed uplo
 
 ## Documentation website
 
-`apps/docs` is a static Astro site, served by a Cloudflare Worker (`sigle-docs`) as static assets on `docs.sigle.io`. [`apps/docs/wrangler.jsonc`](../apps/docs/wrangler.jsonc) configures the Worker. Workers Builds, Cloudflare's GitHub integration, deploys every push to `main` without waiting for the GitHub checks. Preview builds of other branches are off.
+`apps/docs` is a static Astro site, served by the `docs` service as a static Railway Website, like the [JSON Schemas](#json-schemas).
 
-Its build settings live in the Cloudflare dashboard, under the Worker's **Settings** > **Build**:
-
-| Setting           | Value                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| Root directory    | `apps/docs`                                                                            |
-| Build command     | `cd ../.. && pnpm install --frozen-lockfile && pnpm build --filter=@sigle/docs`        |
-| Deploy command    | `npx wrangler deploy`                                                                  |
-| Build watch paths | `apps/docs/*`, `packages/sdk/*`, `pnpm-lock.yaml`                                      |
-| Build variables   | `NODE_VERSION=26`: the build image defaults to Node.js 24, and the repository needs 26 |
-
-pnpm's version comes from `packageManager` in the root `package.json`, and `npx wrangler` runs the version pinned in `apps/docs/package.json`.
-
-Pages are served without a trailing slash (`/developers/api`), the URLs the site links to, and `/developers/api/` redirects there. Astro's `trailingSlash: "never"` makes the sitemap and canonical URLs match.
-
-To check the site as Cloudflare serves it, build it and run it in Wrangler's local runtime:
-
-```sh
-pnpm build --filter=@sigle/docs
-pnpm --filter=@sigle/docs preview
-```
+The root `Staticfile` makes unknown pages return 404 instead of the home page.
 
 ## JSON Schemas
 
-The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. `apps/json-schemas` serves the schemas the SDK generates (`packages/sdk/jsonschemas`) from a Cloudflare Worker (`sigle-schemas`) as static assets on `json-schemas.sigle.io`, configured by [`apps/json-schemas/wrangler.jsonc`](../apps/json-schemas/wrangler.jsonc). Its build copies them to `dist`, with a `_headers` file that lets browsers fetch them from any origin.
+The `$schema` of signed metadata, such as `https://json-schemas.sigle.io/posts/1.0.0.json`, is the URL of its JSON Schema. The `json-schemas` service serves the schemas the SDK generates (`packages/sdk/jsonschemas`) as a static Railway Website. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
 
-Workers Builds deploys it like the documentation, with these build settings:
-
-| Setting           | Value                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| Root directory    | `apps/json-schemas`                                                                     |
-| Build command     | `cd ../.. && pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas` |
-| Deploy command    | `npx wrangler deploy`                                                                   |
-| Build watch paths | `apps/json-schemas/*`, `packages/sdk/jsonschemas/*`                                     |
-| Build variables   | `NODE_VERSION=26`                                                                       |
-
-The first deploy creates the `json-schemas.sigle.io` DNS record. Signed metadata keeps its schema URL forever, so a published schema file must never be removed or renamed.
-
-To check the schemas as Cloudflare serves them:
-
-```sh
-pnpm build --filter=@sigle/json-schemas
-pnpm --filter=@sigle/json-schemas preview
-```
+Railway IaC can't declare a Website yet, so the service's **Website type** is set to **Static site** in the dashboard.

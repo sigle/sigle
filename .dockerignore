@@ -8,3 +8,6 @@ repos
 
 # Local databases
 **/.data
+
+# Rust
+**/target

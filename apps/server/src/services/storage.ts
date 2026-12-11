@@ -25,7 +25,7 @@ export interface StoredObject {
  */
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
-/** Minimal object storage port, implemented by R2 in production. */
+/** Minimal object storage port, implemented by an S3 bucket in production. */
 export interface StorageUploader {
   readonly uploadFile: (options: {
     readonly body: Uint8Array;
@@ -64,19 +64,19 @@ const logStorageError =
       operation,
     });
 
-/** The R2 bucket's S3 API, signed with the configured keys. */
-const r2Layer = Layer.unwrap(
+/** The bucket's S3 API, signed with the configured keys. */
+const s3Layer = Layer.unwrap(
   Effect.map(AppConfig, (config) =>
     Layer.mergeAll(
       FetchHttpClient.layer,
       // A custom endpoint bypasses S3's endpoint rules, so objects are
       // addressed path-style: `<endpoint>/<bucket>/<key>`.
-      Layer.succeed(Endpoint, Effect.succeed(config.R2_ENDPOINT)),
+      Layer.succeed(Endpoint, Effect.succeed(config.S3_ENDPOINT)),
       Layer.succeed(
         Credentials,
         Effect.succeed({
-          accessKeyId: Redacted.make(config.R2_ACCESS_KEY_ID),
-          secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+          accessKeyId: Redacted.make(config.S3_ACCESS_KEY_ID),
+          secretAccessKey: config.S3_SECRET_ACCESS_KEY,
           sessionToken: undefined,
           region: "auto",
         }),
@@ -85,27 +85,27 @@ const r2Layer = Layer.unwrap(
   ),
 );
 
-const makeR2Uploader = Effect.gen(function* () {
+const makeS3Uploader = Effect.gen(function* () {
   const config = yield* AppConfig;
 
-  const r2 = yield* Effect.context<
+  const s3 = yield* Effect.context<
     Credentials | Endpoint | HttpClient.HttpClient
   >();
 
   return {
     uploadFile: ({ body, cacheControl, contentType, key, version }) =>
       S3.putObject({
-        Bucket: config.R2_BUCKET,
+        Bucket: config.S3_BUCKET,
         Key: key,
         Body: body,
         CacheControl: cacheControl,
         ContentType: contentType,
         Metadata: { version },
-      }).pipe(Effect.asVoid, Effect.provide(r2)),
+      }).pipe(Effect.asVoid, Effect.provide(s3)),
     deleteFile: (key) =>
-      S3.deleteObject({ Bucket: config.R2_BUCKET, Key: key }).pipe(
+      S3.deleteObject({ Bucket: config.S3_BUCKET, Key: key }).pipe(
         Effect.asVoid,
-        Effect.provide(r2),
+        Effect.provide(s3),
       ),
   } satisfies StorageUploader;
 });
@@ -113,7 +113,7 @@ const makeR2Uploader = Effect.gen(function* () {
 export const makeStorageService = (uploader: StorageUploader) =>
   Effect.gen(function* () {
     const config = yield* AppConfig;
-    const publicUrl = config.R2_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = config.S3_PUBLIC_URL.replace(/\/+$/, "");
 
     const toStoredObject = (key: string, version: string): StoredObject => ({
       key,
@@ -177,8 +177,8 @@ export class StorageService extends Context.Service<
   static readonly layer: Layer.Layer<StorageService, never, AppConfig> =
     Layer.effect(
       StorageService,
-      Effect.flatMap(makeR2Uploader, makeStorageService),
-    ).pipe(Layer.provide(r2Layer));
+      Effect.flatMap(makeS3Uploader, makeStorageService),
+    ).pipe(Layer.provide(s3Layer));
 
   /**
    * Recording storage fake used by endpoint tests.

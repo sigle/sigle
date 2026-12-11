@@ -92,8 +92,6 @@ describe("image extension - command availability", () => {
 });
 
 describe("image extension - uploads by plan", () => {
-  const gaiaImage = "https://gaia.blockstack.org/hub/abc/image.png";
-
   beforeEach(() => {
     useEditorStore.setState({ editor: undefined });
   });
@@ -291,28 +289,6 @@ describe("image extension - uploads by plan", () => {
     view?.dom.dispatchEvent(drop);
 
     expect(getImageSources()).toStrictEqual(["blob:a.png", "blob:b.png"]);
-  });
-
-  it("should keep gaia images it cannot upload on the free plan", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(
-      <EditorFormProvider
-        post={{ ...defaultPost, content: `![](${gaiaImage})` }}
-      >
-        <EditorTipTap />
-      </EditorFormProvider>,
-    );
-
-    await waitFor(() => {
-      expect(useEditorStore.getState().editor).toBeDefined();
-    });
-
-    expect({
-      sources: getImageSources(),
-      fetches: fetchMock.mock.calls.length,
-    }).toStrictEqual({ sources: [gaiaImage], fetches: 0 });
   });
 });
 

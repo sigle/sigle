@@ -69,18 +69,18 @@ export const appConfig = Config.all({
   IPFS_GATEWAY_URL: Config.NonEmptyString("IPFS_GATEWAY_URL").pipe(
     Config.withDefault("https://ipfs.filebase.io/ipfs"),
   ),
-  // The S3-compatible endpoint of the Cloudflare R2 bucket
-  R2_ENDPOINT: Config.NonEmptyString("R2_ENDPOINT"),
-  // The R2 access key id
-  R2_ACCESS_KEY_ID: Config.NonEmptyString("R2_ACCESS_KEY_ID"),
-  // The R2 secret access key
-  R2_SECRET_ACCESS_KEY: Config.NonEmptyString("R2_SECRET_ACCESS_KEY").pipe(
+  // The S3-compatible endpoint of the bucket storing uploaded files
+  S3_ENDPOINT: Config.NonEmptyString("S3_ENDPOINT"),
+  // The bucket's access key id
+  S3_ACCESS_KEY_ID: Config.NonEmptyString("S3_ACCESS_KEY_ID"),
+  // The bucket's secret access key
+  S3_SECRET_ACCESS_KEY: Config.NonEmptyString("S3_SECRET_ACCESS_KEY").pipe(
     Config.map(Redacted.make),
   ),
-  // The R2 bucket name
-  R2_BUCKET: Config.NonEmptyString("R2_BUCKET"),
+  // The bucket name
+  S3_BUCKET: Config.NonEmptyString("S3_BUCKET"),
   // The public base URL used to serve uploaded files
-  R2_PUBLIC_URL: Config.NonEmptyString("R2_PUBLIC_URL"),
+  S3_PUBLIC_URL: Config.NonEmptyString("S3_PUBLIC_URL"),
   // The SQLite database file, or `:memory:`. Litestream backs up this file
   // when the server runs through `start.sh` with backups configured.
   DATABASE_PATH: Config.NonEmptyString("DATABASE_PATH"),
@@ -129,11 +129,11 @@ export const defaultTestConfig: AppConfigValues = {
   ARWEAVE_PRIVATE_KEY: Redacted.make("sigle-test-arweave-private-key"),
   ARWEAVE_GATEWAY_URL: "https://turbo-gateway.com",
   IPFS_GATEWAY_URL: "https://ipfs.filebase.io/ipfs",
-  R2_ENDPOINT: "https://r2.test",
-  R2_ACCESS_KEY_ID: "r2-test-access-key-id",
-  R2_SECRET_ACCESS_KEY: Redacted.make("r2-test-secret-access-key"),
-  R2_BUCKET: "sigle-test",
-  R2_PUBLIC_URL: "https://cdn.test",
+  S3_ENDPOINT: "https://s3.test",
+  S3_ACCESS_KEY_ID: "s3-test-access-key-id",
+  S3_SECRET_ACCESS_KEY: Redacted.make("s3-test-secret-access-key"),
+  S3_BUCKET: "sigle-test",
+  S3_PUBLIC_URL: "https://cdn.test",
   DATABASE_PATH: ":memory:",
   CLIENT_IP_HEADER: Option.none(),
   RAILWAY_PRIVATE_DOMAIN: Option.none(),

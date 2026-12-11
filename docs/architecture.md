@@ -4,9 +4,9 @@ The Sigle monorepo is composed of the following components:
 
 ## Third party dependencies
 
-- [Railway](https://railway.com/) - Hosting for all applications via Docker, see [Deployment](./deployment.md).
+- [Railway](https://railway.com/) - Hosting for all applications via Docker and storage of uploaded images, see [Deployment](./deployment.md).
 - [PostHog](https://posthog.com/) - Product analytics and error tracking.
-- [Cloudflare R2](https://developers.cloudflare.com/r2/) - Uploaded images, served from the CDN.
+- [Cloudflare R2](https://developers.cloudflare.com/r2/) - Database backups.
 - [Filebase](https://filebase.com/) - Default IPFS gateway, to read legacy `ipfs://` images.
 - [Arweave](https://arweave.org/) - Arweave bundler.
 - [Hiro](https://hiro.so/) - Stacks blockchain API.

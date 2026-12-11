@@ -9,3 +9,6 @@ coverage
 dist
 .opencode
 repos
+
+# Rust
+target

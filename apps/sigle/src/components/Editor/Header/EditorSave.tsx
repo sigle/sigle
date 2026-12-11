@@ -1,5 +1,5 @@
 import { IconAlertCircle } from "@tabler/icons-react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
@@ -21,8 +21,6 @@ const KEEPALIVE_MAX_BYTES = 60 * 1024;
 export const EditorSave = () => {
   const params = useParams<{ postId: string }>();
   const postId = params.postId;
-  const searchParams = useSearchParams();
-  const forceSave = searchParams.get("forceSave") === "true";
 
   const [saveState, setSaveState] = useState<
     "idle" | "saving" | "error" | "saved"
@@ -158,17 +156,6 @@ export const EditorSave = () => {
     2000,
     [editor],
   );
-
-  // Force save the post on mount if forceSave is true
-  useEffect(() => {
-    if (forceSave && editor) {
-      changeCountRef.current += 1;
-      // The effect starts a save, which the state shows.
-      // oxlint-disable-next-line react/set-state-in-effect
-      setSaveState("saving");
-      onAutoSave();
-    }
-  }, [forceSave, editor, onAutoSave]);
 
   useEffect(() => {
     if (isDiscarding) {
