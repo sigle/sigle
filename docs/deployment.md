@@ -6,9 +6,10 @@ The website and the API are hosted on [Railway](https://railway.com/), in the `s
 | -------------- | ------------------- | ----------------------- |
 | `web`          | `apps/sigle`        | `testnet.sigle.io`      |
 | `server`       | `apps/server`       | `testnet-api.sigle.io`  |
+| `docs`         | `apps/docs`         | `docs.sigle.io`         |
 | `json-schemas` | `apps/json-schemas` | `json-schemas.sigle.io` |
 
-The documentation is a static site on Cloudflare, at `docs.sigle.io`, see [Documentation website](#documentation-website). The metadata JSON Schemas are a static Railway Website, see [JSON Schemas](#json-schemas).
+The documentation and the metadata JSON Schemas are static Railway Websites, see [Documentation website](#documentation-website) and [JSON Schemas](#json-schemas).
 
 ## Deploys
 
@@ -87,28 +88,9 @@ Without them, such as in local and CI builds, nothing is uploaded. A failed uplo
 
 ## Documentation website
 
-`apps/docs` is a static Astro site, served by a Cloudflare Worker (`sigle-docs`) as static assets on `docs.sigle.io`. [`apps/docs/wrangler.jsonc`](../apps/docs/wrangler.jsonc) configures the Worker. Workers Builds, Cloudflare's GitHub integration, deploys every push to `main` without waiting for the GitHub checks. Preview builds of other branches are off.
+`apps/docs` is a static Astro site, served by the `docs` service as a static Railway Website, like the [JSON Schemas](#json-schemas).
 
-Its build settings live in the Cloudflare dashboard, under the Worker's **Settings** > **Build**:
-
-| Setting           | Value                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| Root directory    | `apps/docs`                                                                            |
-| Build command     | `cd ../.. && pnpm install --frozen-lockfile && pnpm build --filter=@sigle/docs`        |
-| Deploy command    | `npx wrangler deploy`                                                                  |
-| Build watch paths | `apps/docs/*`, `packages/sdk/*`, `pnpm-lock.yaml`                                      |
-| Build variables   | `NODE_VERSION=26`: the build image defaults to Node.js 24, and the repository needs 26 |
-
-pnpm's version comes from `packageManager` in the root `package.json`, and `npx wrangler` runs the version pinned in `apps/docs/package.json`.
-
-Pages are served without a trailing slash (`/developers/api`), the URLs the site links to, and `/developers/api/` redirects there. Astro's `trailingSlash: "never"` makes the sitemap and canonical URLs match.
-
-To check the site as Cloudflare serves it, build it and run it in Wrangler's local runtime:
-
-```sh
-pnpm build --filter=@sigle/docs
-pnpm --filter=@sigle/docs preview
-```
+Pages are served without a trailing slash (`/developers/api`), and `/developers/api/` redirects there, set by the root `vercel.json`. The root `Staticfile` makes unknown pages return 404 instead of the home page.
 
 ## JSON Schemas
 

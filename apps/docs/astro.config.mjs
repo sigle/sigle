@@ -1,15 +1,38 @@
-// @ts-check
 import sitemap from "@astrojs/sitemap";
 import fumadocs, { serializeSitemap } from "@fumadocs/astro";
 import { remarkMdxMermaid } from "@fumadocs/satteri/remark-mdx-mermaid";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+// @ts-check
+import { appendFile, readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+/**
+ * Keeps the Markdown copies of the pages, for AI tools, out of search results
+ * so they do not compete with the HTML pages. Railway's `_headers` only
+ * supports trailing wildcards, so each file gets its own rule.
+ * @type {import("astro").AstroIntegration}
+ */
+const noindexMarkdown = {
+  name: "noindex-markdown",
+  hooks: {
+    "astro:build:done": async ({ dir }) => {
+      const root = fileURLToPath(dir);
+      const files = await readdir(root, { recursive: true });
+      const rules = files
+        .filter((file) => file.endsWith(".md"))
+        .sort()
+        .map((file) => `\n/${file}\n  X-Robots-Tag: noindex\n`);
+      await appendFile(`${root}/_headers`, rules.join(""));
+    },
+  },
+};
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://docs.sigle.io",
-  // Matches the links Fumadocs writes, and how Cloudflare serves the pages
-  // (`html_handling` in wrangler.jsonc)
+  // Matches the links Fumadocs writes, and how Railway serves the pages
+  // (`trailingSlash` in the root vercel.json)
   trailingSlash: "never",
   integrations: [
     fumadocs({
@@ -20,6 +43,7 @@ export default defineConfig({
       mdastPlugins: [remarkMdxMermaid()],
     }),
     sitemap({ serialize: serializeSitemap }),
+    noindexMarkdown,
   ],
   vite: {
     plugins: [tailwindcss()],

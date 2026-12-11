@@ -1,0 +1,4 @@
+# Railway Websites (apps/docs, apps/json-schemas) are multi-page static
+# sites: unknown paths return 404 with the site's 404.html instead of
+# falling back to index.html.
+index_fallback: false

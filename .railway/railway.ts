@@ -140,7 +140,13 @@ export default defineRailway(() => {
       builder: "RAILPACK",
       buildCommand:
         "pnpm install --frozen-lockfile && pnpm build --filter=@sigle/json-schemas",
-      watchPatterns: ["/apps/json-schemas/**", "/packages/sdk/jsonschemas/**"],
+      // Staticfile and vercel.json configure the routing of both Websites
+      watchPatterns: [
+        "/apps/json-schemas/**",
+        "/packages/sdk/jsonschemas/**",
+        "/Staticfile",
+        "/vercel.json",
+      ],
     },
     env: {
       // Railpack takes the repository for a Vite site (the root
@@ -149,8 +155,30 @@ export default defineRailway(() => {
     },
   });
 
+  // The documentation (apps/docs), a static Astro site served as a Railway
+  // Website like json-schemas.
+  const docs = service("docs", {
+    source: sigle,
+    domains: ["docs.sigle.io"],
+    build: {
+      builder: "RAILPACK",
+      buildCommand:
+        "pnpm install --frozen-lockfile && pnpm build --filter=@sigle/docs",
+      watchPatterns: [
+        "/apps/docs/**",
+        "/packages/sdk/**",
+        "/pnpm-lock.yaml",
+        "/Staticfile",
+        "/vercel.json",
+      ],
+    },
+    env: {
+      RAILPACK_SPA_OUTPUT_DIR: "apps/docs/dist",
+    },
+  });
+
   return project("sigle-v2", {
-    resources: [web, server, serverVolume, jsonSchemas],
+    resources: [web, server, serverVolume, jsonSchemas, docs],
     // This file owns every variable of the services it declares (the
     // default, stated here so it isn't changed by accident): a variable on
     // Railway must be declared or marked `preserve()`, or apply deletes it.

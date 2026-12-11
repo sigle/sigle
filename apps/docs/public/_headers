@@ -1,10 +1,5 @@
-# Cloudflare static asset headers, see
-# https://developers.cloudflare.com/workers/static-assets/headers/
-
-# Markdown copies of the pages, for AI tools: keep them out of search results
-# so they do not compete with the HTML pages.
-/*.md
-  X-Robots-Tag: noindex
+# Response headers of the Railway Website. The build adds a rule for each
+# Markdown copy of a page (`/*.md` is not supported), see astro.config.mjs.
 
 /llms.txt
   X-Robots-Tag: noindex

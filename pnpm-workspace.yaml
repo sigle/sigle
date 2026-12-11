@@ -15,9 +15,6 @@ allowBuilds:
   "sharp": false
   "tiny-secp256k1": false
   "utf-8-validate": false
-  # wrangler's runtime. Its script only checks the platform binary, which
-  # pnpm installs as an optional dependency
-  workerd: false
 minimumReleaseAge: 1440 # 1 day
 packages:
   - apps/*
