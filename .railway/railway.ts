@@ -180,6 +180,7 @@ export default defineRailway(() => {
         "/Staticfile",
       ],
     },
+    cdn: { enabled: true },
     env: {
       // Railpack takes the repository for a Vite site (the root
       // vite.config.ts) and would serve `dist` at the root.
@@ -203,6 +204,7 @@ export default defineRailway(() => {
         "/Staticfile",
       ],
     },
+    cdn: { enabled: true },
     env: {
       RAILPACK_SPA_OUTPUT_DIR: "apps/docs/dist",
     },
