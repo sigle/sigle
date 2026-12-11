@@ -99,7 +99,8 @@ async fn serve_file(
     let upstream = match request.send().await {
         Ok(upstream) => upstream,
         Err(error) => {
-            eprintln!("bucket request failed for {key}: {error}");
+            // Without the URL, whose signature grants access for a minute
+            eprintln!("bucket request failed for {key}: {}", error.without_url());
             return empty(StatusCode::BAD_GATEWAY);
         }
     };
@@ -161,7 +162,13 @@ async fn main() {
     );
     let state = AppState {
         bucket,
-        client: reqwest::Client::new(),
+        // A stalled bucket fails the request instead of holding it open. The
+        // read timeout bounds each wait for data, not the whole download.
+        client: reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(5))
+            .read_timeout(Duration::from_secs(15))
+            .build()
+            .expect("HTTP client"),
         credentials,
     };
 
