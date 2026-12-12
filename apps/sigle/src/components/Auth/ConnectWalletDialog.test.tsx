@@ -43,6 +43,7 @@ vi.mock(import("@stacks/connect"), () => ({
   connect,
   disconnect,
   request,
+  getSelectedProviderId: () => "LeatherProvider",
 }));
 
 vi.mock(import("@/lib/auth-client"), async (importOriginal) => {
@@ -71,6 +72,7 @@ vi.mock(import("@/lib/auth-hooks"), () => ({
 vi.mock(import("posthog-js/react"), () => ({
   usePostHog: vi.fn().mockReturnValue({
     capture,
+    identify: vi.fn(),
     reset: resetPostHog,
   }),
 }));
@@ -160,7 +162,7 @@ describe("ConnectWalletDialog", () => {
     });
     siwsNonce.mockResolvedValue({ data: { nonce: "test-nonce-123" } });
     request.mockResolvedValue({ signature: "0xsig" });
-    siwsVerify.mockResolvedValue({ data: { ok: true } });
+    siwsVerify.mockResolvedValue({ data: { user: { id: "user-1" } } });
   });
 
   afterEach(() => {
@@ -363,7 +365,9 @@ describe("ConnectWalletDialog", () => {
     rejectSign(new Error("User rejected"));
 
     await waitFor(() => {
-      expect(capture).toHaveBeenCalledWith("user_login_sign_message_error");
+      expect(capture).toHaveBeenCalledWith("user_login_sign_message_error", {
+        wallet_provider: "LeatherProvider",
+      });
     });
     expect(
       screen.queryByRole("heading", { name: "Signature wasn't completed" }),
@@ -410,7 +414,9 @@ describe("ConnectWalletDialog", () => {
     rejectFirstSign(new Error("User rejected"));
 
     await waitFor(() => {
-      expect(capture).toHaveBeenCalledWith("user_login_sign_message_error");
+      expect(capture).toHaveBeenCalledWith("user_login_sign_message_error", {
+        wallet_provider: "LeatherProvider",
+      });
     });
     expect(
       screen.getByRole("heading", { name: "Approve sign-in in your wallet" }),
@@ -429,7 +435,9 @@ describe("ConnectWalletDialog", () => {
   it("does not let a superseded signing success close a newer attempt", async () => {
     window.LeatherProvider = {};
 
-    let resolveFirstVerify!: (value: { data: { ok: boolean } }) => void;
+    let resolveFirstVerify!: (value: {
+      data: { user: { id: string } };
+    }) => void;
     let rejectSecondSign!: (reason: Error) => void;
 
     request
@@ -463,7 +471,7 @@ describe("ConnectWalletDialog", () => {
     });
 
     // Attempt A finishes verifying, but must not close B or show success.
-    resolveFirstVerify({ data: { ok: true } });
+    resolveFirstVerify({ data: { user: { id: "user-1" } } });
     await Promise.resolve();
 
     expect(toastSuccess).not.toHaveBeenCalled();

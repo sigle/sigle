@@ -28,7 +28,16 @@ export const useStacksLogin = () => {
         useConnectWalletStore.getState();
 
       const attempt = openSigning(address);
-      posthog.capture("user_login_sign_message");
+      // The wallet the user picked in the Stacks Connect selector, such as
+      // "LeatherProvider". Stacks Connect stores it once the wallet returns
+      // its addresses, which always happens before signing.
+      const walletProvider =
+        (
+          await importStacksConnect().catch(() => undefined)
+        )?.getSelectedProviderId() ?? null;
+      posthog.capture("user_login_sign_message", {
+        wallet_provider: walletProvider,
+      });
 
       let nonce: string | undefined;
 
@@ -69,7 +78,9 @@ export const useStacksLogin = () => {
 
         signature = response.signature;
       } catch {
-        posthog.capture("user_login_sign_message_error");
+        posthog.capture("user_login_sign_message_error", {
+          wallet_provider: walletProvider,
+        });
         openCancelled(address, "rejected", attempt);
 
         return;
@@ -79,6 +90,8 @@ export const useStacksLogin = () => {
         return;
       }
 
+      let userId: string;
+
       try {
         const signInResult = await authClient.siws.verify({
           message,
@@ -87,6 +100,7 @@ export const useStacksLogin = () => {
 
         if (signInResult.error) {
           posthog.capture("user_login_sign_message_error", {
+            wallet_provider: walletProvider,
             code: signInResult.error.code,
             error: signInResult.error.message,
           });
@@ -95,8 +109,12 @@ export const useStacksLogin = () => {
 
           return;
         }
+
+        userId = signInResult.data.user.id;
       } catch {
-        posthog.capture("user_login_sign_message_error");
+        posthog.capture("user_login_sign_message_error", {
+          wallet_provider: walletProvider,
+        });
         openCancelled(address, "error", attempt);
         toast.error("Failed to login");
 
@@ -108,7 +126,13 @@ export const useStacksLogin = () => {
       }
 
       void refetchSession();
-      posthog.capture("user_login_sign_message_success");
+      posthog.capture("user_login_sign_message_success", {
+        wallet_provider: walletProvider,
+      });
+      // Identify before capturing so the event belongs to the user, not to
+      // the anonymous visitor. PostHogInit identifies with the same ID.
+      posthog.identify(userId);
+      posthog.capture("wallet_connected", { wallet_provider: walletProvider });
       toast.success("You are now logged in");
     },
     [posthog, refetchSession],
@@ -151,6 +175,7 @@ export const useStacksLogin = () => {
 
       posthog.capture("user_login_wallet_success", {
         stxAddress: stxAddress.address,
+        wallet_provider: stacksConnect.getSelectedProviderId(),
       });
       posthog.capture("wallet_modal_open", {
         has_wallet_installed: hasInstalledStacksWallet(),
