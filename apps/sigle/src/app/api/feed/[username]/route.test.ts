@@ -63,6 +63,31 @@ describe("rss feed route", () => {
     expect(response.headers.get("cache-control")).toBe("public, max-age=300");
   });
 
+  it("returns the RSS feed when the waking API refuses the first connections", async () => {
+    const bodies = new Map([
+      ["/api/users/SP1", { address: "SP1", profile: null }],
+      ["/api/posts", { results: [], limit: 100, offset: 0, total: 0 }],
+    ]);
+    const refused = new Set<string>();
+
+    // What Node's fetch throws while Railway starts the sleeping API.
+    const response = await callRoute((path) => {
+      if (!refused.has(path)) {
+        refused.add(path);
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("Connect Timeout Error"), {
+            code: "UND_ERR_CONNECT_TIMEOUT",
+          }),
+        });
+      }
+
+      return Response.json(bodies.get(path), { status: 200 });
+    });
+
+    expect(response.status).toBe(200);
+    expect(refused).toEqual(new Set(bodies.keys()));
+  });
+
   it("requests the user and the posts in parallel", async () => {
     let userResolved = false;
     let postsRequestedBeforeUser = false;
