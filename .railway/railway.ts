@@ -123,7 +123,10 @@ export default defineRailway((ctx) => {
     replicas: { [REGION]: 1 },
     deploy: {
       limitOverride: { containers: { cpu: 1, memoryBytes: 1_000_000_000 } },
-      sleepApplication: true,
+      // A cold start takes about 6 seconds (volume, Litestream, then the
+      // server), longer than the website's retries wait, so readers got
+      // errors. Mainnet stays awake, testnet sleeps to save costs.
+      sleepApplication: environment !== "mainnet",
       restartPolicyMaxRetries: 5,
       // Time between SIGTERM and SIGKILL, 0 by default. Litestream uploads
       // the commits of the last minute once the server has exited.
